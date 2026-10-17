@@ -1,3 +1,16 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: core
+  datasource:
+    url: jdbc:aws-wrapper:postgresql://${AWS_ENDPOINT}:5432/postgres?wrapperPlugins=iam&iamRegion=${DB_REGION}&sslmode=require
+    username: ${DB_USERNAME}
+    driver-class-name: software.amazon.jdbc.Driver
+    hikari:
+      max-lifetime: 600000
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
