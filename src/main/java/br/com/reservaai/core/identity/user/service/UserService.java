@@ -5,9 +5,10 @@ import br.com.reservaai.core.identity.user.dto.UserResponse;
 import br.com.reservaai.core.identity.user.entity.User;
 import br.com.reservaai.core.identity.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.user.repository.UserRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -45,6 +46,18 @@ public class UserService {
 
         return mapper.toResponse(userSave);
 
+    }
+
+    /**
+     * Retrieves all users registered in the database and maps them to response DTOs.
+     *
+     * @return List of {@link UserResponse} DTOs representing all system users.
+     */
+    @Transactional(readOnly = true)
+    public List<UserResponse> listarUsuarios(){
+        List<User> usuarios = repository.findAll();
+
+        return mapper.toResponseList(usuarios);
     }
 
     /**
