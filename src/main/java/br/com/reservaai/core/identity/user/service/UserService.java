@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.user.service;
 
+import br.com.reservaai.core.identity.auth.config.SecurityConfiguration;
 import br.com.reservaai.core.identity.user.dto.UserRequest;
 import br.com.reservaai.core.identity.user.dto.UserResponse;
 import br.com.reservaai.core.identity.user.entity.User;
@@ -19,6 +20,7 @@ public class UserService {
 
     private final UserRepository repository;
     private final UserMapper mapper;
+    private final SecurityConfiguration securityConfiguration;
 
     /**
      * Constructs a new UserService with required dependencies.
@@ -26,9 +28,10 @@ public class UserService {
      * @param repository      Repository for user persistence operations.
      * @param mapper          Mapper for converting between user entities and DTOs.
      */
-    public UserService(UserRepository repository, UserMapper mapper) {
+    public UserService(UserRepository repository, UserMapper mapper, SecurityConfiguration config) {
         this.repository = repository;
         this.mapper = mapper;
+        this.securityConfiguration = config;
     }
 
     /**
@@ -41,6 +44,7 @@ public class UserService {
     public UserResponse register(UserRequest requestDTO){
 
         User user = mapper.toEntity(requestDTO);
+        user.setPasswordHash(securityConfiguration.passwordEncoder().encode(user.getPasswordHash()));
 
         User userSave  = repository.save(user);
 

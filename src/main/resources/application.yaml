@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8081
 
 spring:
   config:
@@ -24,3 +24,9 @@ spring:
         jdbc:
           batch_size: 10
     open-in-view: false
+
+
+# Spring Security
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: ${JWT_ISSUER:pizzurg-api}
