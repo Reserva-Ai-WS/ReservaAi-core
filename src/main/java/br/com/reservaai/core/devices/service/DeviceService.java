@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Service responsible for managing device-related business operations.
@@ -34,20 +36,25 @@ public class DeviceService {
      * @throws DeviceAlreadyExistsException if a device with the given serial number already exists
      */
     @Transactional
-    public ResponseEntity<DeviceResponse> create(DeviceRequest request) {
-        if (repository.existsDeviceBySerialNumber(request.serialNumber())) {
-            throw new DeviceAlreadyExistsException("Dispositivo já está cadastrado!");
+    public ResponseEntity<List<DeviceResponse>> create(DeviceRequest request) {
+        Set<String> existingSerialNumbers = repository.findExistingSerialNumbers(request.serialNumbers());
+
+        if (!existingSerialNumbers.isEmpty()) {
+            if (existingSerialNumbers.size() == 1) {
+                throw new DeviceAlreadyExistsException("Dispositivo com código de série: " + existingSerialNumbers + " já foi cadastrado!");
+            }
+
+            throw new DeviceAlreadyExistsException("Dispositivos com códigos de séries: " + existingSerialNumbers + " já estão cadastrados!");
         }
 
-        Device saved = repository.save(mapper.toEntity(request));
+        List<Device> saved = repository.saveAll(mapper.toEntities(request));
 
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(saved.getId())
+                .build()
                 .toUri();
 
-        return ResponseEntity.created(uri).body(mapper.toResponse(saved));
+        return ResponseEntity.created(uri).body(saved.stream().map(mapper::toResponse).toList());
     }
 
 }

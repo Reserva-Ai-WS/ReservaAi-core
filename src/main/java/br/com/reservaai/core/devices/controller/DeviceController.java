@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * REST controller responsible for managing device endpoints.
  * <p>
@@ -49,7 +51,7 @@ public class DeviceController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping
-    public ResponseEntity<DeviceResponse> create(@RequestBody @Valid @Parameter(
+    public ResponseEntity<List<DeviceResponse>> create(@RequestBody @Valid @Parameter(
             description = "Device data required for creation", required = true) DeviceRequest request) {
         return service.create(request);
     }
