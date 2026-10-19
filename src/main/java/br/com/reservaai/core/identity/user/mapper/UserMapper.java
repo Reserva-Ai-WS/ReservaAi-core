@@ -29,7 +29,7 @@ public class UserMapper {
     public User toEntity(UserRequest request){
 
         return User.builder()
-                .resgistration(request.registration())
+                .registration(request.registration())
                 .name(request.name())
                 .email(request.email())
                 .passwordHash(request.passwordHash())
@@ -48,7 +48,7 @@ public class UserMapper {
 
         return new UserResponse(
                 user.getId(),
-                user.getResgistration(),
+                user.getRegistration(),
                 user.getName(),
                 user.getEmail(),
                 user.getRole(),

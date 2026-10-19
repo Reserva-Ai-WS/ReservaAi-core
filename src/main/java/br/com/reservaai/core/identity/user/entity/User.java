@@ -17,7 +17,7 @@ import java.util.UUID;
  * @version 1.0
  */
 @Entity
-@Table(name = "APP_USER")
+@Table(name = "users")
 @Getter
 @Setter
 @Builder
@@ -26,11 +26,11 @@ import java.util.UUID;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(nullable = false, unique = true)
-    private String resgistration;
+    private String registration;
 
     @Column(name = "name",nullable = false)
     private String name;
