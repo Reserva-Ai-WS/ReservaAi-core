@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -54,7 +55,7 @@ public class UserController {
             @ApiResponse(responseCode = "400", description = "Invalid request payload"),
             @ApiResponse(responseCode = "409", description = "Conflict: Email or registration already exists")
     })
-    @PostMapping("")
+    @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@RequestBody @Valid UserRequest requestDTO){
         UserResponse responseDTO = service.register(requestDTO);
 
@@ -63,6 +64,20 @@ public class UserController {
                 .buildAndExpand(responseDTO.id())
                 .toUri();
         return ResponseEntity.created(uri).body(responseDTO);
+    }
+
+    /**
+     * Retrieves a list of all registered users in the system.
+     *
+     * @return {@link ResponseEntity} containing a list of {@link UserResponse} DTOs with HTTP 200 OK.
+     */
+    @Operation(summary = "List all users", description = "Retrieves a list of all registered users in the platform")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved list of users")
+    })
+    @GetMapping("")
+    public ResponseEntity<List<UserResponse>> listarUsuarios(){
+        return ResponseEntity.ok(service.listarUsuarios());
     }
 
     /**
