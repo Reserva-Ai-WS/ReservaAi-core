@@ -55,7 +55,7 @@ public class UserController {
             @ApiResponse(responseCode = "400", description = "Invalid request payload"),
             @ApiResponse(responseCode = "409", description = "Conflict: Email or registration already exists")
     })
-    @PostMapping("/cadastro")
+    @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@RequestBody @Valid UserRequest requestDTO){
         UserResponse responseDTO = service.register(requestDTO);
 
@@ -75,7 +75,7 @@ public class UserController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved list of users")
     })
-    @GetMapping("/api/fornecedores")
+    @GetMapping("")
     public ResponseEntity<List<UserResponse>> listarUsuarios(){
         return ResponseEntity.ok(service.listarUsuarios());
     }
