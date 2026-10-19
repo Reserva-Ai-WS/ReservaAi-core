@@ -12,10 +12,10 @@ import java.time.LocalDateTime;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(UsernameNotFoundException.class)
-    public ResponseEntity<ErroResponse> tratarProdutoNaoEncontrado(
+    public ResponseEntity<ErrorResponse> tratarProdutoNaoEncontrado(
             UsernameNotFoundException  ex, HttpServletRequest request) {
 
-        ErroResponse erro = new ErroResponse(
+        ErrorResponse erro = new ErrorResponse(
                 HttpStatus.NOT_FOUND.value(),
                 "Username não encontrado!",
                 ex.getMessage(),
