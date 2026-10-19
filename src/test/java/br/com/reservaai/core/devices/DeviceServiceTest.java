@@ -137,7 +137,7 @@ class DeviceServiceTest {
 
         // Assert
         assertEquals(
-                "Dispositivo " + existingSerialNumbers
+                "Dispositivo com númerio de série: " + existingSerialNumbers
                         + " já foi cadastrado!",
                 exception.getMessage()
         );
@@ -170,7 +170,7 @@ class DeviceServiceTest {
         // Assert
         assertTrue(
                 exception.getMessage().startsWith(
-                        "Dispositivo(s) "
+                        "Dispositivos "
                 )
         );
 
