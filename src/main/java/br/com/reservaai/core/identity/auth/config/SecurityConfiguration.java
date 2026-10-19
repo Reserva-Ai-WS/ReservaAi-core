@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.auth.config;
 
+import br.com.reservaai.core.identity.auth.filter.UserAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -15,8 +16,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @EnableWebSecurity(debug = true)
 public class SecurityConfiguration {
+    private UserAuthenticationFilter authenticationFilter;
+
+    public SecurityConfiguration(UserAuthenticationFilter authenticationFilter) {
+        this.authenticationFilter = authenticationFilter;
+    }
+
     public static final String [] ENDPOINTS_WITH_AUTHENTICATION_NOT_REQUIRED = {
-            "api/v1/auth/login"
+            "/api/v1/auth/login"
     };
 
     @Bean
