@@ -17,5 +17,6 @@ spring:
 
 
 # Spring Security
-jwt.secret=${JWT_SECRET}
-jwt.issuer=${JWT_ISSUER:pizzurg-api}
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: ${JWT_ISSUER:pizzurg-api}
