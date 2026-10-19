@@ -2,8 +2,12 @@ package br.com.reservaai.core.devices.repository;
 
 import br.com.reservaai.core.devices.entity.Device;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.LinkedList;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -15,4 +19,10 @@ import java.util.UUID;
 @Repository
 public interface DeviceRepository extends JpaRepository<Device, UUID> {
     boolean existsDeviceBySerialNumber(String serialNumber);
+
+    @Query("""
+        SELECT d.serialNumber from Device d
+        WHERE d.serialNumber IN :serials
+    """)
+    Set<String> findExistingSerialNumbers(@Param("serials") LinkedList<String> serialNumbers);
 }

@@ -3,8 +3,12 @@ package br.com.reservaai.core.devices.mapper;
 import br.com.reservaai.core.devices.dto.DeviceRequest;
 import br.com.reservaai.core.devices.dto.DeviceResponse;
 import br.com.reservaai.core.devices.entity.Device;
+import br.com.reservaai.core.devices.enums.DeviceCategories;
+import jdk.jfr.Category;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * Transforms/Maps Entity to Response and vice versa
@@ -14,16 +18,22 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class DeviceMapper {
+    public List<Device> toEntities(DeviceRequest request) {
+        return request.serialNumbers().stream()
+                .map(serial -> toEntity(request.deviceCategory(), serial))
+                .toList();
+    }
+
     /**
      * Converts a device creation request into a device entity.
      *
      * @param request the request containing the device data
      * @return the device entity built from the request
      */
-    public Device toEntity(DeviceRequest request) {
+    public Device toEntity(DeviceCategories category, String serialNumber) {
         return Device.builder()
-                .deviceCategories(request.deviceCategory())
-                .serialNumber(request.serialNumber())
+                .deviceCategories(category)
+                .serialNumber(serialNumber)
                 .build();
     }
 
