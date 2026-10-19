@@ -17,7 +17,7 @@ import java.util.UUID;
  * @version 1.0
  */
 @Entity
-@Table(name = "APP_USER")
+@Table(name = "users")
 @Getter
 @Setter
 @Builder
@@ -30,7 +30,7 @@ public class User {
     private UUID id;
 
     @Column(nullable = false, unique = true)
-    private String resgistration;
+    private String registration;
 
     @Column(name = "name",nullable = false)
     private String name;
