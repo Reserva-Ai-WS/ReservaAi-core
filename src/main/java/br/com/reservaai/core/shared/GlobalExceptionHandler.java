@@ -17,7 +17,7 @@ public class GlobalExceptionHandler {
 
         ErroResponse erro = new ErroResponse(
                 HttpStatus.NOT_FOUND.value(),
-                "Recurso não encontrado",
+                "Username não encontrado!",
                 ex.getMessage(),
                 request.getRequestURI(),
                 LocalDateTime.now()

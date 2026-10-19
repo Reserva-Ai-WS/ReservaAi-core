@@ -3,6 +3,7 @@ package br.com.reservaai.core.identity.auth.config;
 import br.com.reservaai.core.identity.auth.filter.UserAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -36,7 +37,8 @@ public class SecurityConfiguration {
      * Endpoints that can be accessed without authentication.
      */
     public static final String [] ENDPOINTS_WITH_AUTHENTICATION_NOT_REQUIRED = {
-            "/api/v1/auth/login"
+            "/api/v1/auth/login",
+            "/error"
     };
 
     /**
@@ -77,7 +79,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(ENDPOINTS_WITH_AUTHENTICATION_NOT_REQUIRED).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .anyRequest().authenticated())
                 .headers(header -> header.frameOptions(frame -> frame.sameOrigin()))
                 .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
