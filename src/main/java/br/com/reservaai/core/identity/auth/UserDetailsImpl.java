@@ -9,23 +9,46 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * Adapts the {@link User} entity to the format used by Spring Security.
+ */
 public class UserDetailsImpl implements UserDetails {
-    private User user;
+    private final User user;
 
+    /**
+     * Creates the user details from a user.
+     *
+     * @param user the application user
+     */
     public UserDetailsImpl (User user) {
         this.user = user;
     }
 
+    /**
+     * Returns the user's permissions based on their role.
+     *
+     * @return a list with the user's role
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name()));
+        return Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
     }
 
+    /**
+     * Returns the user's encrypted password.
+     *
+     * @return the password hash
+     */
     @Override
     public @Nullable String getPassword() {
         return user.getPasswordHash();
     }
 
+    /**
+     * Returns the user's email, used as the username.
+     *
+     * @return the user's email
+     */
     @Override
     public String getUsername() {
         return user.getEmail();

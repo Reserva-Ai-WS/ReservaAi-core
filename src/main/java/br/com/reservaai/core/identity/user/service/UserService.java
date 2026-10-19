@@ -20,7 +20,7 @@ public class UserService {
 
     private final UserRepository repository;
     private final UserMapper mapper;
-    private SecurityConfiguration securityConfiguration;
+    private final SecurityConfiguration securityConfiguration;
 
     /**
      * Constructs a new UserService with required dependencies.
