@@ -1,6 +1,7 @@
 package br.com.reservaai.core.identity.auth;
 
 import br.com.reservaai.core.identity.user.entity.User;
+import br.com.reservaai.core.identity.user.enums.Role;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -52,5 +53,14 @@ public class UserDetailsImpl implements UserDetails {
     @Override
     public String getUsername() {
         return user.getEmail();
+    }
+
+    /**
+     * Returns the user's role, which is used to define their access level.
+     *
+     * @return the user's role
+     */
+    public Role getRole() {
+        return user.getRole();
     }
 }
