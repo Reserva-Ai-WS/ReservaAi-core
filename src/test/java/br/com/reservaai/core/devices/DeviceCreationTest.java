@@ -31,7 +31,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @ActiveProfiles("test")
-class DeviceServiceTest {
+class DeviceCreationTest {
 
     @Mock
     private DeviceRepository repository;
