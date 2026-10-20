@@ -74,5 +74,7 @@ public class UserService {
     public void removeUser(UUID id){
         User usuario = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("O usuario que iria ser deletado não foi encontrado"));
+
+        repository.delete(usuario);
     }
 }
