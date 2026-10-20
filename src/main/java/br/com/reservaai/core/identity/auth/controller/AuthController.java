@@ -30,6 +30,7 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<RecoveryJwtTokenDto> authenticateUser(@RequestBody LoginUserDto loginUserDto) {
+        System.out.println(loginUserDto.username() + " " + loginUserDto.password());
         RecoveryJwtTokenDto token = authService.authenticateUser(loginUserDto);
         return new ResponseEntity<>(token, HttpStatus.OK);
     }
