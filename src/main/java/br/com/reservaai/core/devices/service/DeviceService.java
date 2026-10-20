@@ -6,6 +6,7 @@ import br.com.reservaai.core.devices.entity.Device;
 import br.com.reservaai.core.devices.exceptions.DeviceAlreadyExistsException;
 import br.com.reservaai.core.devices.mapper.DeviceMapper;
 import br.com.reservaai.core.devices.repository.DeviceRepository;
+import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -13,8 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Service responsible for managing device-related business operations.
@@ -55,6 +58,28 @@ public class DeviceService {
                 .toUri();
 
         return ResponseEntity.created(uri).body(saved.stream().map(mapper::toResponse).toList());
+    }
+
+    /**
+     * Removes devices matching the provided serial numbers and device category.
+     *
+     * @param request the data containing the serial numbers and device category of the devices to remove
+     * @throws NotFoundException if one or more serial numbers do not match existing devices in the specified category
+     */
+    @Transactional
+    public void remove(DeviceRequest request) {
+        List<Device> devices = repository.findAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
+
+        List<String> serialNumbersFound = devices.stream().map(Device::getSerialNumber).toList();
+
+        Set<String> missingSerialNumbers = new HashSet<>(request.serialNumbers());
+        serialNumbersFound.forEach(missingSerialNumbers::remove);
+
+        if (!missingSerialNumbers.isEmpty()) {
+            throw new NotFoundException("Dispositivos não encontrados: " + missingSerialNumbers);
+        }
+
+        repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
     }
 
 }

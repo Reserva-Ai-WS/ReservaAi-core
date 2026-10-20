@@ -11,12 +11,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * REST controller responsible for managing device endpoints.
@@ -54,6 +52,26 @@ public class DeviceController {
     public ResponseEntity<List<DeviceResponse>> create(@RequestBody @Valid @Parameter(
             description = "Device data required for creation", required = true) DeviceRequest request) {
         return service.create(request);
+    }
+
+    /**
+     * Removes devices matching the provided serial numbers and device category.
+     *
+     * @param request the data containing the serial numbers and device category of the devices to remove
+     * @return a {@link ResponseEntity} with HTTP 204 No Content if the devices are successfully removed
+     * @throws br.com.reservaai.core.shared.exceptions.NotFoundException if one or more serial numbers do not match existing devices in the specified category
+     */
+    @Operation(summary = "Remove devices", description = "Removes devices by their serial numbers and category.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Devices successfully removed"),
+            @ApiResponse(responseCode = "404", description = "One or more devices were not found")
+    })
+    @DeleteMapping()
+    public ResponseEntity<Void> remove(@RequestBody @Valid @Parameter
+            (description = "Serial numbers and category of the devices to remove", required = true) DeviceRequest request) {
+        service.remove(request);
+
+        return ResponseEntity.noContent().build();
     }
 
 }
