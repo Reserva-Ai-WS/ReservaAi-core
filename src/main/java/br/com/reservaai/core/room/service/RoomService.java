@@ -60,5 +60,7 @@ public class RoomService {
     public void removeRoom(UUID id){
         Room room = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("A sala que iria ser deletada não foi encontrada"));
+
+        repository.delete(room);
     }
 }

@@ -1,4 +1,4 @@
-package br.com.reservaai.core.identify;
+package br.com.reservaai.core.identify.auth;
 
 import br.com.reservaai.core.identity.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.auth.dto.LoginUserDto;
