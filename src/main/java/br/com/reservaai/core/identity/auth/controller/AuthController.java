@@ -3,7 +3,11 @@ package br.com.reservaai.core.identity.auth.controller;
 import br.com.reservaai.core.identity.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.auth.dto.RecoveryJwtTokenDto;
 import br.com.reservaai.core.identity.auth.service.AuthService;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,9 +33,56 @@ public class AuthController {
      * @return the token with HTTP status 200 (OK)
      */
     @PostMapping("/login")
-    public ResponseEntity<RecoveryJwtTokenDto> authenticateUser(@RequestBody LoginUserDto loginUserDto) {
-        System.out.println(loginUserDto.username() + " " + loginUserDto.password());
-        RecoveryJwtTokenDto token = authService.authenticateUser(loginUserDto);
-        return new ResponseEntity<>(token, HttpStatus.OK);
+    public ResponseEntity<Void> login(@RequestBody LoginUserDto loginUserDto,
+                                                     HttpServletResponse response
+    ) {
+        var auth = authService.authenticateUser(loginUserDto);
+        String token = auth.token();
+        String role = String.valueOf(auth.role());
+
+        ResponseCookie tokenCookie = ResponseCookie.from("token", token)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
+
+        ResponseCookie roleCookie = ResponseCookie.from("role", role)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
+                .build();
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+        ResponseCookie tokenCookie = ResponseCookie.from("token", null)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
+
+        ResponseCookie roleCookie = ResponseCookie.from("role", null)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
+                .build();
     }
 }
