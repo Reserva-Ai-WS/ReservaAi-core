@@ -5,7 +5,9 @@ import br.com.reservaai.core.identity.auth.dto.RecoveryJwtTokenDto;
 import br.com.reservaai.core.identity.auth.service.AuthService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,39 +40,49 @@ public class AuthController {
         String token = auth.token();
         String role = String.valueOf(auth.role());
 
-        Cookie tokenCookie = new Cookie("token", token);
-        tokenCookie.setHttpOnly(true);
-        tokenCookie.setSecure(true);
-        tokenCookie.setPath("/");
-        tokenCookie.setMaxAge(60 * 60 * 8);
-        response.addCookie(tokenCookie);
+        ResponseCookie tokenCookie = ResponseCookie.from("token", token)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
 
-        Cookie roleCookie = new Cookie("role", role);
-        roleCookie.setHttpOnly(true);
-        roleCookie.setSecure(true);
-        roleCookie.setPath("/");
-        roleCookie.setMaxAge(60 * 60 * 8);
-        response.addCookie(roleCookie);
+        ResponseCookie roleCookie = ResponseCookie.from("role", role)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
+                .build();
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
-        Cookie tokenCookie = new Cookie("token", null);
-        tokenCookie.setHttpOnly(true);
-        tokenCookie.setSecure(true);
-        tokenCookie.setPath("/");
-        tokenCookie.setMaxAge(60 * 60 * 8);
-        response.addCookie(tokenCookie);
+        ResponseCookie tokenCookie = ResponseCookie.from("token", null)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
 
-        Cookie roleCookie = new Cookie("role", null);
-        roleCookie.setHttpOnly(true);
-        roleCookie.setSecure(true);
-        roleCookie.setPath("/");
-        roleCookie.setMaxAge(60 * 60 * 8);
-        response.addCookie(roleCookie);
+        ResponseCookie roleCookie = ResponseCookie.from("role", null)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(60 * 60 * 8)
+                .build();
 
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
+                .build();
     }
 }
