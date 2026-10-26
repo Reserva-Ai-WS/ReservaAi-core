@@ -4,6 +4,7 @@ import br.com.reservaai.core.room.dto.RoomRequest;
 import br.com.reservaai.core.room.dto.RoomResponse;
 import br.com.reservaai.core.room.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,7 +25,6 @@ import java.util.UUID;
  * @author Luigi Barbieri Lombardo
  * @version 1.0
  */
-
 @RestController
 @RequestMapping("/api/v1/rooms")
 @Tag(name = "Rooms", description = "Endpoints for managing system rooms")
@@ -44,20 +44,39 @@ public class RoomController {
     /**
      * Registers a new room in the system.
      *
-     * @param requestDTO Payload containing details for creating a new room.
-     * @return {@link ResponseEntity} containing the created {@link RoomResponse} and HTTP Location header.
+     * @param requestDTO the information required to register the room
+     * @return a response containing the registered room and HTTP status 201
      */
-    @Operation(summary = "Register a new room", description = "Creates a new room record in the platform")
+    @Operation(
+            summary = "Register a new room",
+            description = "Creates a new room using the information provided in the request body."
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Room successfully registered"),
-            @ApiResponse(responseCode = "400", description = "Invalid request payload"),
-            @ApiResponse(responseCode = "409", description = "Conflict: A room already exists at the given location")
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "Room successfully registered"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request data"
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "A room with conflicting data already exists"
+            )
     })
     @PostMapping("/register")
-    public ResponseEntity<RoomResponse> register(@RequestBody @Valid RoomRequest requestDTO){
+    public ResponseEntity<RoomResponse> register(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Room information required for registration",
+                    required = true
+            )
+            @RequestBody @Valid RoomRequest requestDTO
+    ) {
         RoomResponse responseDTO = service.register(requestDTO);
 
-        URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
+        URI uri = ServletUriComponentsBuilder
+                .fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(responseDTO.id())
                 .toUri();
@@ -65,18 +84,34 @@ public class RoomController {
     }
 
     /**
-     * Removes a room from the database by its unique identifier.
+     * Removes an existing room from the system.
      *
-     * @param id Unique identifier of the room to be removed.
-     * @return {@link ResponseEntity} with HTTP 204 No Content status.
+     * @param id the unique identifier of the room to be removed
+     * @return an empty response with HTTP status 204 if the room is removed
      */
-    @Operation(summary = "Remove room", description = "Deletes a room from the database by ID")
+    @Operation(
+            summary = "Remove a room",
+            description = "Removes an existing room using its unique identifier."
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Room successfully removed"),
-            @ApiResponse(responseCode = "404", description = "Room not found")
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Room successfully removed"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Room not found"
+            )
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> removeRoom(@PathVariable UUID id){
+    public ResponseEntity<Void> removeRoom(
+            @Parameter(
+                    description = "Unique identifier of the room to be removed",
+                    example = "550e8400-e29b-41d4-a716-446655440000",
+                    required = true
+            )
+            @PathVariable UUID id
+    ) {
         service.removeRoom(id);
         return ResponseEntity.noContent().build();
     }
