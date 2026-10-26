@@ -6,6 +6,9 @@ import br.com.reservaai.core.identity.user.enums.Role;
  * Data returned to the user after a successful login.
  *
  * @param token the generated JWT token
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 public record RecoveryJwtTokenDto(
         String token,

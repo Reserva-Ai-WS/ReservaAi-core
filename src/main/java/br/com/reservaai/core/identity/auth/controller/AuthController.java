@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller for authentication endpoints.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 @RestController
 @RequestMapping("/api/v1/auth")

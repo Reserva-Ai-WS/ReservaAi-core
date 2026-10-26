@@ -5,6 +5,9 @@ package br.com.reservaai.core.identity.auth.dto;
  *
  * @param username the user's email or registration number
  * @param password the user's password
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 public record LoginUserDto(
         String username,

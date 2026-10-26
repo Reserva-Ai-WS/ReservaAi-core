@@ -1,13 +1,15 @@
-package br.com.reservaai.core.identify.auth;
+package br.com.reservaai.core.identity.auth;
 
-import br.com.reservaai.core.identity.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.auth.dto.RecoveryJwtTokenDto;
 import br.com.reservaai.core.identity.auth.service.AuthService;
 import br.com.reservaai.core.identity.auth.service.JwtTokenService;
+import br.com.reservaai.core.identity.user.enums.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -41,8 +43,9 @@ class AuthServiceTest {
         request = new LoginUserDto("user@email.com", "123456");
     }
 
-    @Test
-    void shouldReturnTokenWhenCredentialsAreValid() {
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void shouldReturnTokenAndRoleWhenCredentialsAreValid(Role role) {
         // Arrange
         UserDetailsImpl userDetails = mock(UserDetailsImpl.class);
         Authentication authentication = mock(Authentication.class);
@@ -52,6 +55,7 @@ class AuthServiceTest {
         )).thenReturn(authentication);
 
         when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getRole()).thenReturn(role);
         when(jwtTokenService.generateToken(userDetails)).thenReturn("fake-jwt-token");
 
         // Act
@@ -60,6 +64,7 @@ class AuthServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals("fake-jwt-token", result.token());
+        assertEquals(role, result.role());
 
         ArgumentCaptor<UsernamePasswordAuthenticationToken> captor =
                 ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);

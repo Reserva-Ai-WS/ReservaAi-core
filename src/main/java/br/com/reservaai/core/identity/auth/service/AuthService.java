@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Service responsible for the user login.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 @Service
 public class AuthService {
