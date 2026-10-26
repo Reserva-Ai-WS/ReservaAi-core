@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Service that loads the user from the database for Spring Security.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {

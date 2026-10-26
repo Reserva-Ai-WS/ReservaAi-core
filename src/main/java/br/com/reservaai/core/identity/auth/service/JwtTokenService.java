@@ -15,6 +15,9 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * Service that creates and validates JWT tokens.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 @Service
 public class JwtTokenService {

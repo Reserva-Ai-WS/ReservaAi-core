@@ -12,6 +12,9 @@ import java.util.Collections;
 
 /**
  * Adapts the {@link User} entity to the format used by Spring Security.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 public class UserDetailsImpl implements UserDetails {
     private final User user;

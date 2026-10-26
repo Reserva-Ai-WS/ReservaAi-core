@@ -1,4 +1,4 @@
-package br.com.reservaai.core.identify.user;
+package br.com.reservaai.core.identity.user;
 
 import br.com.reservaai.core.identity.auth.config.SecurityConfiguration;
 import br.com.reservaai.core.identity.user.dto.UserResponse;

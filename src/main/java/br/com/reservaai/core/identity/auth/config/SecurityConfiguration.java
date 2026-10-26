@@ -18,6 +18,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Security settings for the application.
  * Defines which endpoints are public, how passwords are encrypted
  * and where the JWT filter runs.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 @Configuration
 @EnableWebSecurity

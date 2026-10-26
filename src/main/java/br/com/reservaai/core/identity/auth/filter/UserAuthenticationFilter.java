@@ -20,6 +20,9 @@ import java.io.IOException;
 /**
  * Filter that reads the JWT token from each request
  * and authenticates the user.
+ *
+ * @since v1.0
+ * @author Vinícius gabriel Zick
  */
 @Component
 public class UserAuthenticationFilter extends OncePerRequestFilter {
