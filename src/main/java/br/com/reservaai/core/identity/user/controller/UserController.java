@@ -15,15 +15,14 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
-
 /**
- * REST Controller responsible for managing user REST endpoints.
- * <p>
- * Provides operations to register new users and delete existing users from the system.
- * </p>
+ * REST controller responsible for managing user endpoints.
  *
+ * <p>Provides operations to register new users, retrieve registered users,
+ * and delete existing users from the system.</p>
+ *
+ * @since v1.0
  * @author Luigi Barbieri Lombardo
- * @version 1.0
  */
 @RestController
 @RequestMapping("/api/v1/usuarios")
@@ -46,53 +45,65 @@ public class UserController {
     /**
      * Registers a new user in the system.
      *
-     * @param requestDTO Payload containing details for creating a new user.
-     * @return {@link ResponseEntity} containing the created {@link UserResponse} and HTTP Location header.
+     * @param requestDTO the payload containing the user details
+     * @return the created user and the HTTP Location header
      */
-    @Operation(summary = "Register a new user", description = "Creates a new user record in the platform")
+    @Operation(
+            summary = "Register a new user",
+            description = "Creates a new user record in the platform."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "User successfully registered"),
             @ApiResponse(responseCode = "400", description = "Invalid request payload"),
-            @ApiResponse(responseCode = "409", description = "Conflict: Email or registration already exists")
+            @ApiResponse(responseCode = "409", description = "Email or registration already exists")
     })
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@RequestBody @Valid UserRequest requestDTO){
+    public ResponseEntity<UserResponse> register(
+            @RequestBody @Valid UserRequest requestDTO) {
+
         UserResponse responseDTO = service.register(requestDTO);
 
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(responseDTO.id())
                 .toUri();
+
         return ResponseEntity.created(uri).body(responseDTO);
     }
 
     /**
-     * Retrieves a list of all registered users in the system.
+     * Retrieves all registered users.
      *
-     * @return {@link ResponseEntity} containing a list of {@link UserResponse} DTOs with HTTP 200 OK.
+     * @return the list of registered users
      */
-    @Operation(summary = "List all users", description = "Retrieves a list of all registered users in the platform")
+    @Operation(
+            summary = "List all users",
+            description = "Retrieves all registered users from the platform."
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved list of users")
+            @ApiResponse(responseCode = "200", description = "Users successfully retrieved")
     })
-    @GetMapping("")
-    public ResponseEntity<List<UserResponse>> listarUsuarios(){
+    @GetMapping
+    public ResponseEntity<List<UserResponse>> listarUsuarios() {
         return ResponseEntity.ok(service.listarUsuarios());
     }
 
     /**
-     * Removes a user from the database by their unique identifier.
+     * Removes a user from the system by their unique identifier.
      *
-     * @param id Unique identifier of the user to be removed.
-     * @return {@link ResponseEntity} with HTTP 204 No Content status.
+     * @param id the unique identifier of the user to remove
+     * @return an HTTP 204 No Content response
      */
-    @Operation(summary = "Remove user", description = "Deletes a user from the database by ID")
+    @Operation(
+            summary = "Remove a user",
+            description = "Deletes a user from the system by their unique identifier."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "User successfully removed"),
             @ApiResponse(responseCode = "404", description = "User not found")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> removeUser(@PathVariable UUID id){
+    public ResponseEntity<Void> removeUser(@PathVariable UUID id) {
         service.removeUser(id);
         return ResponseEntity.noContent().build();
     }

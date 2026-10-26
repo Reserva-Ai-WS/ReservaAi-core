@@ -1,15 +1,14 @@
 package br.com.reservaai.core.room.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import java.util.UUID;
 
 /**
- * Data Transfer Object for returning room details.
+ * Data Transfer Object representing the details of a room returned by the API.
  *
- * @param id       Unique identifier of the room.
- * @param capacity Maximum seating capacity of the room.
- * @param location Physical location or designation of the room.
+ * @param id Unique identifier assigned to the room.
+ * @param capacity Maximum number of people the room can accommodate.
+ * @param location Physical location or building designation where the room is located.
  *
  * @author Luigi Barbieri Lombardo
  * @version 1.0
@@ -19,20 +18,23 @@ import java.util.UUID;
 public record RoomResponse(
 
         @Schema(
-                name = "Identificador da Sala",
-                example = "1"
+                description = "Unique identifier assigned to the room",
+                example = "550e8400-e29b-41d4-a716-446655440000",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         UUID id,
 
         @Schema(
-                name = "Capacidade da Sala",
-                example = "200"
+                description = "Maximum number of people the room can accommodate",
+                example = "20",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         Integer capacity,
 
         @Schema(
-                name = "Localização da Sala",
-                example = "A direita do banheiro"
+                description = "Physical location or building designation where the room is located",
+                example = "Building A, Room 101",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         String location
 ) {
