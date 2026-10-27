@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -56,6 +57,16 @@ public class RoomService implements RoomApi {
 
         return mapper.toResponse(roomSave);
 
+    }
+
+    /**
+     * Lists all rooms registered in the system.
+     *
+     * @return the list of registered rooms
+     */
+    @Transactional(readOnly = true)
+    public List<RoomResponse> listAll(){
+        return mapper.toResponseList(repository.findAll());
     }
 
     /**

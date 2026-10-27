@@ -38,6 +38,5 @@ public record DeviceResponse(
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
         String serialNumber
-
 ) {
 }

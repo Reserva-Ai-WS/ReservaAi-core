@@ -32,4 +32,4 @@ spring:
 # Spring Security
 jwt:
   secret: ${JWT_SECRET}
-  issuer: ${JWT_ISSUER:pizzurg-api}
+  issuer: ${JWT_ISSUER:reserva-ai-api}

@@ -1,6 +1,40 @@
 package br.com.reservaai.core.room;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.UUID;
 
-public record RoomSummary(UUID id, int capacity, String location) {
+/**
+ * Room data shared with other modules.
+ *
+ * @param id       the room's ID
+ * @param capacity the maximum number of people in the room
+ * @param location where the room is located
+ *
+ * @since v1.0
+ * @author Vinícius Gabriel Zick
+ */
+public record RoomSummary(
+
+        @Schema(
+                description = "Unique identifier assigned to the room",
+                example = "550e8400-e29b-41d4-a716-446655440000",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        UUID id,
+
+        @Schema(
+                description = "Maximum number of people the room can accommodate",
+                example = "20",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        Integer capacity,
+
+        @Schema(
+                description = "Physical location or building designation where the room is located",
+                example = "Building A, Room 101",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        String location
+) {
 }

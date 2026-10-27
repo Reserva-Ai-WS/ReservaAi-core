@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -74,6 +75,26 @@ public class RoomController {
                 .buildAndExpand(responseDTO.id())
                 .toUri();
         return ResponseEntity.created(uri).body(responseDTO);
+    }
+
+    /**
+     * Lists all rooms registered in the system.
+     *
+     * @return a response containing the list of rooms and HTTP status 200
+     */
+    @Operation(
+            summary = "List rooms",
+            description = "Returns all rooms registered in the system."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Rooms successfully listed"
+            )
+    })
+    @GetMapping
+    public ResponseEntity<List<RoomResponse>> listAll() {
+        return ResponseEntity.ok(service.listAll());
     }
 
     /**

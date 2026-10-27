@@ -21,7 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * and where the JWT filter runs.
  *
  * @since v1.0
- * @author Vinícius gabriel Zick
+ * @author Vinícius Gabriel Zick
  */
 @Configuration
 @EnableWebSecurity

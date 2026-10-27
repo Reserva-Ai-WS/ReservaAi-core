@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotBlank;
  * @param password the user's password
  *
  * @since v1.0
- * @author Vinícius gabriel Zick
+ * @author Vinícius Gabriel Zick
  */
 @Schema(description = "Request payload for user authentication")
 public record LoginUserDto(
