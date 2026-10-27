@@ -94,9 +94,9 @@ public class UserController {
             @ApiResponse(responseCode = "204", description = "User successfully removed"),
             @ApiResponse(responseCode = "404", description = "User not found")
     })
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> removeUser(@PathVariable UUID id) {
-        service.removeUser(id);
+    @DeleteMapping("/{email}")
+    public ResponseEntity<Void> removeUser(@PathVariable String email) {
+        service.removeUser(email);
         return ResponseEntity.noContent().build();
     }
 }

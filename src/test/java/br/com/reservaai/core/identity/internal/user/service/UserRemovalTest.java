@@ -62,7 +62,7 @@ class UserRemovalTest {
         );
 
         assertEquals(
-                "O usuario que iria ser deletado não foi encontrado",
+                "O usuário que iria ser deletado não foi encontrado",
                 exception.getMessage()
         );
 

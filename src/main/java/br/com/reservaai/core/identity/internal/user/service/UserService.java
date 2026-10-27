@@ -67,13 +67,13 @@ public class UserService implements UserApi {
     /**
      * Removes a user from the system by their unique identifier.
      *
-     * @param id Unique identifier of the user to remove.
+     * @param email Unique identifier of the user to remove.
      * @throws RuntimeException If no user is found with the given ID.
      */
     @Transactional
-    public void removeUser(UUID id){
-        User usuario = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("O usuario que iria ser deletado não foi encontrado"));
+    public void removeUser(String email){
+        User usuario = repository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("O usuário que iria ser deletado não foi encontrado"));
 
         repository.delete(usuario);
     }
