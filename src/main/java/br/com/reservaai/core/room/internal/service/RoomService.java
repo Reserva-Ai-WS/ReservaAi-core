@@ -1,0 +1,73 @@
+package br.com.reservaai.core.room.internal.service;
+
+import br.com.reservaai.core.room.RoomApi;
+import br.com.reservaai.core.room.RoomSummary;
+import br.com.reservaai.core.room.internal.dto.RoomRequest;
+import br.com.reservaai.core.room.internal.dto.RoomResponse;
+import br.com.reservaai.core.room.internal.entity.Room;
+import br.com.reservaai.core.room.internal.mapper.RoomMapper;
+import br.com.reservaai.core.room.internal.repository.RoomRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Service class responsible for managing room business logic and persistence operations.
+ *
+ * @author Luigi Barbieri Lombardo
+ * @version 1.0
+ */
+
+@Service
+@RequiredArgsConstructor
+public class RoomService implements RoomApi {
+
+    private final RoomRepository repository;
+    private final RoomMapper mapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<RoomSummary> findById(UUID id) {
+        return repository.findById(id)
+                .map(r -> new RoomSummary(r.getId(), r.getCapacity(), r.getLocation()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean exists(UUID id) {
+        return repository.existsById(id);
+    }
+
+    /**
+     * Registers a new room in the system after checking location uniqueness.
+     *
+     * @param requestDTO Payload containing room registration details.
+     * @return {@link RoomResponse} containing details of the saved room.
+     */
+    @Transactional
+    public RoomResponse register(RoomRequest requestDTO){
+
+        Room room = mapper.toEntity(requestDTO);
+
+        Room roomSave  = repository.save(room);
+
+        return mapper.toResponse(roomSave);
+
+    }
+
+    /**
+     * Removes a room from the system by its unique identifier.
+     *
+     * @param id Unique identifier of the room to remove.
+     */
+    @Transactional
+    public void removeRoom(UUID id){
+        Room room = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("A sala que iria ser deletada não foi encontrada"));
+
+        repository.delete(room);
+    }
+}

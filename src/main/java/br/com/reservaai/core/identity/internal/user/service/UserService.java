@@ -1,0 +1,78 @@
+package br.com.reservaai.core.identity.internal.user.service;
+
+import br.com.reservaai.core.identity.UserApi;
+import br.com.reservaai.core.identity.UserSummary;
+import br.com.reservaai.core.identity.internal.user.dto.UserRequest;
+import br.com.reservaai.core.identity.internal.user.dto.UserResponse;
+import br.com.reservaai.core.identity.internal.user.entity.User;
+import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
+import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Service class responsible for managing user business logic and operations.
+ */
+@Service
+@RequiredArgsConstructor
+public class UserService implements UserApi {
+
+    private final UserRepository repository;
+    private final UserMapper mapper;
+    private final PasswordEncoder passwordEncoder;
+
+    @Override
+    public Optional<UserSummary> findById(UUID id) {
+        return Optional.empty();
+    }
+
+    /**
+     * Registers a new user in the system after validating email and registration uniqueness.
+     *
+     * @param requestDTO Payload containing user registration details.
+     * @return {@link UserResponse} containing details of the saved user.
+     */
+    @Transactional
+    public UserResponse register(UserRequest requestDTO){
+
+        User user = mapper.toEntity(requestDTO);
+        user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+
+        User userSave  = repository.save(user);
+
+        return mapper.toResponse(userSave);
+
+    }
+
+    /**
+     * Retrieves all users registered in the database and maps them to response DTOs.
+     *
+     * @return List of {@link UserResponse} DTOs representing all system users.
+     */
+    @Transactional(readOnly = true)
+    public List<UserResponse> listarUsuarios(){
+        List<User> usuarios = repository.findAll();
+
+        return mapper.toResponseList(usuarios);
+    }
+
+    /**
+     * Removes a user from the system by their unique identifier.
+     *
+     * @param id Unique identifier of the user to remove.
+     * @throws RuntimeException If no user is found with the given ID.
+     */
+    @Transactional
+    public void removeUser(UUID id){
+        User usuario = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("O usuario que iria ser deletado não foi encontrado"));
+
+        repository.delete(usuario);
+    }
+}

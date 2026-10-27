@@ -18,12 +18,15 @@ spring:
         iamRegion: ${DB_REGION}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         jdbc:
           batch_size: 10
     open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
 
 
 # Spring Security

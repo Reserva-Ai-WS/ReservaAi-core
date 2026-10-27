@@ -1,6 +1,6 @@
 package br.com.reservaai.core.shared;
 
-import br.com.reservaai.core.devices.exceptions.DeviceAlreadyExistsException;
+import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -43,13 +43,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler(DeviceAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleDeviceAlreadyExistsException(
-            DeviceAlreadyExistsException exception, HttpServletRequest request
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflictException(
+            ConflictException exception, HttpServletRequest request
     ) {
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
-                "Dispositivo já existe!",
+                "Conflito!",
                 exception.getMessage(),
                 request.getRequestURI(),
                 LocalDateTime.now()
