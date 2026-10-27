@@ -18,15 +18,18 @@ spring:
         iamRegion: ${DB_REGION}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         jdbc:
           batch_size: 10
     open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
 
 
 # Spring Security
 jwt:
   secret: ${JWT_SECRET}
-  issuer: ${JWT_ISSUER:pizzurg-api}
+  issuer: ${JWT_ISSUER:reserva-ai-api}

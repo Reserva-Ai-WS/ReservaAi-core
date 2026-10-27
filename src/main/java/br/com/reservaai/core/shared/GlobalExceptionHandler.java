@@ -1,6 +1,6 @@
 package br.com.reservaai.core.shared;
 
-import br.com.reservaai.core.devices.exceptions.DeviceAlreadyExistsException;
+import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -11,8 +11,26 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
 
+/**
+ * Handles the exceptions thrown by any module of the application
+ * and converts them into a standard {@link ErrorResponse}.
+ * Modules should extend the base exceptions in the shared module
+ * (such as {@link NotFoundException} and {@link ConflictException})
+ * so they are handled here without the shared module depending on them.
+ *
+ * @since v1.0
+ * @author Vinícius Gabriel Zick
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /**
+     * Handles the case where the user is not found during authentication.
+     *
+     * @param exception the exception thrown when the user does not exist
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 404 (Not Found)
+     */
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleUsernameNotFoundException(
             UsernameNotFoundException exception, HttpServletRequest request) {
@@ -28,6 +46,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
+    /**
+     * Handles the case where a requested resource does not exist.
+     * Covers {@link NotFoundException} and all its subclasses.
+     *
+     * @param exception the exception thrown when the resource is not found
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 404 (Not Found)
+     */
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> handleGlobalNotFoundException(
             NotFoundException exception, HttpServletRequest request
@@ -43,13 +69,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler(DeviceAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleDeviceAlreadyExistsException(
-            DeviceAlreadyExistsException exception, HttpServletRequest request
+    /**
+     * Handles the case where a request conflicts with existing data,
+     * such as a duplicated serial number.
+     * Covers {@link ConflictException} and all its subclasses.
+     *
+     * @param exception the exception thrown when a conflict happens
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 409 (Conflict)
+     */
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflictException(
+            ConflictException exception, HttpServletRequest request
     ) {
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
-                "Dispositivo já existe!",
+                "Conflito!",
                 exception.getMessage(),
                 request.getRequestURI(),
                 LocalDateTime.now()
