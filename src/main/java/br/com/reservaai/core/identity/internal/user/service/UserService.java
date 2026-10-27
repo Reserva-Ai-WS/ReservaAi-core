@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,9 +41,10 @@ public class UserService implements UserApi {
      */
     @Transactional
     public UserResponse register(UserRequest requestDTO){
-
         User user = mapper.toEntity(requestDTO);
         user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+
+        user.setCreatedAt(LocalDateTime.now());
 
         User userSave  = repository.save(user);
 

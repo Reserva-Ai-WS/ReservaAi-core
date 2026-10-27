@@ -37,14 +37,14 @@ class UserRemovalTest {
     @DisplayName("Should delete the user when it exists")
     void shouldRemoveUserWhenItExists() {
 
-        UUID id = UUID.randomUUID();
+        String email = "teste@gmail.com";
         User user = mock(User.class);
 
-        when(repository.findById(id)).thenReturn(Optional.of(user));
+        when(repository.findByEmail(email)).thenReturn(Optional.of(user));
 
-        service.removeUser(id);
+        service.removeUser(email);
 
-        verify(repository).findById(id);
+        verify(repository).findByEmail(email);
         verify(repository).delete(user);
     }
 
@@ -52,13 +52,13 @@ class UserRemovalTest {
     @DisplayName("Should throw exception when the user to remove does not exist")
     void shouldThrowExceptionWhenUserDoesNotExist() {
 
-        UUID id = UUID.randomUUID();
+        String email = "teste2@gmail.com";
 
-        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.findByEmail(email)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(
                 RuntimeException.class,
-                () -> service.removeUser(id)
+                () -> service.removeUser(email)
         );
 
         assertEquals(
@@ -66,7 +66,7 @@ class UserRemovalTest {
                 exception.getMessage()
         );
 
-        verify(repository).findById(id);
+        verify(repository).findByEmail(email);
         verify(repository, never()).delete(any(User.class));
         verify(repository, never()).deleteById(any(UUID.class));
     }

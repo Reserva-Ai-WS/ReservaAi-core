@@ -57,22 +57,12 @@ public record UserRequest(
         )
         String passwordHash,
 
-        @NotBlank(message = "O role é obrigatório")
         @NotNull(message = "O role é obrigatório")
         @Schema(
                 description = "Access role assigned to the user",
                 example = "MANAGEMENT",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Role role,
-
-        @NotBlank(message = "O createdAt é obrigatório")
-        @NotNull(message = "O createdAt é obrigatório")
-        @Schema(
-                description = "Date and time when the user was created",
-                example = "2026-10-26T14:30:00",
-                requiredMode = Schema.RequiredMode.REQUIRED
-        )
-        LocalDateTime createdAt
+        Role role
 ) {
 }
