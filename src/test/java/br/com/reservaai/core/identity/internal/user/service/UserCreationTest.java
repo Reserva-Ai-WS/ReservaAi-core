@@ -48,8 +48,7 @@ class UserCreationTest {
                 "Vinicius",
                 "vini@gmail.com",
                 "senha123",
-                Role.WEG,
-                LocalDateTime.of(2026, 2, 1, 10, 0)
+                Role.WEG
         );
     }
 
