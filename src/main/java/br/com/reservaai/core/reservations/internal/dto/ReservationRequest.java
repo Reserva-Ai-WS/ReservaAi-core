@@ -1,4 +1,48 @@
 package br.com.reservaai.core.reservations.internal.dto;
 
-public record ReservationRequest() {
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Future;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDateTime;
+/**
+ * Data Transfer Object for creating a reservation request.
+ *
+ * @param startAt Date and time when the reservation starts.
+ * @param endAt   Date and time when the reservation ends.
+ * @param purpose Purpose or reason for the reservation.
+ * @since v1.0
+ * @author Murilo Heitor Joly
+ */
+@Schema(description = "Request payload for creating a reservation")
+public record ReservationRequest(
+
+        @NotNull(message = "A data e hora de início são obrigatórias")
+        @Future(message = "A data e hora de início devem ser futuras")
+        @Schema(
+                description = "Date and time when the reservation starts",
+                example = "2026-11-05T08:00:00",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        LocalDateTime startAt,
+
+        @NotNull(message = "A data e hora de término são obrigatórias")
+        @Schema(
+                description = "Date and time when the reservation ends",
+                example = "2026-11-05T10:00:00",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        LocalDateTime endAt,
+
+        @NotBlank(message = "A finalidade da reserva é obrigatória")
+        @Schema(
+                description = "Purpose or reason for the reservation",
+                example = "Team meeting",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        String purpose
+
+) {
 }
