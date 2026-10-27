@@ -10,4 +10,4 @@
         displayName = "Notification",
         allowedDependencies = { "reservations", "shared" }
 )
-package br.com.reservaai.core.notification.internal;
+package br.com.reservaai.core.notification;
