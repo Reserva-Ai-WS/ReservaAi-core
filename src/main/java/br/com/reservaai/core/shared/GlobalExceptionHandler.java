@@ -1,6 +1,7 @@
 package br.com.reservaai.core.shared;
 
 import br.com.reservaai.core.shared.exceptions.ConflictException;
+import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -91,6 +92,29 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    /**
+     * Handles the case where the authenticated user is not allowed to perform the action.
+     * Covers {@link ForbiddenException} and all its subclasses.
+     *
+     * @param exception the exception thrown when access is denied
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 403 (Forbidden)
+     */
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handleForbiddenException(
+            ForbiddenException exception, HttpServletRequest request
+    ) {
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.FORBIDDEN.value(),
+                "Acesso negado!",
+                exception.getMessage(),
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
 }

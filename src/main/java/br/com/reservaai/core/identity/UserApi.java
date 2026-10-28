@@ -19,4 +19,12 @@ public interface UserApi {
      * @return the user summary, or empty if it does not exist
      */
     Optional<UserSummary> findById(UUID id);
+
+    /**
+     * Finds a user by their email.
+     *
+     * @param email the user's email
+     * @return the user summary, or empty if it does not exist
+     */
+    Optional<UserSummary> findByEmail(String email);
 }

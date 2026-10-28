@@ -77,4 +77,17 @@ public class UserService implements UserApi {
 
         repository.delete(usuario);
     }
+
+    /**
+     * Finds a user by email and maps it to the summary shared with other modules.
+     * The summary never exposes sensitive data such as the password hash.
+     *
+     * @param email the user's email
+     * @return the user summary, or empty if it does not exist
+     */
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findByEmail(String email) {
+        return repository.findByEmail(email)
+                .map(u -> new UserSummary(u.getId(), u.getName(), u.getEmail(),u.getRole()));
+    }
 }
