@@ -29,6 +29,13 @@ public class RoomService implements RoomApi {
     private final RoomRepository repository;
     private final RoomMapper mapper;
 
+    /**
+     * Finds a room by its unique identifier and returns a summarized view of its data.
+     *
+     * @param id Unique identifier of the room.
+     * @return An {@link Optional} containing a {@link RoomSummary} with the room's id, capacity and location,
+     *         or an empty {@link Optional} if no room is found with the given id.
+     */
     @Override
     @Transactional(readOnly = true)
     public Optional<RoomSummary> findById(UUID id) {
@@ -36,6 +43,12 @@ public class RoomService implements RoomApi {
                 .map(r -> new RoomSummary(r.getId(), r.getCapacity(), r.getLocation()));
     }
 
+    /**
+     * Checks whether a room exists with the given identifier.
+     *
+     * @param id Unique identifier of the room.
+     * @return {@code true} if a room with the given id exists, {@code false} otherwise.
+     */
     @Override
     @Transactional(readOnly = true)
     public boolean exists(UUID id) {
