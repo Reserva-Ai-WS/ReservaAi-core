@@ -28,9 +28,23 @@ public class UserService implements UserApi {
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Finds a user by Username and returns a summarized view of their data.
+     *
+     * @param username Username address used to look up the user.
+     * @return An {@link Optional} containing a {@link UserSummary} with the user's id, name, email and role,
+     *         or an empty {@link Optional} if no user is found with the given username.
+     */
     @Override
-    public Optional<UserSummary> findById(UUID id) {
-        return Optional.empty();
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findByEmailOrRegistration(String username) {
+        return repository.findByEmailOrRegistration(username, username)
+                .map(user -> new UserSummary(
+                        user.getId(),
+                        user.getName(),
+                        user.getEmail(),
+                        user.getRole()
+                ));
     }
 
     /**

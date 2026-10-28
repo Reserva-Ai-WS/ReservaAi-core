@@ -13,10 +13,10 @@ import java.util.UUID;
 public interface UserApi {
 
     /**
-     * Finds a user by their ID.
+     * Finds a user by their email.
      *
-     * @param id the user's ID
+     * @param email the user's email
      * @return the user summary, or empty if it does not exist
      */
-    Optional<UserSummary> findById(UUID id);
+    Optional<UserSummary> findByEmailOrRegistration(String username);
 }

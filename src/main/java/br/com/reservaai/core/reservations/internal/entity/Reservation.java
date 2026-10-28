@@ -1,6 +1,5 @@
 package br.com.reservaai.core.reservations.internal.entity;
 
-import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.reservations.enums.Status;
 import jakarta.persistence.*;
 import lombok.*;
@@ -8,6 +7,16 @@ import lombok.*;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Represents a reservation of a room or a group of devices, mapped to the {@code reservation} table.
+ * <p>
+ * This class stores the requester, the reserved resource, the reserved period,
+ * the approval data, the current status, and record creation and update metadata.
+ * </p>
+ *
+ * @author Vinícius Gabriel Zick
+ * @version 1.0
+ */
 @Entity
 @Table(name = "reservation")
 @Getter
