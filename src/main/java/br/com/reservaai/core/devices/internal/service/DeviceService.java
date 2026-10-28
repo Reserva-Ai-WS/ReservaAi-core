@@ -1,11 +1,14 @@
 package br.com.reservaai.core.devices.internal.service;
 
+import br.com.reservaai.core.devices.DeviceApi;
+import br.com.reservaai.core.devices.DeviceSummary;
 import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
 import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.internal.exceptions.DeviceAlreadyExistsException;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
 import br.com.reservaai.core.devices.internal.repository.DeviceRepository;
+import br.com.reservaai.core.room.RoomSummary;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,9 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Service responsible for managing device-related business operations.
@@ -26,10 +27,21 @@ import java.util.Set;
  */
 @Service
 @RequiredArgsConstructor
-public class DeviceService {
+public class DeviceService extends DeviceApi {
 
     private final DeviceRepository repository;
     private final DeviceMapper mapper;
+
+    /**
+     * Checks whether a device exists with the given identifier.
+     *
+     * @param id Unique identifier of the device.
+     * @return {@code true} if a device with the given id exists, {@code false} otherwise.
+     */
+    @Override
+    public boolean exists(UUID id) {
+        return repository.existsById(id);
+    }
 
     /**
      * Registers a new device if its serial number is not already registered.
@@ -81,4 +93,5 @@ public class DeviceService {
 
         repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
     }
+
 }

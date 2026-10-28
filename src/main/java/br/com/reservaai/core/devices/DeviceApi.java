@@ -13,14 +13,6 @@ import java.util.UUID;
 public interface DeviceApi {
 
     /**
-     * Finds a device by its serial number.
-     *
-     * @param serialNumber the device's serial number
-     * @return the device summary, or empty if it does not exist
-     */
-    Optional<DeviceSummary> findBySerialNumber(String serialNumber);
-
-    /**
      * Checks if a device exists.
      *
      * @param id the device's ID
