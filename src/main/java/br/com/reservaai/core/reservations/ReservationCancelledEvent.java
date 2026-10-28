@@ -1,5 +1,6 @@
 package br.com.reservaai.core.reservations;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -12,5 +13,5 @@ import java.util.UUID;
  *
  * @since v1.0
  */
-public record ReservationCancelledEvent (UUID reservationId, UUID requesterId) {
+public record ReservationCancelledEvent (String userName, LocalDateTime reservationDate, UUID reservationId, UUID requesterId) {
 }

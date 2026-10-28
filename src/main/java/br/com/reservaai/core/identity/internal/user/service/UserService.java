@@ -85,10 +85,9 @@ public class UserService implements UserApi {
      * @param email the user's email
      * @return the user summary, or empty if it does not exist
      */
-    @Override
-    @Transactional (readOnly = true)
-    public Optional<UserSummary> findByEmail (String email) {
-        return repository.findByEmailOrRegistration(email, email)
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findByEmail(String email) {
+        return repository.findByEmail(email)
                 .map(u -> new UserSummary(u.getId(), u.getName(), u.getEmail(),u.getRole()));
     }
 }
