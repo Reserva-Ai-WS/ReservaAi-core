@@ -29,16 +29,16 @@ public class UserService implements UserApi {
     private final PasswordEncoder passwordEncoder;
 
     /**
-     * Finds a user by email and returns a summarized view of their data.
+     * Finds a user by Username and returns a summarized view of their data.
      *
-     * @param email Email address used to look up the user.
+     * @param username Username address used to look up the user.
      * @return An {@link Optional} containing a {@link UserSummary} with the user's id, name, email and role,
-     *         or an empty {@link Optional} if no user is found with the given email.
+     *         or an empty {@link Optional} if no user is found with the given username.
      */
     @Override
     @Transactional(readOnly = true)
-    public Optional<UserSummary> findByEmail(String email) {
-        return repository.findByEmail(email)
+    public Optional<UserSummary> findByEmailOrRegistration(String username) {
+        return repository.findByEmailOrRegistration(username, username)
                 .map(user -> new UserSummary(
                         user.getId(),
                         user.getName(),

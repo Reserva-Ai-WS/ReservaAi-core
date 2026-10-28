@@ -18,5 +18,5 @@ public interface UserApi {
      * @param email the user's email
      * @return the user summary, or empty if it does not exist
      */
-    Optional<UserSummary> findByEmail(String email);
+    Optional<UserSummary> findByEmailOrRegistration(String username);
 }
