@@ -1,12 +1,13 @@
 package br.com.reservaai.core.reservations.internal.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.util.UUID;
+
 /**
  * Data Transfer Object for creating a reservation request.
  *
@@ -19,6 +20,10 @@ import java.time.LocalDateTime;
 @Schema(description = "Request payload for creating a reservation")
 public record ReservationRequest(
 
+        UUID roomId,
+        String deviceCategory,
+        Integer quantity,
+
         @NotNull(message = "A data e hora de início são obrigatórias")
         @Future(message = "A data e hora de início devem ser futuras")
         @Schema(
@@ -26,7 +31,7 @@ public record ReservationRequest(
                 example = "2026-11-05T08:00:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        LocalDateTime startAt,
+        Instant startAt,
 
         @NotNull(message = "A data e hora de término são obrigatórias")
         @Schema(
@@ -34,7 +39,7 @@ public record ReservationRequest(
                 example = "2026-11-05T10:00:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        LocalDateTime endAt,
+        Instant endAt,
 
         @NotBlank(message = "A finalidade da reserva é obrigatória")
         @Schema(
@@ -43,6 +48,5 @@ public record ReservationRequest(
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
         String purpose
-
 ) {
 }

@@ -1,10 +1,11 @@
 package br.com.reservaai.core.reservations.internal.entity;
 
+import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.reservations.enums.Status;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -26,24 +27,75 @@ public class Reservation {
     @Column(name = "approved_by")
     private UUID approvedBy;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;
 
+    @Column(name = "room_id")
+    private UUID roomId;
+
+    @Column(name = "device_category")
+    private String deviceCategory;
+
+    @Column(nullable = false)
+    private int quantity;
+
     @Column(name = "start_at",nullable = false)
-    private LocalDateTime startAt;
+    private Instant startAt;
 
     @Column(name = "end_at",nullable = false)
-    private LocalDateTime endAt;
+    private Instant endAt;
 
     @Column(nullable = false)
     private String purpose;
 
     @Column(name = "approved_at")
-    private LocalDateTime approvedAt;
+    private Instant approvedAt;
 
     @Column(name = "created_at",nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
+
+    @PrePersist
+    void onCreate() {
+        createdAt = Instant.now();
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    public boolean isRoom() {
+        return roomId != null;
+    }
+
+    public void approve(UUID approverId) {
+        requireStatus(Status.PENDING);
+        this.status = Status.APPROVED;
+        this.approvedBy = approverId;
+        this.approvedAt = Instant.now();
+    }
+
+    public void reject(UUID approverId) {
+        requireStatus(Status.PENDING);
+        this.status = Status.REJECTED;
+        this.approvedBy = approverId;
+        this.approvedAt = Instant.now();
+    }
+
+    public void cancel() {
+        if (status != Status.PENDING && status != Status.APPROVED) {
+            throw new IllegalStateException("Only PENDING or APPROVED reservations can be canceled");
+        }
+        this.status = Status.CANCELED;
+    }
+
+    private void requireStatus(Status expected) {
+        if (status != expected) {
+            throw new IllegalStateException("Reservation must be " + expected + " but is " + status);
+        }
+    }
 }
