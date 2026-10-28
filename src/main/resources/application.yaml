@@ -18,7 +18,7 @@ spring:
         iamRegion: ${DB_REGION}
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
     properties:
       hibernate:
         jdbc:
