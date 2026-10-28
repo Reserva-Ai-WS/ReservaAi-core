@@ -28,9 +28,23 @@ public class UserService implements UserApi {
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Finds a user by email and returns a summarized view of their data.
+     *
+     * @param email Email address used to look up the user.
+     * @return An {@link Optional} containing a {@link UserSummary} with the user's id, name, email and role,
+     *         or an empty {@link Optional} if no user is found with the given email.
+     */
     @Override
-    public Optional<UserSummary> findById(UUID id) {
-        return Optional.empty();
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findByEmail(String email) {
+        return repository.findByEmail(email)
+                .map(user -> new UserSummary(
+                        user.getId(),
+                        user.getName(),
+                        user.getEmail(),
+                        user.getRole()
+                ));
     }
 
     /**
@@ -76,18 +90,5 @@ public class UserService implements UserApi {
                 .orElseThrow(() -> new RuntimeException("O usuário que iria ser deletado não foi encontrado"));
 
         repository.delete(usuario);
-    }
-
-    /**
-     * Finds a user by email and maps it to the summary shared with other modules.
-     * The summary never exposes sensitive data such as the password hash.
-     *
-     * @param email the user's email
-     * @return the user summary, or empty if it does not exist
-     */
-    @Transactional(readOnly = true)
-    public Optional<UserSummary> findByEmail(String email) {
-        return repository.findByEmail(email)
-                .map(u -> new UserSummary(u.getId(), u.getName(), u.getEmail(),u.getRole()));
     }
 }
