@@ -27,7 +27,7 @@ import java.util.*;
  */
 @Service
 @RequiredArgsConstructor
-public class DeviceService extends DeviceApi {
+public class DeviceService implements DeviceApi {
 
     private final DeviceRepository repository;
     private final DeviceMapper mapper;
