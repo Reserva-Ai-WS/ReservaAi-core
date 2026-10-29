@@ -1,6 +1,7 @@
 package br.com.reservaai.core.room;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -27,4 +28,6 @@ public interface RoomApi {
      * @return {@code true} if the room exists
      */
     boolean exists(UUID id);
+
+    List<RoomSummary> findAll();
 }

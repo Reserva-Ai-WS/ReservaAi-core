@@ -2,6 +2,7 @@ package br.com.reservaai.core.devices.internal.service;
 
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.devices.DeviceSummary;
+import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
 import br.com.reservaai.core.devices.internal.entity.Device;
@@ -41,6 +42,12 @@ public class DeviceService implements DeviceApi {
     @Override
     public boolean exists(UUID id) {
         return repository.existsById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByDeviceCategories(String deviceCategories) {
+        return repository.countByDeviceCategoriesContainsIgnoreCase(deviceCategories);
     }
 
     /**

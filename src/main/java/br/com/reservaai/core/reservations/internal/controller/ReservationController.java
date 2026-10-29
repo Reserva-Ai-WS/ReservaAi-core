@@ -1,5 +1,7 @@
 package br.com.reservaai.core.reservations.internal.controller;
 
+import br.com.reservaai.core.reservations.internal.dto.AvailableDevicesResponse;
+import br.com.reservaai.core.reservations.internal.dto.AvailableRoomResponse;
 import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.service.ReservationService;
@@ -9,11 +11,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -61,5 +66,41 @@ public class ReservationController {
     ) {
         String username = authentication.getName();
         return service.create(request, username);
+    }
+
+    /**
+     * Lists the rooms free for the whole period.
+     */
+    @Operation(
+            summary = "List available rooms",
+            description = "Returns the rooms with no PENDING/APPROVED reservation overlapping the period."
+    )
+    @ApiResponse(responseCode = "200", description = "Rooms free for the period")
+    @ApiResponse(responseCode = "422", description = "Invalid period")
+    @GetMapping("/rooms/available")
+    public List<AvailableRoomResponse> availableRooms(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startAt,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endAt
+    ) {
+        return service.availableRooms(startAt, endAt);
+    }
+
+    /**
+     * Counts the units of a device category free for the period. Without a period,
+     * returns the general stock (nothing is considered reserved).
+     */
+    @Operation(
+            summary = "Count available devices",
+            description = "Returns how many units of the category are free for the period."
+    )
+    @ApiResponse(responseCode = "200", description = "Units free for the period")
+    @ApiResponse(responseCode = "422", description = "Invalid category or period")
+    @GetMapping("/devices/available")
+    public AvailableDevicesResponse availableDevices(
+            @RequestParam String deviceCategory,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startAt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endAt
+    ) {
+        return service.availableDevices(deviceCategory, startAt, endAt);
     }
 }

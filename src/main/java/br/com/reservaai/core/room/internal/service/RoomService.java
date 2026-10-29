@@ -55,6 +55,14 @@ public class RoomService implements RoomApi {
         return repository.existsById(id);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoomSummary> findAll() {
+        return repository.findAll().stream()
+                .map(r -> new RoomSummary(r.getId(), r.getCapacity(), r.getLocation()))
+                .toList();
+    }
+
     /**
      * Registers a new room in the system after checking location uniqueness.
      *
