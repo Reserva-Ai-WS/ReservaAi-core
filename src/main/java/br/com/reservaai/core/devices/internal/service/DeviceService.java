@@ -1,7 +1,6 @@
 package br.com.reservaai.core.devices.internal.service;
 
 import br.com.reservaai.core.devices.DeviceApi;
-import br.com.reservaai.core.devices.DeviceSummary;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
@@ -9,7 +8,6 @@ import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.internal.exceptions.DeviceAlreadyExistsException;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
 import br.com.reservaai.core.devices.internal.repository.DeviceRepository;
-import br.com.reservaai.core.room.RoomSummary;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -47,7 +45,13 @@ public class DeviceService implements DeviceApi {
     @Override
     @Transactional(readOnly = true)
     public long countByDeviceCategories(String deviceCategories) {
-        return repository.countByDeviceCategoriesContainsIgnoreCase(deviceCategories);
+        DeviceCategories parsed;
+        try {
+            parsed = DeviceCategories.valueOf(deviceCategories.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+        return repository.countByDeviceCategories(parsed);
     }
 
     /**
