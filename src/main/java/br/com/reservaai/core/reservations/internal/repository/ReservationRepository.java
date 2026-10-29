@@ -1,8 +1,14 @@
 package br.com.reservaai.core.reservations.internal.repository;
 
+import br.com.reservaai.core.reservations.enums.Status;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -15,4 +21,55 @@ import java.util.UUID;
  * @version 1.0
  */
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
+
+    /**
+     * Ids of the rooms that already have a blocking reservation overlapping the given period.
+     */
+    @Query("""
+            select distinct r.roomId from Reservation r
+            where r.roomId is not null
+              and r.status in :statuses
+              and r.startAt < :endAt
+              and r.endAt > :startAt
+            """)
+    List<UUID> findBusyRoomIds(
+            @Param("statuses") Collection<Status> statuses,
+            @Param("startAt") Instant startAt,
+            @Param("endAt") Instant endAt
+    );
+
+    /**
+     * Whether the room already has a blocking reservation overlapping the given period.
+     */
+    @Query("""
+            select count(r) > 0 from Reservation r
+            where r.roomId = :roomId
+              and r.status in :statuses
+              and r.startAt < :endAt
+              and r.endAt > :startAt
+            """)
+    boolean existsRoomConflict(
+            @Param("roomId") UUID roomId,
+            @Param("statuses") Collection<Status> statuses,
+            @Param("startAt") Instant startAt,
+            @Param("endAt") Instant endAt
+    );
+
+    /**
+     * Total quantity of the device category already held by blocking reservations
+     * overlapping the given period.
+     */
+    @Query("""
+            select coalesce(sum(r.quantity), 0) from Reservation r
+            where r.deviceCategory = :category
+              and r.status in :statuses
+              and r.startAt < :endAt
+              and r.endAt > :startAt
+            """)
+    long sumReservedQuantity(
+            @Param("category") String category,
+            @Param("statuses") Collection<Status> statuses,
+            @Param("startAt") Instant startAt,
+            @Param("endAt") Instant endAt
+    );
 }

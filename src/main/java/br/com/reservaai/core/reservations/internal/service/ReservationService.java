@@ -1,7 +1,11 @@
 package br.com.reservaai.core.reservations.internal.service;
 
+import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
+import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.internal.dto.AvailableDevicesResponse;
+import br.com.reservaai.core.reservations.internal.dto.AvailableRoomResponse;
 import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
@@ -17,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Service responsible for the business rules of reservations.
@@ -34,6 +41,7 @@ public class ReservationService {
 
     private final ReservationRepository repository;
     private final ReservationMapper mapper;
+    private final DeviceApi deviceApi;
     private final RoomApi roomApi;
     private final UserApi userApi;
     private final ApplicationEventPublisher events;
@@ -52,6 +60,7 @@ public class ReservationService {
 
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
         validate(request);
+        ensureAvailable(request);
 
         Reservation saved = repository.save(mapper.toEntity(user.id(), request));
         return mapper.toResponse(saved);
@@ -83,6 +92,82 @@ public class ReservationService {
         }
         if (!request.startAt().isAfter(Instant.now())) {
             throw bad("startAt must be in the future");
+        }
+    }
+
+    /**
+     * Lists the rooms that have no blocking (PENDING/APPROVED) reservation overlapping the period.
+     *
+     * @param startAt Start of the period.
+     * @param endAt   End of the period.
+     * @return Rooms free for the whole period.
+     * @throws ResponseStatusException if the period is invalid (HTTP 422).
+     */
+    @Transactional(readOnly = true)
+    public List<AvailableRoomResponse> availableRooms(Instant startAt, Instant endAt) {
+        validatePeriod(startAt, endAt);
+
+        Set<UUID> busy = Set.copyOf(repository.findBusyRoomIds(Status.BLOCKING, startAt, endAt));
+        return roomApi.findAll().stream()
+                .filter(room -> !busy.contains(room.id()))
+                .map(room -> new AvailableRoomResponse(room.id(), room.location()))
+                .toList();
+    }
+
+    /**
+     * Counts the units of a device category that are free for the period:
+     * total stock minus the quantity held by blocking reservations that overlap it.
+     *
+     * @param category Device category (e.g. TABLET).
+     * @param startAt  Start of the period.
+     * @param endAt    End of the period.
+     * @return Free units, never negative.
+     * @throws ResponseStatusException if the category or period is invalid (HTTP 422).
+     */
+    @Transactional(readOnly = true)
+    public AvailableDevicesResponse availableDevices(String category, Instant startAt, Instant endAt) {
+        if (category == null || category.isBlank()) {
+            throw bad("deviceCategory is required");
+        }
+        String trimmed = category.trim();
+        if (startAt == null || endAt == null) {
+            return new AvailableDevicesResponse((int) deviceApi.countByDeviceCategories(trimmed));
+        }
+        validatePeriod(startAt, endAt);
+        return new AvailableDevicesResponse(freeUnits(trimmed, startAt, endAt));
+    }
+
+    /**
+     * Makes sure the requested room or devices are still free for the period.
+     *
+     * @throws ResponseStatusException HTTP 409 when the room is taken or there are not enough units.
+     */
+    private void ensureAvailable(ReservationRequest request) {
+        if (request.roomId() != null) {
+            if (repository.existsRoomConflict(request.roomId(), Status.BLOCKING, request.startAt(), request.endAt())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "A sala já está reservada nesse período");
+            }
+            return;
+        }
+
+        int free = freeUnits(request.deviceCategory().trim(), request.startAt(), request.endAt());
+        if (request.quantity() > free) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    free == 0
+                            ? "Não há unidades disponíveis nesse período"
+                            : "Quantidade máxima disponível nesse período: " + free);
+        }
+    }
+
+    private int freeUnits(String category, Instant startAt, Instant endAt) {
+        long total = deviceApi.countByDeviceCategories(category);
+        long reserved = repository.sumReservedQuantity(category, Status.BLOCKING, startAt, endAt);
+        return (int) Math.max(0, total - reserved);
+    }
+
+    private void validatePeriod(Instant startAt, Instant endAt) {
+        if (startAt == null || endAt == null || !endAt.isAfter(startAt)) {
+            throw bad("endAt must be after startAt");
         }
     }
 

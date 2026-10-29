@@ -1,6 +1,7 @@
 package br.com.reservaai.core.devices;
 
-import java.util.Optional;
+import br.com.reservaai.core.devices.enums.DeviceCategories;
+
 import java.util.UUID;
 
 /**
@@ -19,4 +20,6 @@ public interface DeviceApi {
      * @return {@code true} if the device exists
      */
     boolean exists(UUID id);
+
+    long countByDeviceCategories(String deviceCategories);
 }
