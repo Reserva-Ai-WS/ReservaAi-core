@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -34,8 +34,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             """)
     List<UUID> findBusyRoomIds(
             @Param("statuses") Collection<Status> statuses,
-            @Param("startAt") Instant startAt,
-            @Param("endAt") Instant endAt
+            @Param("startAt") ZonedDateTime startAt,
+            @Param("endAt") ZonedDateTime endAt
     );
 
     /**
@@ -51,8 +51,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     boolean existsRoomConflict(
             @Param("roomId") UUID roomId,
             @Param("statuses") Collection<Status> statuses,
-            @Param("startAt") Instant startAt,
-            @Param("endAt") Instant endAt
+            @Param("startAt") ZonedDateTime startAt,
+            @Param("endAt") ZonedDateTime endAt
     );
 
     /**
@@ -69,7 +69,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     long sumReservedQuantity(
             @Param("category") String category,
             @Param("statuses") Collection<Status> statuses,
-            @Param("startAt") Instant startAt,
-            @Param("endAt") Instant endAt
+            @Param("startAt") ZonedDateTime startAt,
+            @Param("endAt") ZonedDateTime endAt
     );
 }

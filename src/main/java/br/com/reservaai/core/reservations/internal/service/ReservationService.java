@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -90,7 +90,7 @@ public class ReservationService {
         if (!request.endAt().isAfter(request.startAt())) {
             throw bad("endAt must be after startAt");
         }
-        if (!request.startAt().isAfter(Instant.now())) {
+        if (!request.startAt().isAfter(ZonedDateTime.now())) {
             throw bad("startAt must be in the future");
         }
     }
@@ -104,7 +104,7 @@ public class ReservationService {
      * @throws ResponseStatusException if the period is invalid (HTTP 422).
      */
     @Transactional(readOnly = true)
-    public List<AvailableRoomResponse> availableRooms(Instant startAt, Instant endAt) {
+    public List<AvailableRoomResponse> availableRooms(ZonedDateTime startAt, ZonedDateTime endAt) {
         validatePeriod(startAt, endAt);
 
         Set<UUID> busy = Set.copyOf(repository.findBusyRoomIds(Status.BLOCKING, startAt, endAt));
@@ -125,7 +125,7 @@ public class ReservationService {
      * @throws ResponseStatusException if the category or period is invalid (HTTP 422).
      */
     @Transactional(readOnly = true)
-    public AvailableDevicesResponse availableDevices(String category, Instant startAt, Instant endAt) {
+    public AvailableDevicesResponse availableDevices(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
         if (category == null || category.isBlank()) {
             throw bad("deviceCategory is required");
         }
@@ -159,13 +159,13 @@ public class ReservationService {
         }
     }
 
-    private int freeUnits(String category, Instant startAt, Instant endAt) {
+    private int freeUnits(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
         long total = deviceApi.countByDeviceCategories(category);
         long reserved = repository.sumReservedQuantity(category, Status.BLOCKING, startAt, endAt);
         return (int) Math.max(0, total - reserved);
     }
 
-    private void validatePeriod(Instant startAt, Instant endAt) {
+    private void validatePeriod(ZonedDateTime startAt, ZonedDateTime endAt) {
         if (startAt == null || endAt == null || !endAt.isAfter(startAt)) {
             throw bad("endAt must be after startAt");
         }

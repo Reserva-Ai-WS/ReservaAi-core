@@ -6,6 +6,8 @@ import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import org.springframework.stereotype.Component;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +20,12 @@ import java.util.UUID;
  */
 @Component
 public class ReservationMapper {
+
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+
+    private ZonedDateTime local(ZonedDateTime z) {
+        return z == null ? null : z.withZoneSameInstant(ZONE);
+    }
 
     /**
      * Converts a {@link ReservationRequest} DTO into a {@link Reservation} entity.
@@ -56,10 +64,10 @@ public class ReservationMapper {
                 reservation.getRoomId(),
                 reservation.getDeviceCategory(),
                 reservation.getQuantity(),
-                reservation.getStartAt(),
-                reservation.getEndAt(),
+                local(reservation.getStartAt()),
+                local(reservation.getEndAt()),
                 reservation.getPurpose(),
-                reservation.getCreatedAt()
+                local(reservation.getCreatedAt())
         );
     }
 

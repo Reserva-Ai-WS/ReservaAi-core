@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.UUID;
 
 /**
@@ -31,7 +31,7 @@ public record ReservationRequest(
                 example = "2026-11-05T08:00:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Instant startAt,
+        ZonedDateTime startAt,
 
         @NotNull(message = "A data e hora de término são obrigatórias")
         @Schema(
@@ -39,7 +39,7 @@ public record ReservationRequest(
                 example = "2026-11-05T10:00:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Instant endAt,
+        ZonedDateTime endAt,
 
         @NotBlank(message = "A finalidade da reserva é obrigatória")
         @Schema(
