@@ -3,7 +3,7 @@ package br.com.reservaai.core.reservations.internal.dto;
 import br.com.reservaai.core.reservations.enums.Status;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.UUID;
 
 /**
@@ -46,14 +46,14 @@ public record ReservationResponse(
                 example = "2026-11-05T08:00:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Instant startAt,
+        ZonedDateTime startAt,
 
         @Schema(
                 description = "Date and time when the reservation ends",
                 example = "2026-11-05T10:00:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Instant endAt,
+        ZonedDateTime endAt,
 
         @Schema(
                 description = "Purpose or reason for the reservation",
@@ -67,6 +67,6 @@ public record ReservationResponse(
                 example = "2026-10-27T09:15:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Instant createdAt
+        ZonedDateTime createdAt
 ) {
 }

@@ -4,7 +4,8 @@ import br.com.reservaai.core.reservations.enums.Status;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.UUID;
 
 /**
@@ -50,31 +51,31 @@ public class Reservation {
     private int quantity;
 
     @Column(name = "start_at",nullable = false)
-    private Instant startAt;
+    private ZonedDateTime startAt;
 
     @Column(name = "end_at",nullable = false)
-    private Instant endAt;
+    private ZonedDateTime endAt;
 
     @Column(nullable = false)
     private String purpose;
 
     @Column(name = "approved_at")
-    private Instant approvedAt;
+    private ZonedDateTime approvedAt;
 
     @Column(name = "created_at",nullable = false)
-    private Instant createdAt;
+    private ZonedDateTime createdAt;
 
     @Column(name = "updated_at")
-    private Instant updatedAt;
+    private ZonedDateTime updatedAt;
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        createdAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
     @PreUpdate
     void onUpdate() {
-        updatedAt = Instant.now();
+        updatedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
     public boolean isRoom() {
@@ -85,14 +86,14 @@ public class Reservation {
         requireStatus(Status.PENDING);
         this.status = Status.APPROVED;
         this.approvedBy = approverId;
-        this.approvedAt = Instant.now();
+        this.approvedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
     public void reject(UUID approverId) {
         requireStatus(Status.PENDING);
         this.status = Status.REJECTED;
         this.approvedBy = approverId;
-        this.approvedAt = Instant.now();
+        this.approvedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
     public void cancel() {

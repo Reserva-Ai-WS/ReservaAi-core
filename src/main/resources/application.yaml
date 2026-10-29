@@ -23,6 +23,7 @@ spring:
       hibernate:
         jdbc:
           batch_size: 10
+          time_zone: America/Sao_Paulo
     open-in-view: false
   flyway:
     enabled: true

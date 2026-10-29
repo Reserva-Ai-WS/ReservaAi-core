@@ -16,10 +16,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * REST controller responsible for managing reservation endpoints.
@@ -79,10 +79,13 @@ public class ReservationController {
     @ApiResponse(responseCode = "422", description = "Invalid period")
     @GetMapping("/rooms/available")
     public List<AvailableRoomResponse> availableRooms(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startAt,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endAt
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startAt,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endAt
     ) {
-        return service.availableRooms(startAt, endAt);
+        ZonedDateTime startAtZone = startAt.atZone(ZoneId.of("America/Sao_Paulo"));
+        ZonedDateTime endAtZone = endAt.atZone(ZoneId.of("America/Sao_Paulo"));
+
+        return service.availableRooms(startAtZone, endAtZone);
     }
 
     /**
@@ -98,9 +101,12 @@ public class ReservationController {
     @GetMapping("/devices/available")
     public AvailableDevicesResponse availableDevices(
             @RequestParam String deviceCategory,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startAt,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endAt
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startAt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endAt
     ) {
-        return service.availableDevices(deviceCategory, startAt, endAt);
+        ZonedDateTime startAtZone = startAt.atZone(ZoneId.of("America/Sao_Paulo"));
+        ZonedDateTime endAtZone = endAt.atZone(ZoneId.of("America/Sao_Paulo"));
+
+        return service.availableDevices(deviceCategory, startAtZone, endAtZone);
     }
 }
