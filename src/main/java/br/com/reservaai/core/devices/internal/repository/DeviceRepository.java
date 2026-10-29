@@ -30,5 +30,5 @@ public interface DeviceRepository extends JpaRepository<Device, UUID> {
 
     void deleteAllBySerialNumberInAndDeviceCategories(Collection<String> serialNumbers, DeviceCategories deviceCategory);
 
-    long countByDeviceCategoriesContainsIgnoreCase(String deviceCategories);
+    long countByDeviceCategories(DeviceCategories deviceCategories);
 }
