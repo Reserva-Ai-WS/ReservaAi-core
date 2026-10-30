@@ -79,13 +79,10 @@ public class ReservationController {
     @ApiResponse(responseCode = "422", description = "Invalid period")
     @GetMapping("/rooms/available")
     public List<AvailableRoomResponse> availableRooms(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startAt,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endAt
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime startAt,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime endAt
     ) {
-        ZonedDateTime startAtZone = startAt.atZone(ZoneId.of("America/Sao_Paulo"));
-        ZonedDateTime endAtZone = endAt.atZone(ZoneId.of("America/Sao_Paulo"));
-
-        return service.availableRooms(startAtZone, endAtZone);
+        return service.availableRooms(startAt, endAt);
     }
 
     /**
@@ -101,12 +98,9 @@ public class ReservationController {
     @GetMapping("/devices/available")
     public AvailableDevicesResponse availableDevices(
             @RequestParam String deviceCategory,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startAt,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endAt
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime startAt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime endAt
     ) {
-        ZonedDateTime startAtZone = startAt.atZone(ZoneId.of("America/Sao_Paulo"));
-        ZonedDateTime endAtZone = endAt.atZone(ZoneId.of("America/Sao_Paulo"));
-
-        return service.availableDevices(deviceCategory, startAtZone, endAtZone);
+        return service.availableDevices(deviceCategory, startAt, endAt);
     }
 }

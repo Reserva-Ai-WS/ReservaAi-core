@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.DayOfWeek;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
@@ -45,6 +47,13 @@ public class ReservationService {
     private final RoomApi roomApi;
     private final UserApi userApi;
     private final ApplicationEventPublisher events;
+
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+
+    private boolean isWeekend(ZonedDateTime date) {
+        DayOfWeek day = date.withZoneSameInstant(ZONE).getDayOfWeek();
+        return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
+    }
 
     /**
      * Creates a new reservation with PENDING status for the requesting user after validating the request.
@@ -83,6 +92,9 @@ public class ReservationService {
 
         if (room == device) {
             throw bad("Inform roomId (room) OR deviceCategory + quantity (device), never both");
+        }
+        if (isWeekend(request.startAt()) || isWeekend(request.endAt())) {
+            throw bad("Reservations are not allowed on weekends");
         }
         if (device && (request.quantity() == null || request.quantity() < 1)) {
             throw bad("quantity must be at least 1 for device reservations");
