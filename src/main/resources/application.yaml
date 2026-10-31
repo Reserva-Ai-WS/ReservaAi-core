@@ -13,9 +13,6 @@ spring:
     hikari:
       max-lifetime: 600000
       maximum-pool-size: 10
-      data-source-properties:
-        wrapperPlugins: iam
-        iamRegion: ${DB_REGION}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -29,8 +26,21 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
-
 # Spring Security
 jwt:
   secret: ${JWT_SECRET}
   issuer: ${JWT_ISSUER:reserva-ai-api}
+
+---
+# IAM settings of the AWS JDBC wrapper. They are driver properties, so they only
+# make sense for the PostgreSQL/AWS datasource and are not applied to the in-memory
+# database used by the "test" profile.
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+  datasource:
+    hikari:
+      data-source-properties:
+        wrapperPlugins: iam
+        iamRegion: ${DB_REGION}

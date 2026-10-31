@@ -1,0 +1,209 @@
+package br.com.reservaai.core.reservations.internal.controller;
+
+import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
+import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
+import br.com.reservaai.core.identity.internal.user.entity.User;
+import br.com.reservaai.core.identity.internal.user.enums.Role;
+import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.internal.entity.Reservation;
+import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Integration tests of the room reservation cancellation endpoint (US-15):
+ * {@code DELETE /api/v1/reservas/salas/{id}}.
+ * <p>
+ * They run the whole stack (security filter chain, JWT filter, controller,
+ * service and JPA repository) against the in-memory database of the "test" profile.
+ * </p>
+ *
+ * @author gabriel_behling
+ * @version 1.0
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class ReservationCancellationTest {
+
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final String ENDPOINT = "/api/v1/reservas/salas/%s";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ReservationRepository reservationRepository;
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
+
+    private User owner;
+    private User intruder;
+    private String ownerToken;
+    private String intruderToken;
+    private UUID roomId;
+    private ZonedDateTime startAt;
+    private ZonedDateTime endAt;
+
+    @BeforeEach
+    void setUp() {
+        owner = userRepository.save(user("Ana Docente", "ana@senai.com.br"));
+        intruder = userRepository.save(user("Bruno Docente", "bruno@senai.com.br"));
+
+        ownerToken = tokenOf(owner);
+        intruderToken = tokenOf(intruder);
+
+        roomId = UUID.randomUUID();
+        startAt = ZonedDateTime.now(ZONE).plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        endAt = startAt.plusHours(2);
+    }
+
+    @Test
+    @DisplayName("Should cancel with 200 OK and release the room period when the reservation belongs to the user")
+    void shouldCancelOwnReservation() throws Exception {
+
+        Reservation reservation = saveReservation(owner, Status.PENDING);
+
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$.requesterId").value(owner.getId().toString()))
+                .andExpect(jsonPath("$.status").value(Status.CANCELED.name()));
+
+        assertEquals(Status.CANCELED, findStatus(reservation.getId()));
+        assertFalse(reservationRepository.existsRoomConflict(roomId, Status.BLOCKING, startAt, endAt),
+                "The cancelled reservation must stop blocking the room period");
+    }
+
+    @Test
+    @DisplayName("Should answer 401 Unauthorized when the request has no token")
+    void shouldRejectRequestWithoutToken() throws Exception {
+
+        Reservation reservation = saveReservation(owner, Status.APPROVED);
+
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId())))
+                .andExpect(status().isUnauthorized());
+
+        assertEquals(Status.APPROVED, findStatus(reservation.getId()));
+    }
+
+    @Test
+    @DisplayName("Should answer 401 Unauthorized when the token is not valid")
+    void shouldRejectRequestWithInvalidToken() throws Exception {
+
+        Reservation reservation = saveReservation(owner, Status.APPROVED);
+
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized());
+
+        assertEquals(Status.APPROVED, findStatus(reservation.getId()));
+    }
+
+    @Test
+    @DisplayName("Should answer 403 Forbidden when the reservation belongs to another user")
+    void shouldRejectCancellationOfAnotherUser() throws Exception {
+
+        Reservation reservation = saveReservation(owner, Status.PENDING);
+
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + intruderToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.error").value("Acesso negado!"));
+
+        assertEquals(Status.PENDING, findStatus(reservation.getId()));
+    }
+
+    @Test
+    @DisplayName("Should answer 404 Not Found when the reservation does not exist")
+    void shouldFailWhenReservationDoesNotExist() throws Exception {
+
+        mockMvc.perform(delete(ENDPOINT.formatted(UUID.randomUUID()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.https").value(404))
+                .andExpect(jsonPath("$.error").value("Recurso não encontrado!"));
+    }
+
+    @Test
+    @DisplayName("Should answer 409 Conflict when the reservation was already cancelled")
+    void shouldFailWhenReservationIsAlreadyCancelled() throws Exception {
+
+        Reservation reservation = saveReservation(owner, Status.CANCELED);
+
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.https").value(409));
+
+        assertEquals(Status.CANCELED, findStatus(reservation.getId()));
+    }
+
+    /**
+     * Persists a room reservation requested by the given user.
+     */
+    private Reservation saveReservation(User requester, Status status) {
+        return reservationRepository.save(Reservation.builder()
+                .requesterId(requester.getId())
+                .status(status)
+                .roomId(roomId)
+                .quantity(1)
+                .startAt(startAt)
+                .endAt(endAt)
+                .purpose("Aula de robótica")
+                .build());
+    }
+
+    /**
+     * Reads the status directly from the database, even if the transaction
+     * of the test has been marked for rollback by a handled exception.
+     */
+    private Status findStatus(UUID id) {
+        return reservationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Reserva não encontrada: " + id))
+                .getStatus();
+    }
+
+    private String tokenOf(User user) {
+        return jwtTokenService.generateToken(new UserDetailsImpl(user));
+    }
+
+    private User user(String name, String email) {
+        return User.builder()
+                .name(name)
+                .email(email)
+                .registration("REG-" + email.substring(0, email.indexOf('@')).toUpperCase())
+                .passwordHash("{noop}123456")
+                .role(Role.SENAI)
+                .createdAt(LocalDateTime.now())
+                .build();
+    }
+}

@@ -33,7 +33,9 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
 
     /**
      * Checks the token, finds the user and saves the authentication
-     * in the security context.
+     * in the security context. A token that cannot be verified answers
+     * 401 right away and stops the chain, so the request never reaches
+     * the endpoints without authentication.
      *
      * @param request the HTTP request
      * @param response the HTTP response
@@ -58,10 +60,10 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                 });
             } catch (JWTVerificationException e) {
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token inválido ou expirado.");
+                return;
             }
         }
 
-        // Always continue to the next filter
         filterChain.doFilter(request, response);
     }
 

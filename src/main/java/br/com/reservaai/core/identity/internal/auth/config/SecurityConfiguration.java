@@ -29,6 +29,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfiguration {
 
     private final UserAuthenticationFilter authenticationFilter;
+    private final JwtAuthenticationEntryPoint authenticationEntryPoint;
 
     /**
      * Endpoints that can be accessed without authentication.
@@ -63,8 +64,9 @@ public class SecurityConfiguration {
 
     /**
      * Configures the security rules for HTTP requests.
-     * Disables CSRF, uses stateless sessions, allows public endpoints
-     * and requires authentication for all other requests.
+     * Disables CSRF, uses stateless sessions, allows public endpoints,
+     * answers 401 when no valid token is present and requires authentication
+     * for all other requests.
      *
      * @param httpSecurity the HTTP security object
      * @return the configured security filter chain
@@ -75,6 +77,8 @@ public class SecurityConfiguration {
         return httpSecurity.csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exception ->
+                        exception.authenticationEntryPoint(authenticationEntryPoint))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()

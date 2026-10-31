@@ -3,6 +3,7 @@ package br.com.reservaai.core.reservations.internal.service;
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
+import br.com.reservaai.core.reservations.ReservationCancelledEvent;
 import br.com.reservaai.core.reservations.enums.Status;
 import br.com.reservaai.core.reservations.internal.dto.AvailableDevicesResponse;
 import br.com.reservaai.core.reservations.internal.dto.AvailableRoomResponse;
@@ -12,6 +13,9 @@ import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.mapper.ReservationMapper;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.RoomApi;
+import br.com.reservaai.core.shared.exceptions.ConflictException;
+import br.com.reservaai.core.shared.exceptions.ForbiddenException;
+import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -73,6 +77,58 @@ public class ReservationService {
 
         Reservation saved = repository.save(mapper.toEntity(user.id(), request));
         return mapper.toResponse(saved);
+    }
+
+    /**
+     * Cancels an existing room reservation owned by the authenticated user (US-15).
+     * <p>
+     * The reservation must exist, must be a room reservation and must belong to the
+     * requesting user, and it can only be cancelled while it is still PENDING or
+     * APPROVED. Moving it to CANCELED takes it out of {@link Status#BLOCKING}, so the
+     * room period becomes free for new reservations, and a
+     * {@link ReservationCancelledEvent} is published so the notification module can
+     * warn the requester.
+     * </p>
+     *
+     * @param id       Identifier of the room reservation to cancel.
+     * @param username Email or registration of the authenticated user making the request.
+     * @return {@link ReservationResponse} containing the reservation with CANCELED status.
+     * @throws UsernameNotFoundException if no user is found for the given username.
+     * @throws NotFoundException         if there is no reservation with the given id (HTTP 404).
+     * @throws ForbiddenException        if the reservation belongs to another user (HTTP 403).
+     * @throws ConflictException         if the reservation can no longer be cancelled (HTTP 409).
+     */
+    @Transactional
+    public ReservationResponse cancelarReservaSala(UUID id, String username) {
+
+        UserSummary user = userApi.findByEmailOrRegistration(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+
+        Reservation reservation = repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada: " + id));
+
+        if (!reservation.isRoom()) {
+            throw new NotFoundException("A reserva informada não é uma reserva de sala: " + id);
+        }
+        if (!reservation.getRequesterId().equals(user.id())) {
+            throw new ForbiddenException("Esta reserva pertence a outro usuário e não pode ser cancelada.");
+        }
+
+        try {
+            reservation.cancel();
+        } catch (IllegalStateException exception) {
+            throw new ConflictException(exception.getMessage());
+        }
+
+        Reservation cancelled = repository.save(reservation);
+        events.publishEvent(new ReservationCancelledEvent(
+                user.name(),
+                cancelled.getStartAt().toLocalDateTime(),
+                cancelled.getId(),
+                cancelled.getRequesterId()
+        ));
+
+        return mapper.toResponse(cancelled);
     }
 
     /**

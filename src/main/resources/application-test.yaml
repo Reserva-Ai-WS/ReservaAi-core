@@ -16,6 +16,9 @@ spring:
       enabled: true
       path: /h2-console
 
+  flyway:
+    enabled: false
+
   jpa:
     hibernate:
       ddl-auto: create-drop
@@ -24,3 +27,8 @@ spring:
       hibernate:
         format_sql: true
     open-in-view: false
+
+# Values used only by the automated tests to sign and verify the JWT of the requests
+jwt:
+  secret: reserva-ai-test-secret
+  issuer: reserva-ai-api-test
