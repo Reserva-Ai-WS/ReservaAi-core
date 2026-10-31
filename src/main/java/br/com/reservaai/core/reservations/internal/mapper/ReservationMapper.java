@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -55,13 +56,14 @@ public class ReservationMapper {
      * @param reservation The {@link Reservation} entity to convert.
      * @return {@link ReservationResponse} containing public reservation attributes.
      */
-    public ReservationResponse toResponse(Reservation reservation){
+    public ReservationResponse toResponse(Reservation reservation, String roomName){
 
         return new ReservationResponse(
                 reservation.getId(),
                 reservation.getRequesterId(),
                 reservation.getStatus(),
                 reservation.getRoomId(),
+                roomName,
                 reservation.getDeviceCategory(),
                 reservation.getQuantity(),
                 local(reservation.getStartAt()),
@@ -72,14 +74,16 @@ public class ReservationMapper {
     }
 
     /**
-     * Converts a list of {@link Reservation} entities into a list of {@link ReservationResponse} DTOs.
+     * Converts a list of {@link Reservation} entities into {@link ReservationResponse} DTOs,
+     * filling the room name from the given map (room id -> name).
      *
      * @param reservations List of {@link Reservation} entities.
-     * @return List of mapped {@link ReservationResponse} DTOs, or an empty list if input is null.
+     * @param roomNames    Room names by room id; may be empty.
+     * @return List of mapped {@link ReservationResponse} DTOs.
      */
-    public List<ReservationResponse> toResponseList(List<Reservation> reservations) {
+    public List<ReservationResponse> toResponseList(List<Reservation> reservations, Map<UUID, String> roomNames) {
         return reservations.stream()
-                .map(this::toResponse)
+                .map(r -> toResponse(r, r.getRoomId() == null ? null : roomNames.get(r.getRoomId())))
                 .toList();
     }
 }

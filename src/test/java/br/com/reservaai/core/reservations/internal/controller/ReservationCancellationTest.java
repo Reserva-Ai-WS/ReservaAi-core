@@ -8,6 +8,8 @@ import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.reservations.enums.Status;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
+import br.com.reservaai.core.room.internal.entity.Room;
+import br.com.reservaai.core.room.internal.repository.RoomRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,6 +52,7 @@ class ReservationCancellationTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final String ENDPOINT = "/api/v1/reservas/salas/%s";
+    private static final String ROOM_LOCATION = "Laboratório de Robótica";
 
     @Autowired
     private MockMvc mockMvc;
@@ -59,6 +62,9 @@ class ReservationCancellationTest {
 
     @Autowired
     private ReservationRepository reservationRepository;
+
+    @Autowired
+    private RoomRepository roomRepository;
 
     @Autowired
     private JwtTokenService jwtTokenService;
@@ -79,7 +85,11 @@ class ReservationCancellationTest {
         ownerToken = tokenOf(owner);
         intruderToken = tokenOf(intruder);
 
-        roomId = UUID.randomUUID();
+        // The service resolves the room name, so the room must really exist
+        roomId = roomRepository.save(Room.builder()
+                .capacity(20)
+                .location(ROOM_LOCATION)
+                .build()).getId();
         startAt = ZonedDateTime.now(ZONE).plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
         endAt = startAt.plusHours(2);
     }
@@ -95,7 +105,9 @@ class ReservationCancellationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
                 .andExpect(jsonPath("$.requesterId").value(owner.getId().toString()))
-                .andExpect(jsonPath("$.status").value(Status.CANCELED.name()));
+                .andExpect(jsonPath("$.status").value(Status.CANCELED.name()))
+                .andExpect(jsonPath("$.roomId").value(roomId.toString()))
+                .andExpect(jsonPath("$.roomName").value(ROOM_LOCATION));
 
         assertEquals(Status.CANCELED, findStatus(reservation.getId()));
         assertFalse(reservationRepository.existsRoomConflict(roomId, Status.BLOCKING, startAt, endAt),

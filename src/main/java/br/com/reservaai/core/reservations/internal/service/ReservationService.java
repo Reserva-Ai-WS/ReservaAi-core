@@ -13,6 +13,7 @@ import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.mapper.ReservationMapper;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.RoomApi;
+import br.com.reservaai.core.room.RoomSummary;
 import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
@@ -28,8 +29,10 @@ import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Service responsible for the business rules of reservations.
@@ -76,7 +79,14 @@ public class ReservationService {
         ensureAvailable(request);
 
         Reservation saved = repository.save(mapper.toEntity(user.id(), request));
-        return mapper.toResponse(saved);
+
+        if (saved.isRoom()) {
+            RoomSummary room = roomApi.findById(saved.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
+
+            return mapper.toResponse(saved, room.location());
+        } else {
+            return mapper.toResponse(saved, "");
+        }
     }
 
     /**
@@ -99,7 +109,7 @@ public class ReservationService {
      * @throws ConflictException         if the reservation can no longer be cancelled (HTTP 409).
      */
     @Transactional
-    public ReservationResponse cancelarReservaSala(UUID id, String username) {
+    public ReservationResponse cancelReservations(UUID id, String username) {
 
         UserSummary user = userApi.findByEmailOrRegistration(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
@@ -128,7 +138,13 @@ public class ReservationService {
                 cancelled.getRequesterId()
         ));
 
-        return mapper.toResponse(cancelled);
+        if (cancelled.isRoom()) {
+            RoomSummary room = roomApi.findById(cancelled.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
+
+            return mapper.toResponse(cancelled, room.location());
+        } else {
+            return mapper.toResponse(cancelled, "");
+        }
     }
 
     /**
@@ -252,6 +268,9 @@ public class ReservationService {
     public List<ReservationResponse> myReservations(String username) {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
 
-        return mapper.toResponseList(repository.findByRequesterId(user.id()));
+        Map<UUID, String> roomNames = roomApi.findAll().stream()
+                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+
+        return mapper.toResponseList(repository.findByRequesterIdOrderByStartAtDesc(user.id()), roomNames);
     }
 }
