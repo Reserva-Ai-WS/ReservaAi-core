@@ -55,7 +55,7 @@ public class ReservationCancellationController {
             @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
     })
     @DeleteMapping("/salas/{id}")
-    public ResponseEntity<ReservationResponse> cancelarReservaSala(
+    public ResponseEntity<ReservationResponse> cancelReservations(
             @Parameter(
                     description = "Unique identifier of the room reservation to be cancelled",
                     example = "550e8400-e29b-41d4-a716-446655440000",
@@ -65,6 +65,6 @@ public class ReservationCancellationController {
             Authentication authentication
     ) {
         String username = authentication.getName();
-        return ResponseEntity.ok(service.cancelarReservaSala(id, username));
+        return ResponseEntity.ok(service.cancelReservations(id, username));
     }
 }

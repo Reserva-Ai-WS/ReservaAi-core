@@ -81,7 +81,7 @@ public class ReservationService {
         Reservation saved = repository.save(mapper.toEntity(user.id(), request));
 
         if (saved.isRoom()) {
-            RoomSummary room = roomApi.findById(saved.getId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
+            RoomSummary room = roomApi.findById(saved.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
 
             return mapper.toResponse(saved, room.location());
         } else {
@@ -109,7 +109,7 @@ public class ReservationService {
      * @throws ConflictException         if the reservation can no longer be cancelled (HTTP 409).
      */
     @Transactional
-    public ReservationResponse cancelarReservaSala(UUID id, String username) {
+    public ReservationResponse cancelReservations(UUID id, String username) {
 
         UserSummary user = userApi.findByEmailOrRegistration(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
@@ -139,7 +139,7 @@ public class ReservationService {
         ));
 
         if (cancelled.isRoom()) {
-            RoomSummary room = roomApi.findById(cancelled.getId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
+            RoomSummary room = roomApi.findById(cancelled.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
 
             return mapper.toResponse(cancelled, room.location());
         } else {
