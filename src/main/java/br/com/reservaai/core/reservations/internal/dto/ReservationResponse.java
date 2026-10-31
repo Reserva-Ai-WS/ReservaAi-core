@@ -38,6 +38,7 @@ public record ReservationResponse(
         Status status,
 
         UUID roomId,
+        String roomName,
         String deviceCategory,
         int quantity,
 
