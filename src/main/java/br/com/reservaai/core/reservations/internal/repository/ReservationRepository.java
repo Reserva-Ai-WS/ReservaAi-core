@@ -72,4 +72,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             @Param("startAt") ZonedDateTime startAt,
             @Param("endAt") ZonedDateTime endAt
     );
+
+    List<Reservation> findByRequesterId(UUID requesterId);
 }
