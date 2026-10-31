@@ -248,4 +248,10 @@ public class ReservationService {
     private ResponseStatusException bad(String message) {
         return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, message);
     }
+
+    public List<ReservationResponse> myReservations(String username) {
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
+
+        return mapper.toResponseList(repository.findByRequesterId(user.id()));
+    }
 }

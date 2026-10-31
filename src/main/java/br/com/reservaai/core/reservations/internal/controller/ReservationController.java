@@ -103,4 +103,10 @@ public class ReservationController {
     ) {
         return service.availableDevices(deviceCategory, startAt, endAt);
     }
+
+    @GetMapping("/my-reservations")
+    public List<ReservationResponse> myReservations(Authentication authentication) {
+        String username = authentication.getName();
+        return service.myReservations(username);
+    }
 }
