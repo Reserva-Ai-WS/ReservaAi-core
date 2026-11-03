@@ -81,10 +81,7 @@ public class SecurityConfiguration {
                         exception.authenticationEntryPoint(authenticationEntryPoint))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-                        .requestMatchers("/swagger-ui/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**").permitAll()
-                        .requestMatchers("/swagger-ui.html/**").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers("/swagger-ui",  "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .headers(header -> header.frameOptions(frame -> frame.sameOrigin()))
                 .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)

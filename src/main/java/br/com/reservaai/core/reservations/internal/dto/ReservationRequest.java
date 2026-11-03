@@ -11,17 +11,38 @@ import java.util.UUID;
 /**
  * Data Transfer Object for creating a reservation request.
  *
- * @param startAt Date and time when the reservation starts.
- * @param endAt   Date and time when the reservation ends.
- * @param purpose Purpose or reason for the reservation.
+ * @param roomId         the ID of the room
+ * @param deviceCategory the category of the device
+ * @param quantity       the number of devices
+ * @param startAt        Date and time when the reservation starts.
+ * @param endAt          Date and time when the reservation ends.
+ * @param purpose        Purpose or reason for the reservation.
  * @since v1.0
  * @author Murilo Heitor Joly
  */
 @Schema(description = "Request payload for creating a reservation")
 public record ReservationRequest(
 
+        @Schema(
+                description = "ID of the room",
+                example = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         UUID roomId,
+
+        @Schema(
+                description = "Category of the device",
+                example = "HEADPHONE",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         String deviceCategory,
+
+        @Schema(
+                description = "Number of devices",
+                example = "5",
+                minimum = "1",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         Integer quantity,
 
         @NotNull(message = "A data e hora de início são obrigatórias")

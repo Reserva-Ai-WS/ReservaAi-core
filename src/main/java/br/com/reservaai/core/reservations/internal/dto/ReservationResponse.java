@@ -9,8 +9,13 @@ import java.util.UUID;
 /**
  * Data Transfer Object representing the details of a reservation returned by the API.
  *
+ * @param id          the ID of the reservation.
  * @param requesterId Unique identifier of the user who requested the reservation.
  * @param status      Current status of the reservation.
+ * @param roomId      the ID of the room.
+ * @param roomName    the name of the room.
+ * @param deviceCategory the category of the device.
+ * @param quantity    the number of devices.
  * @param startAt     Date and time when the reservation starts.
  * @param endAt       Date and time when the reservation ends.
  * @param purpose     Purpose or reason for the reservation.
@@ -37,9 +42,33 @@ public record ReservationResponse(
         )
         Status status,
 
+        @Schema(
+                description = "ID of the room",
+                example = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         UUID roomId,
+
+        @Schema(
+                description = "Name of the room",
+                example = "Sala 101",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         String roomName,
+
+        @Schema(
+                description = "Category of the device",
+                example = "HEADPHONE",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         String deviceCategory,
+
+        @Schema(
+                description = "Number of devices",
+                example = "5",
+                minimum = "1",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         int quantity,
 
         @Schema(
