@@ -13,11 +13,10 @@ import java.time.LocalDateTime;
  * Represents the request payload required to create a user.
  *
  * @param registration the unique registration code of the user
- * @param name the full name of the user
- * @param email the user's email address
+ * @param name         the full name of the user
+ * @param email        the user's email address
  * @param passwordHash the raw password to be hashed by the backend
- * @param role the access role assigned to the user
- * @param createdAt the date and time when the user was created
+ * @param role         the access role assigned to the user
  */
 @Schema(description = "Request payload for creating a user")
 public record UserRequest(

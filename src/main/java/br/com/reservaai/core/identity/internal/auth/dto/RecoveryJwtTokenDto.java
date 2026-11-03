@@ -6,7 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * Represents the response payload returned after successful authentication.
  *
- * @param role the role assigned to the authenticated user
+ * @param token token the generated JWT token.
+ * @param role  the role assigned to the authenticated user.
  *
  * @since v1.0
  * @author Vinícius Gabriel Zick

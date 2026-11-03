@@ -70,6 +70,10 @@ public class ReservationController {
 
     /**
      * Lists the rooms free for the whole period.
+     *
+     * @param startAt the start date and time of the period.
+     * @param endAt the end date and time of the period.
+     * @return the list of rooms available in the period.
      */
     @Operation(
             summary = "List available rooms",
@@ -88,6 +92,11 @@ public class ReservationController {
     /**
      * Counts the units of a device category free for the period. Without a period,
      * returns the general stock (nothing is considered reserved).
+     *
+     * @param deviceCategory the category of the device.
+     * @param startAt the start date and time of the period.
+     * @param endAt the end date and time of the period.
+     * @return the number of devices available in the period.
      */
     @Operation(
             summary = "Count available devices",

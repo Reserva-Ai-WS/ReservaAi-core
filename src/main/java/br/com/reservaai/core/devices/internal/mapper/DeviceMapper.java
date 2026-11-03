@@ -27,8 +27,9 @@ public class DeviceMapper {
     /**
      * Converts a device creation request into a device entity.
      *
-     * @param request the request containing the device data
-     * @return the device entity built from the request
+     * @param category the category of the device.
+     * @param serialNumber the serial number of the device.
+     * @return the device entity built from the request.
      */
     public Device toEntity(DeviceCategories category, String serialNumber) {
         return Device.builder()

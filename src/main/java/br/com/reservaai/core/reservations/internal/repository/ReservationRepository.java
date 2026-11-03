@@ -24,6 +24,11 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
 
     /**
      * Ids of the rooms that already have a blocking reservation overlapping the given period.
+     *
+     * @param statuses the reservation statuses to consider.
+     * @param startAt the start date and time of the period.
+     * @param endAt the end date and time of the period.
+     * @return the IDs of the rooms that are reserved in the period.
      */
     @Query("""
             select distinct r.roomId from Reservation r
@@ -40,6 +45,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
 
     /**
      * Whether the room already has a blocking reservation overlapping the given period.
+     *
+     * @param roomId the ID of the room.
+     * @param statuses the reservation statuses to consider.
+     * @param startAt the start date and time of the period.
+     * @param endAt the end date and time of the period.
+     * @return true if the room already has a reservation in the period.
      */
     @Query("""
             select count(r) > 0 from Reservation r
@@ -58,6 +69,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     /**
      * Total quantity of the device category already held by blocking reservations
      * overlapping the given period.
+     *
+     * @param category the category of the device.
+     * @param statuses the reservation statuses to consider.
+     * @param startAt the start date and time of the period.
+     * @param endAt the end date and time of the period.
+     * @return the total number of devices reserved in the period.
      */
     @Query("""
             select coalesce(sum(r.quantity), 0) from Reservation r

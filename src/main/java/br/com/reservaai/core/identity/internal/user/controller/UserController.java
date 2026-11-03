@@ -83,7 +83,7 @@ public class UserController {
     /**
      * Removes a user from the system by their unique identifier.
      *
-     * @param id the unique identifier of the user to remove
+     * @param email the unique identifier of the user to remove
      * @return an HTTP 204 No Content response
      */
     @Operation(
