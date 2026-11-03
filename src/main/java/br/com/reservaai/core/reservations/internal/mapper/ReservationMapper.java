@@ -31,6 +31,7 @@ public class ReservationMapper {
     /**
      * Converts a {@link ReservationRequest} DTO into a {@link Reservation} entity.
      *
+     * @param requesterId the ID of the user who made the reservation.
      * @param request Payload containing reservation record data.
      * @return {@link Reservation} entity populated with request data.
      */
@@ -54,6 +55,7 @@ public class ReservationMapper {
      * Converts a {@link Reservation} entity into a {@link ReservationResponse} DTO.
      *
      * @param reservation The {@link Reservation} entity to convert.
+     * @param roomName the name of the room
      * @return {@link ReservationResponse} containing public reservation attributes.
      */
     public ReservationResponse toResponse(Reservation reservation, String roomName){
