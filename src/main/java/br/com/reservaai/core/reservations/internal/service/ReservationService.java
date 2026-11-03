@@ -222,6 +222,20 @@ public class ReservationService {
     }
 
     /**
+     * Retrieves all approved room reservations scheduled for the current month.
+     *
+     * @return a list of approved room reservations scheduled for the current month
+     */
+
+    @Transactional(readOnly = true)
+    public List<ReservationResponse> viewMonthlyRoomReservations()
+    {
+        ZonedDateTime start = ZonedDateTime.now(ZONE).withDayOfMonth(1)
+                .toLocalDate().atStartOfDay(ZONE);
+        return mapper.toResponseList(
+                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(1)));
+    }
+    /**
      * Makes sure the requested room or devices are still free for the period.
      *
      * @throws ResponseStatusException HTTP 409 when the room is taken or there are not enough units.

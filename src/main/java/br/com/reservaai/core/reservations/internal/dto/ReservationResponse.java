@@ -9,18 +9,29 @@ import java.util.UUID;
 /**
  * Data Transfer Object representing the details of a reservation returned by the API.
  *
- * @param requesterId Unique identifier of the user who requested the reservation.
- * @param status      Current status of the reservation.
- * @param startAt     Date and time when the reservation starts.
- * @param endAt       Date and time when the reservation ends.
- * @param purpose     Purpose or reason for the reservation.
- * @param createdAt   Date and time when the reservation was created.
+ * @param id             Unique identifier of the reservation.
+ * @param requesterId    Unique identifier of the user who requested the reservation.
+ * @param status         Current status of the reservation.
+ * @param roomId         Unique identifier of the reserved room, if applicable.
+ * @param roomName       Name of the reserved room, if applicable.
+ * @param deviceCategory Category of the reserved device, if applicable.
+ * @param quantity       Number of devices reserved, or one for a room reservation.
+ * @param startAt        Date and time when the reservation starts.
+ * @param endAt          Date and time when the reservation ends.
+ * @param purpose        Purpose or reason for the reservation.
+ * @param createdAt      Date and time when the reservation was created.
+ *
  * @since v1.0
  * @author Murilo Heitor Joly
  */
 @Schema(description = "Response payload containing reservation details")
 public record ReservationResponse(
 
+        @Schema(
+                description = "Unique identifier of the reservation",
+                example = "8c4f0d8a-3f4a-4b7c-9a2d-6e1f5c8b0a12",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         UUID id,
 
         @Schema(
@@ -37,9 +48,29 @@ public record ReservationResponse(
         )
         Status status,
 
+        @Schema(
+                description = "Unique identifier of the reserved room; null for device reservations",
+                example = "7b2c8d90-1234-4567-8901-234567890abc"
+        )
         UUID roomId,
+
+        @Schema(
+                description = "Name of the reserved room; null for device reservations",
+                example = "Meeting Room A"
+        )
         String roomName,
+
+        @Schema(
+                description = "Category of the reserved device; null for room reservations",
+                example = "TABLET"
+        )
         String deviceCategory,
+
+        @Schema(
+                description = "Number of devices reserved; room reservations have a quantity of one",
+                example = "2",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         int quantity,
 
         @Schema(

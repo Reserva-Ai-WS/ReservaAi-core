@@ -74,4 +74,27 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     );
 
     List<Reservation> findByRequesterIdOrderByStartAtDesc(UUID requesterId);
+
+    /**
+     * Retrieves room reservations with the specified status whose start date
+     * falls within the given date and time range.
+     *
+     * @param status the reservation status used to filter the results
+     * @param from the inclusive start of the date and time range
+     * @param to the exclusive end of the date and time range
+     * @return a list of room reservations matching the specified criteria
+     */
+    @Query("""
+        select r from Reservation r
+        where r.roomId is not null
+          and r.status = :status
+          and r.startAt >= :from
+          and r.startAt < :to
+        """)
+    List<Reservation> findRoomReservationsByStatusBetween(
+            @Param("status") Status status,
+            @Param("from") ZonedDateTime from,
+            @Param("to") ZonedDateTime to
+    );
+
 }

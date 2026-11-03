@@ -104,6 +104,32 @@ public class ReservationController {
         return service.availableDevices(deviceCategory, startAt, endAt);
     }
 
+
+    /**
+     * Retrieves all room reservations for the current month.
+     *
+     * @return a list of reservations scheduled for the current month
+     */
+    @Operation(
+            summary = "View monthly room reservations",
+            description = "Retrieves all room reservations scheduled for the current month."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Monthly room reservations successfully retrieved"
+            ),
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "No room reservations found for the current month"
+            )
+    })
+    @GetMapping("/rooms")
+    public List<ReservationResponse> viewMonthlyRoomReservations()
+    {
+        return service.viewMonthlyRoomReservations();
+    }
+
     @GetMapping("/my-reservations")
     public List<ReservationResponse> myReservations(Authentication authentication) {
         String username = authentication.getName();
