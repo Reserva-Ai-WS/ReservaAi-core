@@ -6,6 +6,7 @@ import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -13,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +22,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * REST controller responsible for managing reservation endpoints.
@@ -117,5 +120,73 @@ public class ReservationController {
     public List<ReservationResponse> myReservations(Authentication authentication) {
         String username = authentication.getName();
         return service.myReservations(username);
+    }
+
+    /**
+     * Cancels the room reservation of the authenticated user.
+     *
+     * @param id             the unique identifier of the room reservation to cancel
+     * @param authentication the authentication of the user making the request
+     * @return the cancelled reservation with HTTP status 200
+     */
+    @Operation(
+            summary = "Cancel a room reservation",
+            description = "Cancels the room reservation identified by {id} when it belongs to the "
+                    + "authenticated user. The reservation becomes CANCELED and the room period is "
+                    + "released for new reservations."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Reservation cancelled and room period released"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
+            @ApiResponse(responseCode = "403", description = "The reservation belongs to another user"),
+            @ApiResponse(responseCode = "404", description = "Reservation not found"),
+            @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
+    })
+    @DeleteMapping("/rooms/{id}")
+    public ResponseEntity<ReservationResponse> cancelReservations(
+            @Parameter(
+                    description = "Unique identifier of the room reservation to be cancelled",
+                    example = "550e8400-e29b-41d4-a716-446655440000",
+                    required = true
+            )
+            @PathVariable UUID id,
+            Authentication authentication
+    ) {
+        String username = authentication.getName();
+        return ResponseEntity.ok(service.cancelReservations(id, username));
+    }
+
+    /**
+     * Cancels the device reservation of the authenticated user.
+     *
+     * @param id             the unique identifier of the device reservation to cancel
+     * @param authentication the authentication of the user making the request
+     * @return the cancelled reservation with HTTP status 200
+     */
+    @Operation(
+            summary = "Cancel a device reservation",
+            description = "Cancels the device reservation identified by {id} when it belongs to the "
+                    + "authenticated user. The reservation becomes CANCELED and the reserved quantity "
+                    + "of the device category is released back to the available stock."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Reservation cancelled and quantity released to the stock"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
+            @ApiResponse(responseCode = "403", description = "The reservation belongs to another user"),
+            @ApiResponse(responseCode = "404", description = "Reservation not found or not a device reservation"),
+            @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
+    })
+    @DeleteMapping("/devices/{id}")
+    public ResponseEntity<ReservationResponse> cancelDeviceReservations(
+            @Parameter(
+                    description = "Unique identifier of the device reservation to be cancelled",
+                    example = "550e8400-e29b-41d4-a716-446655440000",
+                    required = true
+            )
+            @PathVariable UUID id,
+            Authentication authentication
+    ) {
+        String username = authentication.getName();
+        return ResponseEntity.ok(service.cancelDeviceReservations(id, username));
     }
 }
