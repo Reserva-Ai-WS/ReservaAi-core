@@ -187,17 +187,36 @@
                 <version>3.12.0</version>
                 <configuration>
                     <doclint>none</doclint>
-                    <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
-                    <reportOutputDirectory>${project.build.outputDirectory}/static</reportOutputDirectory>
-                    <destDir>javadoc</destDir>
                 </configuration>
                 <executions>
                     <execution>
                         <id>generate-javadoc</id>
-                        <phase>prepare-package</phase>
+                        <phase>process-classes</phase>
                         <goals>
                             <goal>javadoc</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-javadoc</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/static/javadoc</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.build.directory}/reports/apidocs</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
