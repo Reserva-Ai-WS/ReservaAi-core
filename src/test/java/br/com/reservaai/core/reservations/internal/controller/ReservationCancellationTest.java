@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReservationCancellationTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
-    private static final String ENDPOINT = "/api/v1/reservas/salas/%s";
+    private static final String ENDPOINT = "/api/v1/reserves/rooms/%s";
     private static final String ROOM_LOCATION = "Laboratório de Robótica";
 
     @Autowired

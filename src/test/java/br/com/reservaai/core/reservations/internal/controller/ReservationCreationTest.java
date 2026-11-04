@@ -274,7 +274,7 @@ class ReservationCreationTest {
     }
 
     @Test
-    @DisplayName("Should answer 422 Unprocessable Entity when the quantity is lower than 1")
+    @DisplayName("Should answer 422 Unprocessable Entity when the quantity is less than 1")
     void shouldRejectDeviceReservationWithZeroQuantity() throws Exception {
 
         create(deviceBody(TABLET, 0, startAt, endAt, "Atividade com tablets"), token)
