@@ -90,6 +90,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             @Param("endAt") ZonedDateTime endAt
     );
 
+    /**
+     * Finds all reservations made by a user, ordered from the newest to the oldest start date.
+     *
+     * @param requesterId the ID of the user who made the reservations
+     * @return the list of the user's reservations
+     */
     List<Reservation> findByRequesterIdOrderByStartAtDesc(UUID requesterId);
 
     /**

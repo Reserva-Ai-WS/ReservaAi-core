@@ -313,12 +313,28 @@ public class ReservationService {
         }
     }
 
+    /**
+     * Calculates how many devices of a category are free in a period.
+     *
+     * @param category the category of the device
+     * @param startAt the start date and time of the period
+     * @param endAt the end date and time of the period
+     * @return the number of free devices, never less than zero
+     */
     private int freeUnits(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
         long total = deviceApi.countByDeviceCategories(category);
         long reserved = repository.sumReservedQuantity(category, Status.BLOCKING, startAt, endAt);
         return (int) Math.max(0, total - reserved);
     }
 
+    /**
+     * Checks if the period is valid. Both dates must be filled in
+     * and the end date must be after the start date.
+     *
+     * @param startAt the start date and time of the period
+     * @param endAt the end date and time of the period
+     * @throws ResponseStatusException if the period is invalid
+     */
     private void validatePeriod(ZonedDateTime startAt, ZonedDateTime endAt) {
         if (startAt == null || endAt == null || !endAt.isAfter(startAt)) {
             throw bad("endAt must be after startAt");
@@ -335,6 +351,14 @@ public class ReservationService {
         return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, message);
     }
 
+    /**
+     * Finds all reservations of the logged-in user, from the newest to the oldest.
+     *
+     * @param username the user's email or registration number
+     * @return the list of the user's reservations
+     * @throws UsernameNotFoundException if the user is not found
+     */
+    @Transactional(readOnly = true)
     public List<ReservationResponse> myReservations(String username) {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
 
