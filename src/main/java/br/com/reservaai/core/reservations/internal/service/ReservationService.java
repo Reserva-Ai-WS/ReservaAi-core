@@ -232,8 +232,12 @@ public class ReservationService {
     {
         ZonedDateTime start = ZonedDateTime.now(ZONE).withDayOfMonth(1)
                 .toLocalDate().atStartOfDay(ZONE);
+
+        Map<UUID, String> roomNames = roomApi.findAll().stream()
+                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+
         return mapper.toResponseList(
-                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(1)));
+                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(1)), roomNames);
     }
     /**
      * Makes sure the requested room or devices are still free for the period.
