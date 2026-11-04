@@ -99,4 +99,19 @@ public class UserController {
         service.removeUser(email);
         return ResponseEntity.noContent().build();
     }
+    @Operation(
+            summary = "Search for users",
+            description = "It allows you to search for users by name, registration number, or email address. " +
+                    "If no term is specified, it returns all users."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Search completed successfully"),
+            @ApiResponse(responseCode = "401", description = "Unauthenticated user"),
+            @ApiResponse(responseCode = "403", description = "Access permitted only to administrators"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/busca")
+    public ResponseEntity<List<UserResponse>> buscarUsuarios(String termo){
+        return ResponseEntity.ok(service.buscarUsuarios(termo));
+    }
 }

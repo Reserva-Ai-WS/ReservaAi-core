@@ -66,6 +66,20 @@ public class UserService implements UserApi {
 
     }
 
+    @Transactional(readOnly = true)
+    public List<UserResponse> buscarUsuarios(String termo){
+
+        if (termo == null || termo.isBlank()){
+            return listarUsuarios();
+        }
+
+        String busca = termo.trim();
+
+        List<User> users = repository.findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(busca,busca,busca);
+
+        return mapper.toResponseList(users);
+    }
+
     /**
      * Retrieves all users registered in the database and maps them to response DTOs.
      *
