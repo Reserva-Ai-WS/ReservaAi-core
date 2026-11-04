@@ -148,7 +148,7 @@ public class ReservationService {
     }
 
     /**
-     * Cancels an existing device reservation owned by the authenticated user (US-14).
+     * Cancels an existing device reservation owned by the authenticated user (US-13, US-14).
      * <p>
      * The reservation must exist, must be a device reservation and must belong to the
      * requesting user, and it can only be cancelled while it is still PENDING or
@@ -170,7 +170,7 @@ public class ReservationService {
     public ReservationResponse cancelDeviceReservations(UUID id, String username) {
 
         UserSummary user = userApi.findByEmailOrRegistration(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+                .orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
         Reservation reservation = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Reserva não encontrada: " + id));
