@@ -226,7 +226,6 @@ public class ReservationService {
      *
      * @return a list of approved room reservations scheduled for the current month
      */
-
     @Transactional(readOnly = true)
     public List<ReservationResponse> viewMonthlyRoomReservations()
     {
@@ -239,6 +238,7 @@ public class ReservationService {
         return mapper.toResponseList(
                 repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(1)), roomNames);
     }
+
     /**
      * Makes sure the requested room or devices are still free for the period.
      *
