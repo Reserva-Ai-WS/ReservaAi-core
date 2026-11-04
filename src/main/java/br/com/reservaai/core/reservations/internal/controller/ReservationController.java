@@ -7,8 +7,12 @@ import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -82,11 +86,11 @@ public class ReservationController {
     @ApiResponse(responseCode = "200", description = "Rooms free for the period")
     @ApiResponse(responseCode = "422", description = "Invalid period")
     @GetMapping("/rooms/available")
-    public List<AvailableRoomResponse> availableRooms(
+    public ResponseEntity<List<AvailableRoomResponse>> availableRooms(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime startAt,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime endAt
     ) {
-        return service.availableRooms(startAt, endAt);
+        return ResponseEntity.ok(service.availableRooms(startAt, endAt));
     }
 
     /**
@@ -105,12 +109,12 @@ public class ReservationController {
     @ApiResponse(responseCode = "200", description = "Units free for the period")
     @ApiResponse(responseCode = "422", description = "Invalid category or period")
     @GetMapping("/devices/available")
-    public AvailableDevicesResponse availableDevices(
+    public ResponseEntity<AvailableDevicesResponse> availableDevices(
             @RequestParam String deviceCategory,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime startAt,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime endAt
     ) {
-        return service.availableDevices(deviceCategory, startAt, endAt);
+        return ResponseEntity.ok(service.availableDevices(deviceCategory, startAt, endAt));
     }
 
 
@@ -134,15 +138,39 @@ public class ReservationController {
             )
     })
     @GetMapping("/rooms")
-    public List<ReservationResponse> viewMonthlyRoomReservations()
+    public ResponseEntity<List<ReservationResponse>> viewMonthlyRoomReservations()
     {
-        return service.viewMonthlyRoomReservations();
+        return ResponseEntity.ok(service.viewMonthlyRoomReservations());
     }
 
+    /**
+     * Returns all reservations of the logged-in user.
+     *
+     * @param authentication the data of the logged-in user
+     * @return the list of the user's reservations with HTTP status 200 (OK)
+     */
+    @Operation(
+            summary = "List my reservations",
+            description = "Returns all reservations of the logged-in user, from the newest to the oldest."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Reservations found"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "User not found"
+            )
+    })
     @GetMapping("/my-reservations")
-    public List<ReservationResponse> myReservations(Authentication authentication) {
+    public ResponseEntity<List<ReservationResponse>> myReservations(Authentication authentication) {
         String username = authentication.getName();
-        return service.myReservations(username);
+        return ResponseEntity.ok(service.myReservations(username));
     }
 
     /**
