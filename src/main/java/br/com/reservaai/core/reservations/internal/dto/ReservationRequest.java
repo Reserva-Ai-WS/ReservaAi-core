@@ -25,21 +25,25 @@ import java.util.UUID;
 public record ReservationRequest(
 
         @Schema(
-                description = "Unique identifier of the room to be reserved",
-                example = "550e8400-e29b-41d4-a716-446655440000"
+                description = "ID of the room",
+                example = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         UUID roomId,
 
         @Schema(
-                description = "Category of the device to be reserved",
-                example = "TABLET"
+                description = "Category of the device",
+                example = "HEADPHONE",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         String deviceCategory,
 
         @Positive(message = "A quantidade deve ser maior que zero")
         @Schema(
-                description = "Number of devices requested",
-                example = "2"
+                description = "Number of devices",
+                example = "5",
+                minimum = "1",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         Integer quantity,
 
