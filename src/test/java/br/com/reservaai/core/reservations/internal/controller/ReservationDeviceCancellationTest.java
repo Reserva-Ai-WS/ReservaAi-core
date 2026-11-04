@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Integration tests of the device reservation cancellation endpoint (US-14):
- * {@code DELETE /api/v1/reservas/dispositivos/{id}}.
+ * {@code DELETE /api/v1/reserves/devices/{id}}.
  * <p>
  * They run the whole stack (security filter chain, JWT filter, controller,
  * service and JPA repository) against the in-memory database of the "test" profile.
@@ -54,7 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReservationDeviceCancellationTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
-    private static final String ENDPOINT = "/api/v1/reservas/dispositivos/%s";
+    private static final String ENDPOINT = "/api/v1/reserves/devices/%s";
     private static final String CATEGORY = DeviceCategories.NOTEBOOK.name();
     private static final String ROOM_LOCATION = "Laboratório de Robótica";
 
