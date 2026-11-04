@@ -288,7 +288,7 @@ public class ReservationService {
                 .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
 
         return mapper.toResponseList(
-                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(1)), roomNames);
+                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(12)), roomNames);
     }
 
     /**
