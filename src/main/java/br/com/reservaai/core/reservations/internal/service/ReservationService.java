@@ -375,9 +375,7 @@ public class ReservationService {
      */
     @Transactional(readOnly = true)
     public List<ReservationResponse> searchPendingReservations(String username) {
-        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
-
-        String role = user.role().toString();
+        String role = userApi.findByRole(username);
 
         if (role.equals("MANAGEMENT")) {
             List<UUID> senaiUsers = userApi.findIdsByRole("SENAI");

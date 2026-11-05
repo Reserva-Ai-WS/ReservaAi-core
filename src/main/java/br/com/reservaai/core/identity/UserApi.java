@@ -30,4 +30,12 @@ public interface UserApi {
      * @return Ids of the users with that role; empty when there are none.
      */
     List<UUID> findIdsByRole(String role);
+
+    /**
+     * Finds the role of a user by email or registration number.
+     *
+     * @param username the user's email or registration number
+     * @return the user's role, or empty if the user is not found
+     */
+    String findByRole(String username);
 }

@@ -9,6 +9,7 @@ import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +59,21 @@ public class UserService implements UserApi {
     @Transactional(readOnly = true)
     public List<UUID> findIdsByRole(String role) {
         return repository.findIdsByRole(Role.valueOf(role));
+    }
+
+    /**
+     * Finds the role of a user by email or registration number.
+     *
+     * @param username the user's email or registration number
+     * @return the user's role, or empty if the user is not found
+     */
+    @Override
+    @Transactional(readOnly = true)
+    String findByRole(String username){
+        Role role = repository.findRoleByEmailOrRegistration(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Nome de usuário não encontrado!"));
+
+        return role.toString();
     }
 
     /**
