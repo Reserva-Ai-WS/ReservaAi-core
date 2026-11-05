@@ -69,7 +69,7 @@ public class UserService implements UserApi {
      */
     @Override
     @Transactional(readOnly = true)
-    String findByRole(String username){
+    public String findByRole(String username){
         Role role = repository.findRoleByEmailOrRegistration(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Nome de usuário não encontrado!"));
 
