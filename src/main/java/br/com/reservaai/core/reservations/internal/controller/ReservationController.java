@@ -174,6 +174,35 @@ public class ReservationController {
     }
 
     /**
+     * * Returns the reservations made by teachers so they can be reviewed.
+     *
+     * @return the list of teachers' reservations with HTTP status 200 (OK)
+     */
+    @Operation(
+            summary = "List reservations to review",
+            description = "Returns the reservations made by teachers so they can be reviewed."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Reservations found"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have permission"
+            )
+    })
+    @GetMapping("/pending")
+    public ResponseEntity<List<ReservationResponse>> searchPendingReservations(Authentication authentication) {
+        String username = authentication.getName();
+        return ResponseEntity.ok(service.searchPendingReservations(username));
+    }
+
+    /**
      * Cancels the room reservation of the authenticated user.
      *
      * @param id             the unique identifier of the room reservation to cancel

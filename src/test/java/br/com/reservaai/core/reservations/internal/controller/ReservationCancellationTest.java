@@ -3,7 +3,7 @@ package br.com.reservaai.core.reservations.internal.controller;
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.user.entity.User;
-import br.com.reservaai.core.identity.internal.user.enums.Role;
+import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.reservations.enums.Status;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;

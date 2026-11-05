@@ -1,6 +1,6 @@
 package br.com.reservaai.core.identity.internal.user.entity;
 
-import br.com.reservaai.core.identity.internal.user.enums.Role;
+import br.com.reservaai.core.identity.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
 

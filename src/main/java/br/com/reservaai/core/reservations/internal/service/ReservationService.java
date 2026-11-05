@@ -367,4 +367,34 @@ public class ReservationService {
 
         return mapper.toResponseList(repository.findByRequesterIdOrderByStartAtDesc(user.id()), roomNames);
     }
+
+    /**
+     * Finds the reservations made by teachers so they can be reviewed.
+     *
+     * @return the list of teachers' reservations
+     */
+    @Transactional(readOnly = true)
+    public List<ReservationResponse> searchPendingReservations(String username) {
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
+
+        String role = user.role().toString();
+
+        if (role.equals("MANAGEMENT")) {
+            List<UUID> senaiUsers = userApi.findIdsByRole("SENAI");
+            if (senaiUsers.isEmpty()) return List.of();
+
+            Map<UUID, String> roomNames = roomApi.findAll().stream()
+                    .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+
+            return mapper.toResponseList(repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(Status.PENDING, senaiUsers), roomNames);
+        } if (role.equals("WEG")){
+
+            Map<UUID, String> roomNames = roomApi.findAll().stream()
+                    .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+
+            return mapper.toResponseList(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(Status.PENDING), roomNames);
+        } else {
+            return null;
+        }
+    }
 }

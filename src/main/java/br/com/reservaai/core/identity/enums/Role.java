@@ -1,4 +1,4 @@
-package br.com.reservaai.core.identity.internal.user.enums;
+package br.com.reservaai.core.identity.enums;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
