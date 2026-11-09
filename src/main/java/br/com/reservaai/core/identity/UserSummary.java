@@ -1,6 +1,6 @@
 package br.com.reservaai.core.identity;
 
-import br.com.reservaai.core.identity.internal.user.enums.Role;
+import br.com.reservaai.core.identity.enums.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.UUID;

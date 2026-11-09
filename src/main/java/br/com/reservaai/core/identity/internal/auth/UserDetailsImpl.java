@@ -1,7 +1,7 @@
 package br.com.reservaai.core.identity.internal.auth;
 
 import br.com.reservaai.core.identity.internal.user.entity.User;
-import br.com.reservaai.core.identity.internal.user.enums.Role;
+import br.com.reservaai.core.identity.enums.Role;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;

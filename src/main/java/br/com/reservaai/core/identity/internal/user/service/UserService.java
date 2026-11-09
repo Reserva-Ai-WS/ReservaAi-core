@@ -2,12 +2,14 @@ package br.com.reservaai.core.identity.internal.user.service;
 
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
+import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.dto.UserRequest;
 import br.com.reservaai.core.identity.internal.user.dto.UserResponse;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,33 @@ public class UserService implements UserApi {
                         user.getEmail(),
                         user.getRole()
                 ));
+    }
+
+    /**
+     * Ids of every user that has the given role.
+     *
+     * @param role Profile to filter by (e.g. SENAI).
+     * @return Ids of the users with that role; empty when there are none.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findIdsByRole(String role) {
+        return repository.findIdsByRole(Role.valueOf(role));
+    }
+
+    /**
+     * Finds the role of a user by email or registration number.
+     *
+     * @param username the user's email or registration number
+     * @return the user's role, or empty if the user is not found
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public String findByRole(String username){
+        Role role = repository.findRoleByEmailOrRegistration(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Nome de usuário não encontrado!"));
+
+        return role.toString();
     }
 
     /**

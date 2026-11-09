@@ -1,6 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.dto;
 
-import br.com.reservaai.core.identity.internal.user.enums.Role;
+import br.com.reservaai.core.identity.enums.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**

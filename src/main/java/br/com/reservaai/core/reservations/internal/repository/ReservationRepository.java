@@ -120,4 +120,20 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             @Param("to") ZonedDateTime to
     );
 
+    /**
+     * Finds the room reservations made by the given requesters.
+     * <p>
+     * Device reservations are excluded: only rows with a {@code roomId} are returned.
+     * Meant to be called with the ids of the users that have the SENAI profile
+     * (resolved through {@code UserApi}), so the result contains only the room
+     * reservations requested by SENAI users.
+     * </p>
+     *
+     * @param requesterIds Ids of the users whose room reservations should be returned.
+     * @return Room reservations whose requester is one of the given users, newest first.
+     */
+    List<Reservation> findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(
+            Status status, Collection<UUID> requesterIds);
+
+    List<Reservation> findByRoomIdIsNotNullAndStatusOrderByStartAt(Status status);
 }
