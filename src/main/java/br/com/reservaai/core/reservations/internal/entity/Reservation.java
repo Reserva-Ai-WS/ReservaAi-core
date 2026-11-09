@@ -68,20 +68,33 @@ public class Reservation {
     @Column(name = "updated_at")
     private ZonedDateTime updatedAt;
 
+    /** Fills the creation timestamp (America/Sao_Paulo) before the reservation is first persisted. */
     @PrePersist
     void onCreate() {
         createdAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
+    /** Fills the update timestamp (America/Sao_Paulo) before the reservation is updated. */
     @PreUpdate
     void onUpdate() {
         updatedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
+    /**
+     * Tells whether this reservation is for a room.
+     *
+     * @return {@code true} if the reservation has a room, {@code false} if it is for devices
+     */
     public boolean isRoom() {
         return roomId != null;
     }
 
+    /**
+     * Approves a pending reservation.
+     *
+     * @param approverId the ID of the user who approved the reservation
+     * @throws IllegalStateException if the reservation is not PENDING
+     */
     public void approve(UUID approverId) {
         requireStatus(Status.PENDING);
         this.status = Status.APPROVED;
@@ -89,6 +102,12 @@ public class Reservation {
         this.approvedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
+    /**
+     * Rejects a pending reservation.
+     *
+     * @param approverId the ID of the user who rejected the reservation
+     * @throws IllegalStateException if the reservation is not PENDING
+     */
     public void reject(UUID approverId) {
         requireStatus(Status.PENDING);
         this.status = Status.REJECTED;
@@ -96,6 +115,11 @@ public class Reservation {
         this.approvedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
     }
 
+    /**
+     * Cancels the reservation.
+     *
+     * @throws IllegalStateException if the reservation is neither PENDING nor APPROVED
+     */
     public void cancel() {
         if (status != Status.PENDING && status != Status.APPROVED) {
             throw new IllegalStateException("Only PENDING or APPROVED reservations can be canceled");
@@ -103,6 +127,12 @@ public class Reservation {
         this.status = Status.CANCELED;
     }
 
+    /**
+     * Makes sure the reservation is in the expected status.
+     *
+     * @param expected the status the reservation must have
+     * @throws IllegalStateException if the current status is different from the expected one
+     */
     private void requireStatus(Status expected) {
         if (status != expected) {
             throw new IllegalStateException("Reservation must be " + expected + " but is " + status);

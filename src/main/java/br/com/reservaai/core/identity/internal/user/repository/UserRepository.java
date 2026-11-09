@@ -16,12 +16,40 @@ import java.util.UUID;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
+
+    /**
+     * Finds a user by e-mail or registration number.
+     *
+     * @param email the e-mail of the user
+     * @param registration the registration number of the user
+     * @return the matching user, or empty if none matches
+     */
     Optional<User> findByEmailOrRegistration(String email, String registration);
 
+    /**
+     * Finds a user by e-mail.
+     *
+     * @param email the e-mail of the user
+     * @return the matching user, or empty if none matches
+     */
     Optional<User> findByEmail(String email);
 
+    /**
+     * Searches users whose name, registration number or e-mail contains the given terms, ignoring case.
+     *
+     * @param nome the term to look for in the name
+     * @param registration the term to look for in the registration number
+     * @param email the term to look for in the e-mail
+     * @return the users that match at least one of the terms
+     */
     List<User> findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(String nome, String registration, String email);
 
+    /**
+     * Finds the IDs of all users that have the given role.
+     *
+     * @param role the role used to filter the users
+     * @return the IDs of the users with the role
+     */
     @Query("select u.id from User u where u.role = :role")
     List<UUID> findIdsByRole(Role role);
 

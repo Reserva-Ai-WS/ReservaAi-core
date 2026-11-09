@@ -21,5 +21,11 @@ public interface DeviceApi {
      */
     boolean exists(UUID id);
 
+    /**
+     * Counts the registered devices of a category.
+     *
+     * @param deviceCategories the device category name, case-insensitive
+     * @return the number of devices in the category, or {@code 0} if the category is unknown
+     */
     long countByDeviceCategories(String deviceCategories);
 }

@@ -45,7 +45,7 @@ class UserListingTest {
         when(repository.findAll()).thenReturn(users);
         when(mapper.toResponseList(users)).thenReturn(responses);
 
-        List<UserResponse> result = service.listarUsuarios();
+        List<UserResponse> result = service.lisUsers();
 
         assertEquals(2, result.size());
         assertSame(responses, result);
@@ -61,7 +61,7 @@ class UserListingTest {
         when(repository.findAll()).thenReturn(List.of());
         when(mapper.toResponseList(List.of())).thenReturn(List.of());
 
-        List<UserResponse> result = service.listarUsuarios();
+        List<UserResponse> result = service.listUsers();
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -76,7 +76,7 @@ class UserListingTest {
 
         when(repository.findAll()).thenThrow(new IllegalStateException("erro no banco"));
 
-        assertThrows(IllegalStateException.class, () -> service.listarUsuarios());
+        assertThrows(IllegalStateException.class, () -> service.listUsers());
 
         verify(repository).findAll();
         verify(mapper, never()).toResponseList(anyList());

@@ -55,6 +55,11 @@ public class RoomService implements RoomApi {
         return repository.existsById(id);
     }
 
+    /**
+     * Lists all rooms as summaries for use by other modules.
+     *
+     * @return the summaries of all registered rooms
+     */
     @Override
     @Transactional(readOnly = true)
     public List<RoomSummary> findAll() {

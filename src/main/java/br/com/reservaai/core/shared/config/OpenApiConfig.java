@@ -10,9 +10,23 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Configuration of the OpenAPI (Swagger UI) documentation.
+ * <p>
+ * Defines the API metadata and the JWT bearer security scheme used by the protected endpoints.
+ * </p>
+ *
+ * @since v1.0
+ * @author Luigi Barbieri Lombardo
+ */
 @Configuration
 public class OpenApiConfig {
 
+    /**
+     * Builds the {@link OpenAPI} definition exposed by springdoc.
+     *
+     * @return the OpenAPI definition with the API info and the {@code bearerAuth} security scheme
+     */
     @Bean
     public OpenAPI reservaAiOpenAPI() {
         final String securitySchemeName = "bearerAuth";

@@ -8,6 +8,7 @@ import br.com.reservaai.core.identity.internal.user.dto.UserResponse;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -95,11 +96,18 @@ public class UserService implements UserApi {
 
     }
 
+    /**
+     * Searches users by name, registration number or e-mail.
+     * When the term is {@code null} or blank, all users are returned.
+     *
+     * @param termo the text to look for, ignoring case
+     * @return the list of {@link UserResponse} DTOs that match the term
+     */
     @Transactional(readOnly = true)
-    public List<UserResponse> buscarUsuarios(String termo){
+    public List<UserResponse> searchUsers(String termo){
 
         if (termo == null || termo.isBlank()){
-            return listarUsuarios();
+            return listUsers();
         }
 
         String busca = termo.trim();
@@ -115,22 +123,22 @@ public class UserService implements UserApi {
      * @return List of {@link UserResponse} DTOs representing all system users.
      */
     @Transactional(readOnly = true)
-    public List<UserResponse> listarUsuarios(){
+    public List<UserResponse> listUsers(){
         List<User> usuarios = repository.findAll();
 
         return mapper.toResponseList(usuarios);
     }
 
     /**
-     * Removes a user from the system by their unique identifier.
+     * Removes a user from the system by their email.
      *
-     * @param email Unique identifier of the user to remove.
-     * @throws RuntimeException If no user is found with the given ID.
+     * @param email Email of the user to remove.
+     * @throws NotFoundException If no user is found with the given email (HTTP 404).
      */
     @Transactional
     public void removeUser(String email){
         User usuario = repository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("O usuário que iria ser deletado não foi encontrado"));
+                .orElseThrow(() -> new NotFoundException("O usuário que iria ser deletado não foi encontrado"));
 
         repository.delete(usuario);
     }

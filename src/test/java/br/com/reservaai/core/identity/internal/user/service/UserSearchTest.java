@@ -50,7 +50,7 @@ import static org.mockito.Mockito.*;
 
         when(mapper.toResponseList(users)).thenReturn(responses);
 
-        List<UserResponse> responseList = service.buscarUsuarios(termo);
+        List<UserResponse> responseList = service.searchUsers(termo);
 
         assertNotNull(responseList);
         assertEquals(1,responseList.size());
@@ -74,7 +74,7 @@ import static org.mockito.Mockito.*;
 
         when(mapper.toResponseList(List.of())).thenReturn(List.of());
 
-        List<UserResponse> result = service.buscarUsuarios(termo);
+        List<UserResponse> result = service.searchUsers(termo);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -99,7 +99,7 @@ import static org.mockito.Mockito.*;
         when(repository.findAll()).thenReturn(users);
         when(mapper.toResponseList(users)).thenReturn(responses);
 
-        List<UserResponse> result = service.buscarUsuarios("");
+        List<UserResponse> result = service.searchUsers("");
 
         assertEquals(1, result.size());
 

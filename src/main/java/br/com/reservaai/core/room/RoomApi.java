@@ -29,5 +29,10 @@ public interface RoomApi {
      */
     boolean exists(UUID id);
 
+    /**
+     * Lists all rooms.
+     *
+     * @return the summaries of all registered rooms
+     */
     List<RoomSummary> findAll();
 }

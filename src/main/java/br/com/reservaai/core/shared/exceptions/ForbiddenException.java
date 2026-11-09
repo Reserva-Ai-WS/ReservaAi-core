@@ -8,7 +8,7 @@ package br.com.reservaai.core.shared.exceptions;
  * and converted into an HTTP 403 (Forbidden) response.
  *
  * @since v1.0
- * @author gabriel_behling
+ * @author Gabriel Behling
  */
 
 public class ForbiddenException extends RuntimeException{
