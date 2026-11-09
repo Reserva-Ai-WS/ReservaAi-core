@@ -26,6 +26,11 @@ import java.util.UUID;
 @Schema(description = "Response payload containing reservation details")
 public record ReservationResponse(
 
+        @Schema(
+                description = "Unique identifier of the reservation",
+                example = "550e8400-e29b-41d4-a716-446655440000",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
         UUID id,
 
         @Schema(

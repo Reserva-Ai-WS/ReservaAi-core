@@ -129,11 +129,21 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
      * reservations requested by SENAI users.
      * </p>
      *
+     * @param status the reservation status used to filter the results
      * @param requesterIds Ids of the users whose room reservations should be returned.
      * @return Room reservations whose requester is one of the given users, newest first.
      */
     List<Reservation> findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(
             Status status, Collection<UUID> requesterIds);
 
+    /**
+     * Finds all room reservations with the given status, ordered by start date.
+     * <p>
+     * Device reservations are excluded: only rows with a {@code roomId} are returned.
+     * </p>
+     *
+     * @param status the reservation status used to filter the results
+     * @return the room reservations with the status, from the earliest to the latest start
+     */
     List<Reservation> findByRoomIdIsNotNullAndStatusOrderByStartAt(Status status);
 }

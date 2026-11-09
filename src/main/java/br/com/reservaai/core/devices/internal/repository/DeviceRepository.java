@@ -18,17 +18,48 @@ import java.util.*;
 @Repository
 public interface DeviceRepository extends JpaRepository<Device, UUID> {
 
+    /**
+     * Checks whether a device with the given serial number is already registered.
+     *
+     * @param serialNumber the serial number to look for
+     * @return {@code true} if a device with this serial number exists
+     */
     boolean existsDeviceBySerialNumber(String serialNumber);
 
+    /**
+     * Finds which of the given serial numbers are already registered.
+     *
+     * @param serialNumbers the serial numbers to check
+     * @return the serial numbers that already exist
+     */
     @Query("""
         SELECT d.serialNumber from Device d
         WHERE d.serialNumber IN :serials
     """)
     Set<String> findExistingSerialNumbers(@Param("serials") LinkedList<String> serialNumbers);
 
+    /**
+     * Finds the devices of a category whose serial number is in the given collection.
+     *
+     * @param serialNumbers the serial numbers to look for
+     * @param deviceCategory the category the devices must belong to
+     * @return the matching devices
+     */
     List<Device> findAllBySerialNumberInAndDeviceCategories(Collection<String> serialNumbers, DeviceCategories deviceCategory);
 
+    /**
+     * Deletes the devices of a category whose serial number is in the given collection.
+     *
+     * @param serialNumbers the serial numbers of the devices to delete
+     * @param deviceCategory the category the devices must belong to
+     */
     void deleteAllBySerialNumberInAndDeviceCategories(Collection<String> serialNumbers, DeviceCategories deviceCategory);
 
+    /**
+     * Counts the devices of a category.
+     *
+     * @param deviceCategories the device category
+     * @return the number of devices in the category
+     */
     long countByDeviceCategories(DeviceCategories deviceCategories);
 }

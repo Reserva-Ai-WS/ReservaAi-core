@@ -57,6 +57,12 @@ public class ReservationService {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 
+    /**
+     * Tells whether the given date falls on a Saturday or Sunday in the America/Sao_Paulo zone.
+     *
+     * @param date the date and time to check
+     * @return {@code true} if the date is on a weekend
+     */
     private boolean isWeekend(ZonedDateTime date) {
         DayOfWeek day = date.withZoneSameInstant(ZONE).getDayOfWeek();
         return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
@@ -284,16 +290,14 @@ public class ReservationService {
         ZonedDateTime start = ZonedDateTime.now(ZONE).withDayOfMonth(1)
                 .toLocalDate().atStartOfDay(ZONE);
 
-        Map<UUID, String> roomNames = roomApi.findAll().stream()
-                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
-
         return mapper.toResponseList(
-                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(12)), roomNames);
+                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(12)), roomNames());
     }
 
     /**
      * Makes sure the requested room or devices are still free for the period.
      *
+     * @param request the reservation request being validated
      * @throws ResponseStatusException HTTP 409 when the room is taken or there are not enough units.
      */
     private void ensureAvailable(ReservationRequest request) {
@@ -362,37 +366,46 @@ public class ReservationService {
     public List<ReservationResponse> myReservations(String username) {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
 
-        Map<UUID, String> roomNames = roomApi.findAll().stream()
-                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
-
-        return mapper.toResponseList(repository.findByRequesterIdOrderByStartAtDesc(user.id()), roomNames);
+        return mapper.toResponseList(repository.findByRequesterIdOrderByStartAtDesc(user.id()), roomNames());
     }
 
     /**
-     * Finds the reservations made by teachers so they can be reviewed.
+     * Finds the pending room reservations that the given user is allowed to review.
+     * MANAGEMENT sees only the reservations made by SENAI users; WEG sees all of them.
      *
-     * @return the list of teachers' reservations
+     * @param username email or registration of the user making the request
+     * @return the pending room reservations the user can review
+     * @throws ForbiddenException if the user's role is neither MANAGEMENT nor WEG (HTTP 403)
      */
     @Transactional(readOnly = true)
     public List<ReservationResponse> searchPendingReservations(String username) {
         String role = userApi.findByRole(username);
 
+        if (!role.equals("MANAGEMENT") && !role.equals("WEG")) {
+            throw new ForbiddenException("Seu perfil não pode consultar reservas pendentes.");
+        }
+
         if (role.equals("MANAGEMENT")) {
             List<UUID> senaiUsers = userApi.findIdsByRole("SENAI");
             if (senaiUsers.isEmpty()) return List.of();
 
-            Map<UUID, String> roomNames = roomApi.findAll().stream()
-                    .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
-
-            return mapper.toResponseList(repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(Status.PENDING, senaiUsers), roomNames);
-        } if (role.equals("WEG")){
-
-            Map<UUID, String> roomNames = roomApi.findAll().stream()
-                    .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
-
-            return mapper.toResponseList(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(Status.PENDING), roomNames);
-        } else {
-            return null;
+            return mapper.toResponseList(
+                    repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(Status.PENDING, senaiUsers),
+                    roomNames());
         }
+
+        return mapper.toResponseList(
+                repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(Status.PENDING),
+                roomNames());
+    }
+
+    /**
+     * Creates a map with the ID and the name of each room.
+     *
+     * @return a map where the key is the room ID and the value is the room name
+     */
+    private Map<UUID, String> roomNames() {
+        return roomApi.findAll().stream()
+                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
     }
 }

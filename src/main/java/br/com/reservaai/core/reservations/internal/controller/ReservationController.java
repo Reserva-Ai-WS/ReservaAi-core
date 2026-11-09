@@ -87,7 +87,17 @@ public class ReservationController {
     @ApiResponse(responseCode = "422", description = "Invalid period")
     @GetMapping("/rooms/available")
     public ResponseEntity<List<AvailableRoomResponse>> availableRooms(
+            @Parameter(
+                    description = "Start date and time of the period",
+                    example = "2026-11-05T08:00:00-03:00",
+                    required = true
+            )
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime startAt,
+            @Parameter(
+                    description = "End date and time of the period",
+                    example = "2026-11-05T10:00:00-03:00",
+                    required = true
+            )
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime endAt
     ) {
         return ResponseEntity.ok(service.availableRooms(startAt, endAt));
@@ -110,8 +120,21 @@ public class ReservationController {
     @ApiResponse(responseCode = "422", description = "Invalid category or period")
     @GetMapping("/devices/available")
     public ResponseEntity<AvailableDevicesResponse> availableDevices(
+            @Parameter(
+                    description = "Category of the device",
+                    example = "HEADPHONE",
+                    required = true
+            )
             @RequestParam String deviceCategory,
+            @Parameter(
+                    description = "Start date and time of the period; without a period the general stock is returned",
+                    example = "2026-11-05T08:00:00-03:00"
+            )
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime startAt,
+            @Parameter(
+                    description = "End date and time of the period; without a period the general stock is returned",
+                    example = "2026-11-05T10:00:00-03:00"
+            )
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime endAt
     ) {
         return ResponseEntity.ok(service.availableDevices(deviceCategory, startAt, endAt));
@@ -174,8 +197,9 @@ public class ReservationController {
     }
 
     /**
-     * * Returns the reservations made by teachers so they can be reviewed.
+     * Returns the reservations made by teachers so they can be reviewed.
      *
+     * @param authentication the data of the logged-in user
      * @return the list of teachers' reservations with HTTP status 200 (OK)
      */
     @Operation(

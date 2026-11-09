@@ -118,6 +118,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
+    /**
+     * Handles request payloads that fail bean validation.
+     * Answers with HTTP 422 when the {@code quantity} field is invalid and with HTTP 400 otherwise.
+     *
+     * @param exception the exception thrown when validation fails
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 422 (Unprocessable Entity) or 400 (Bad Request)
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
             MethodArgumentNotValidException exception,
@@ -142,5 +150,4 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(status).body(error);
     }
-
 }

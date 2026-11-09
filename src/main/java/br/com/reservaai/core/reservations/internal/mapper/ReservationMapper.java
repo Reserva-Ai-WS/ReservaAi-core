@@ -24,6 +24,12 @@ public class ReservationMapper {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 
+    /**
+     * Converts a date and time to the America/Sao_Paulo time zone.
+     *
+     * @param z the date and time to convert, may be {@code null}
+     * @return the same instant in the America/Sao_Paulo zone, or {@code null} if {@code z} is {@code null}
+     */
     private ZonedDateTime local(ZonedDateTime z) {
         return z == null ? null : z.withZoneSameInstant(ZONE);
     }

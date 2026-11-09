@@ -42,6 +42,12 @@ public class DeviceService implements DeviceApi {
         return repository.existsById(id);
     }
 
+    /**
+     * Counts the registered devices of a category.
+     *
+     * @param deviceCategories the device category name, case-insensitive
+     * @return the number of devices in the category, or {@code 0} if the name is not a valid category
+     */
     @Override
     @Transactional(readOnly = true)
     public long countByDeviceCategories(String deviceCategories) {

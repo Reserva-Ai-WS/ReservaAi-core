@@ -18,6 +18,12 @@ import java.util.List;
 @Component
 public class DeviceMapper {
 
+    /**
+     * Converts a device registration request into one device entity per serial number.
+     *
+     * @param request the request with the device category and the serial numbers
+     * @return the list of device entities built from the request
+     */
     public List<Device> toEntities(DeviceRequest request) {
         return request.serialNumbers().stream()
                 .map(serial -> toEntity(request.deviceCategory(), serial))
