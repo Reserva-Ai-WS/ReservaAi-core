@@ -45,7 +45,7 @@ class UserListingTest {
         when(repository.findAll()).thenReturn(users);
         when(mapper.toResponseList(users)).thenReturn(responses);
 
-        List<UserResponse> result = service.lisUsers();
+        List<UserResponse> result = service.listUsers();
 
         assertEquals(2, result.size());
         assertSame(responses, result);
