@@ -70,6 +70,7 @@ class ResetPasswordTest {
     @Test
     @DisplayName("Should reset the password with 200 OK and encode it with BCrypt")
     void shouldResetPassword() throws Exception {
+        String oldPasswordHash = user.getPasswordHash();
 
         reset("""
                 {"email": "ana@senai.com.br", "newPassword": "novaSenha@456"}
@@ -77,9 +78,10 @@ class ResetPasswordTest {
                 .andExpect(status().isOk());
 
         User updated = userRepository.findByEmail("ana@senai.com.br").orElseThrow();
-        assertNotEquals(user.getPasswordHash(), updated.getPasswordHash());
+
+        assertNotEquals(oldPasswordHash, updated.getPasswordHash());
         assertTrue(passwordEncoder.matches("novaSenha@456", updated.getPasswordHash()));
-        assertTrue(passwordEncoder.matches("senhaAntiga123", user.getPasswordHash()));
+        assertTrue(passwordEncoder.matches("senhaAntiga123", oldPasswordHash));
     }
 
     @Test
