@@ -280,18 +280,31 @@ public class ReservationService {
     }
 
     /**
-     * Retrieves all approved room reservations scheduled for the current month.
+     * Retrieves all approved reservations (rooms and devices) scheduled from the start of the
+     * current month up to twelve months ahead.
      *
-     * @return a list of approved room reservations scheduled for the current month
+     * @return a list of approved reservations
      */
     @Transactional(readOnly = true)
-    public List<ReservationResponse> viewMonthlyRoomReservations()
-    {
+    public List<ReservationResponse> viewMonthlyReservations() {
         ZonedDateTime start = ZonedDateTime.now(ZONE).withDayOfMonth(1)
                 .toLocalDate().atStartOfDay(ZONE);
 
-        return mapper.toResponseList(
-                repository.findRoomReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(12)), roomNames());
+        List<Reservation> reservations =
+                repository.findReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(12));
+
+        Map<UUID, String> roomNames = roomApi.findAll().stream()
+                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+
+        return reservations.stream()
+                .map(reservation -> {
+                    if (reservation.isRoom()) {
+                        String roomLocation = roomNames.getOrDefault(reservation.getRoomId(), "Sala não encontrada");
+                        return mapper.toResponse(reservation, roomLocation);
+                    }
+                    return mapper.toResponse(reservation, "");
+                })
+                .collect(Collectors.toList());
     }
 
     /**

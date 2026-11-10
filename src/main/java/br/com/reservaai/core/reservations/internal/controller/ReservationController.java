@@ -140,30 +140,24 @@ public class ReservationController {
         return ResponseEntity.ok(service.availableDevices(deviceCategory, startAt, endAt));
     }
 
-
     /**
-     * Retrieves all room reservations for the current month.
+     * Retrieves all approved reservations (rooms and devices) from the current month onward.
      *
-     * @return a list of reservations scheduled for the current month
+     * @return a list of approved reservations
      */
     @Operation(
-            summary = "View monthly room reservations",
-            description = "Retrieves all room reservations scheduled for the current month."
+            summary = "View monthly reservations",
+            description = "Retrieves all approved reservations (rooms and devices) scheduled from the current month onward."
     )
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
-                    description = "Monthly room reservations successfully retrieved"
-            ),
-            @ApiResponse(
-                    responseCode = "204",
-                    description = "No room reservations found for the current month"
+                    description = "Monthly reservations successfully retrieved"
             )
     })
-    @GetMapping("/rooms")
-    public ResponseEntity<List<ReservationResponse>> viewMonthlyRoomReservations()
-    {
-        return ResponseEntity.ok(service.viewMonthlyRoomReservations());
+    @GetMapping("/monthly")
+    public ResponseEntity<List<ReservationResponse>> viewMonthlyReservations() {
+        return ResponseEntity.ok(service.viewMonthlyReservations());
     }
 
     /**
