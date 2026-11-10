@@ -32,22 +32,27 @@ O front-end está em outro repositório: **ReservaAi-frontend**.
 
 Este modo usa um banco H2 em memória e cria usuários de teste automaticamente. Os dados são apagados a cada vez que a aplicação para.
 
-1. Clone o repositório e entre na pasta:
+1. Abra o CMD ou o Windows PowerShell, clone o repositório e entre na pasta:
 
    ```bash
-   git clone https://github.com/<seu-usuario>/ReservaAi-core.git
+   git clone https://github.com/Reserva-Ai-WS/ReservaAi-core.git
+   ```
+
+2. Entre na pasta criada:
+
+   ```bash
    cd ReservaAi-core
    ```
 
-2. Crie o arquivo `.env` na raiz a partir do exemplo:
+3. Crie o arquivo `.env` na raiz a partir do exemplo:
 
    ```bash
-   cp .env.example .env        # Windows (PowerShell): Copy-Item .env.example .env
+   copy .env.example .env        # Windows (PowerShell): Copy-Item .env.example .env -Force
    ```
 
    Para rodar localmente, basta definir `JWT_SECRET` (qualquer texto longo). As variáveis da AWS podem ficar como estão.
 
-3. Suba a aplicação com os perfis `test` (banco H2) e `local` (usuários de teste):
+4. Suba a aplicação com os perfis `test` (banco H2) e `local` (usuários de teste):
 
    ```bash
    ./mvnw spring-boot:run -Dspring-boot.run.profiles=test,local
@@ -59,7 +64,9 @@ Este modo usa um banco H2 em memória e cria usuários de teste automaticamente.
    .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=test,local"
    ```
 
-4. Quando aparecer `Started CoreApplication`, a API está em **http://localhost:8080**.
+5. Quando aparecer `Started CoreApplication`, a API está em **http://localhost:8082**. Você pode realizar as requisições utilizando o Postman ou diretamente pelo nosso Front-End.
+
+   Para usar a interface gráfica, basta clonar o repositório `ReservaAi-frontend` na mesma máquina onde este projeto está localizado.
 
 ### Usuários de teste
 
@@ -72,7 +79,18 @@ Todos com a senha `Senha@123`:
 | MANAGEMENT | gestor@reservaai.local | MNG001 |
 | SENAI | senai@reservaai.local | SNI001 |
 
-O login aceita e-mail ou matrícula no campo `username`.
+O login aceita e-mail ou matrícula no campo `username`. E a senha deve ser colocada no campo `password`.
+
+Exemplo de um corpo de uma requisição com JSON: 
+
+   ```
+   {
+       "username": "admin@reservaai.local",
+       "password" : "Senha@123"
+   }
+   ```
+
+Após enviar os dados de login, se a autenticação for bem-sucedida (retorno 200 OK), o token de acesso será gerado e armazenado automaticamente nos Cookies do navegador sob o nome `token`.
 
 ### Endereços úteis (modo local)
 
