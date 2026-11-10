@@ -26,6 +26,8 @@ public record ResetPasswordDto(
         )
         String email,
 
+        @NotBlank(message = "A nova senha não pode ser vazia!")
+        @Size(min = 6, message = "A nova senha deve ter pelo menos 6 caracteres!")
         @Schema(
                 description = "New password to be set for the account",
                 example = "NovaSenha@123",

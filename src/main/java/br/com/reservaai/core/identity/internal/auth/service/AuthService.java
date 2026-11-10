@@ -3,11 +3,16 @@ package br.com.reservaai.core.identity.internal.auth.service;
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.internal.auth.dto.RecoveryJwtTokenDto;
+import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
+import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Service responsible for the user login.
@@ -21,6 +26,8 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenService jwtTokenService;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
 
     /**
@@ -38,5 +45,22 @@ public class AuthService {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
         return new RecoveryJwtTokenDto(jwtTokenService.generateToken(userDetails), userDetails.getRole());
+    }
+
+    /**
+     * Resets the password of the user identified by the informed email.
+     * The new password is encoded with BCrypt before being persisted.
+     *
+     * @param resetPasswordDto the reset data (email and new password)
+     * @throws NotFoundException if no user is registered with the informed email
+     */
+    @Transactional
+    public void resetPassword(ResetPasswordDto resetPasswordDto) {
+        var user = userRepository.findByEmail(resetPasswordDto.email())
+                .orElseThrow(() -> new NotFoundException(
+                        "Nenhum usuário encontrado com o e-mail informado!"));
+
+        user.setPasswordHash(passwordEncoder.encode(resetPasswordDto.newPassword()));
+        userRepository.save(user);
     }
 }
