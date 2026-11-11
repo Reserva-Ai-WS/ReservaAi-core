@@ -104,8 +104,8 @@ public class ReservationMapper {
             Reservation reservation
     ) {
         return ReservationDecision.builder()
-                .stage(request.getStage())
-                .decision(request.getDecision())
+                .stage(request.stage())
+                .decision(request.decision())
                 .decidedBy(decidedBy)
                 .reservation(reservation)
                 .decidedAt(ZonedDateTime.now())

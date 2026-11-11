@@ -9,6 +9,18 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.UUID;
 
+/**
+ * Represents an approval or rejection decision made for a reservation,
+ * mapped to the {@code reservation_decision} table.
+ * <p>
+ * This class stores the associated reservation, the approval stage,
+ * the decision made, the identifier of the user responsible for the decision,
+ * and the timestamp at which the decision was recorded.
+ * </p>
+ *
+ * @author Enzo Venturi
+ * @version v1.0
+ */
 @Entity
 @Table(name = "reservation_decision")
 @Getter
