@@ -80,6 +80,8 @@ public class SecurityConfiguration {
                 .exceptionHandling(exception ->
                         exception.authenticationEntryPoint(authenticationEntryPoint))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/reset-password").permitAll()
+                        .requestMatchers("/swagger-ui",  "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers("/swagger-ui",  "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
                         .anyRequest().authenticated())

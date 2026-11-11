@@ -1,6 +1,7 @@
 package br.com.reservaai.core.identity.internal.auth.controller;
 
 import br.com.reservaai.core.identity.internal.auth.dto.LoginUserDto;
+import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -80,6 +81,35 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
                 .build();
+    }
+
+    /**
+     * Resets the password of the user identified by the informed email.
+     *
+     * @param resetPasswordDto the reset data (email and new password)
+     * @return an HTTP 200 response after the password is updated
+     */
+    @Operation(
+            summary = "Reset password",
+            description = "Resets the password of the user identified by the informed email."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Password reset successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "404", description = "No user found with the informed email"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Data required to reset the password",
+                    required = true
+            )
+            @RequestBody
+            @Valid ResetPasswordDto resetPasswordDto
+    ) {
+        authService.resetPassword(resetPasswordDto);
+        return ResponseEntity.ok().build();
     }
 
     /**
