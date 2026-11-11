@@ -88,7 +88,10 @@ public class Reservation {
      * @throws IllegalStateException if the reservation is neither PENDING nor APPROVED
      */
     public void cancel() {
-        if ((status != ReservationStatus.PENDING_SENAI || status != ReservationStatus.PENDING_WEG) && status != ReservationStatus.APPROVED) {
+        boolean cancellable = status == ReservationStatus.PENDING_SENAI
+                || status == ReservationStatus.PENDING_WEG
+                || status == ReservationStatus.APPROVED;
+        if (!cancellable) {
             throw new IllegalStateException("Only PENDING or APPROVED reservations can be canceled");
         }
         this.status = ReservationStatus.CANCELLED;
