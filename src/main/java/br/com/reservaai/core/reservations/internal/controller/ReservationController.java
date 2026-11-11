@@ -188,33 +188,86 @@ public class ReservationController {
     }
 
     /**
-     * Returns the reservations made by teachers so they can be reviewed.
+     * Returns the reservations that are waiting for approval.
      *
-     * @param authentication the data of the logged-in user
-     * @return the list of teachers' reservations with HTTP status 200 (OK)
+     * @param authentication
+    the data of the logged-in user
+     * @return
+    the list of pending reservations with HTTP status 200 (OK)
      */
     @Operation(
-            summary = "List reservations to review",
-            description = "Returns the reservations made by teachers so they can be reviewed."
+            summary = "List pending reservations",
+            description =
+                    "Returns the pending room reservations the user can review. MANAGEMENT sees only reservations made by SENAI users; WEG sees all of them."
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
-                    description = "Reservations found"
+                    description = "Reservations found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = ReservationResponse.class))
+                    )
             ),
             @ApiResponse(
                     responseCode = "401",
-                    description = "User is not authenticated"
+                    description = "User is not authenticated",
+                    content =
+                    @Content
             ),
             @ApiResponse(
                     responseCode = "403",
-                    description = "User does not have permission"
+                    description = "User does not have permission",
+                    content =
+                    @Content
             )
     })
     @GetMapping("/pending")
     public ResponseEntity<List<ReservationResponse>> searchPendingReservations(Authentication authentication) {
         String username = authentication.getName();
         return ResponseEntity.ok(service.searchPendingReservations(username));
+    }
+
+
+    /**
+     * Returns the reservations that were approved.
+     *
+     * @param authentication
+    the data of the logged-in user
+     * @return
+    the list of approved reservations with HTTP status 200 (OK)
+     */
+    @Operation(
+            summary = "List approved reservations",
+            description =
+                    "Returns all approved room reservations. Only WEG users can access it."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Reservations found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = ReservationResponse.class))
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content =
+                    @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have permission",
+                    content =
+                    @Content
+            )
+    })
+    @GetMapping("/approved")
+    public ResponseEntity<List<ReservationResponse>> searchApprovedReservations(Authentication authentication) {
+        String username = authentication.getName();
+        return ResponseEntity.ok(service.searchApprovedReservations(username));
     }
 
     /**
