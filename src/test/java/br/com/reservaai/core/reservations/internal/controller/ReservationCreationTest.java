@@ -8,7 +8,7 @@ import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.internal.entity.Room;
@@ -125,7 +125,7 @@ class ReservationCreationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.requesterId").value(requester.getId().toString()))
-                .andExpect(jsonPath("$.status").value(Status.PENDING.name()))
+                .andExpect(jsonPath("$.status").value(ReservationStatus.PENDING_SENAI.name()))
                 .andExpect(jsonPath("$.roomId").value(roomId.toString()))
                 .andExpect(jsonPath("$.roomName").value(ROOM_LOCATION))
                 .andExpect(jsonPath("$.quantity").value(1))
@@ -133,7 +133,7 @@ class ReservationCreationTest {
 
         List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId());
         assertEquals(1, saved.size());
-        assertEquals(Status.PENDING, saved.get(0).getStatus());
+        assertEquals(ReservationStatus.PENDING_SENAI, saved.get(0).getStatus());
         assertEquals(roomId, saved.get(0).getRoomId());
     }
 
@@ -141,7 +141,7 @@ class ReservationCreationTest {
     @DisplayName("Should answer 409 Conflict when the room is already reserved in an overlapping period")
     void shouldRejectRoomAlreadyReserved() throws Exception {
 
-        saveRoomReservation(other, Status.APPROVED, startAt.plusHours(1), endAt.plusHours(1));
+        saveRoomReservation(other, ReservationStatus.APPROVED, startAt.plusHours(1), endAt.plusHours(1));
 
         create(roomBody(roomId, startAt, endAt, "Aula de robótica"), token)
                 .andExpect(status().isConflict());
@@ -153,7 +153,7 @@ class ReservationCreationTest {
     @DisplayName("Should answer 409 Conflict when a PENDING reservation already holds the room")
     void shouldRejectRoomHeldByPendingReservation() throws Exception {
 
-        saveRoomReservation(other, Status.PENDING, startAt, endAt);
+        saveRoomReservation(other, ReservationStatus.PENDING_SENAI, startAt, endAt);
 
         create(roomBody(roomId, startAt, endAt, "Aula de robótica"), token)
                 .andExpect(status().isConflict());
@@ -163,18 +163,18 @@ class ReservationCreationTest {
     @DisplayName("Should allow the room when the overlapping reservation was cancelled")
     void shouldAllowRoomWhenOverlappingReservationWasCancelled() throws Exception {
 
-        saveRoomReservation(other, Status.CANCELED, startAt, endAt);
+        saveRoomReservation(other, ReservationStatus.CANCELLED, startAt, endAt);
 
         create(roomBody(roomId, startAt, endAt, "Aula de robótica"), token)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value(Status.PENDING.name()));
+                .andExpect(jsonPath("$.status").value(ReservationStatus.PENDING_SENAI.name()));
     }
 
     @Test
     @DisplayName("Should allow back-to-back reservations of the same room")
     void shouldAllowAdjacentPeriods() throws Exception {
 
-        saveRoomReservation(other, Status.APPROVED, startAt.minusHours(2), startAt);
+        saveRoomReservation(other, ReservationStatus.APPROVED, startAt.minusHours(2), startAt);
 
         create(roomBody(roomId, startAt, endAt, "Aula de robótica"), token)
                 .andExpect(status().isCreated());
@@ -192,7 +192,7 @@ class ReservationCreationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.requesterId").value(requester.getId().toString()))
-                .andExpect(jsonPath("$.status").value(Status.PENDING.name()))
+                .andExpect(jsonPath("$.status").value(ReservationStatus.PENDING_SENAI.name()))
                 .andExpect(jsonPath("$.deviceCategory").value(TABLET))
                 .andExpect(jsonPath("$.quantity").value(2))
                 .andExpect(jsonPath("$.roomId").doesNotExist())
@@ -217,7 +217,7 @@ class ReservationCreationTest {
     @DisplayName("Should answer 409 Conflict when the quantity is greater than the free units")
     void shouldRejectQuantityAboveFreeUnits() throws Exception {
 
-        saveDeviceReservation(other, Status.APPROVED, 2, startAt, endAt);
+        saveDeviceReservation(other, ReservationStatus.APPROVED, 2, startAt, endAt);
 
         // 3 in stock - 2 already held = 1 free
         create(deviceBody(TABLET, 2, startAt, endAt, "Atividade com tablets"), token)
@@ -231,7 +231,7 @@ class ReservationCreationTest {
     @DisplayName("Should answer 409 Conflict when there are no free units in the period")
     void shouldRejectWhenNoUnitIsFree() throws Exception {
 
-        saveDeviceReservation(other, Status.PENDING, TABLET_STOCK, startAt, endAt);
+        saveDeviceReservation(other, ReservationStatus.PENDING_SENAI, TABLET_STOCK, startAt, endAt);
 
         create(deviceBody(TABLET, 1, startAt, endAt, "Atividade com tablets"), token)
                 .andExpect(status().isConflict());
@@ -241,7 +241,7 @@ class ReservationCreationTest {
     @DisplayName("Should ignore cancelled reservations when counting the free units")
     void shouldIgnoreCancelledDeviceReservations() throws Exception {
 
-        saveDeviceReservation(other, Status.CANCELED, TABLET_STOCK, startAt, endAt);
+        saveDeviceReservation(other, ReservationStatus.CANCELLED, TABLET_STOCK, startAt, endAt);
 
         create(deviceBody(TABLET, TABLET_STOCK, startAt, endAt, "Atividade com tablets"), token)
                 .andExpect(status().isCreated());
@@ -251,7 +251,7 @@ class ReservationCreationTest {
     @DisplayName("Should ignore device reservations of other periods when counting the free units")
     void shouldIgnoreDeviceReservationsOfOtherPeriods() throws Exception {
 
-        saveDeviceReservation(other, Status.APPROVED, TABLET_STOCK, startAt.plusDays(1), endAt.plusDays(1));
+        saveDeviceReservation(other, ReservationStatus.APPROVED, TABLET_STOCK, startAt.plusDays(1), endAt.plusDays(1));
 
         create(deviceBody(TABLET, TABLET_STOCK, startAt, endAt, "Atividade com tablets"), token)
                 .andExpect(status().isCreated());
@@ -429,7 +429,7 @@ class ReservationCreationTest {
         return day;
     }
 
-    private Reservation saveRoomReservation(User owner, Status status, ZonedDateTime start, ZonedDateTime end) {
+    private Reservation saveRoomReservation(User owner, ReservationStatus status, ZonedDateTime start, ZonedDateTime end) {
         return reservationRepository.save(Reservation.builder()
                 .requesterId(owner.getId())
                 .status(status)
@@ -441,7 +441,7 @@ class ReservationCreationTest {
                 .build());
     }
 
-    private Reservation saveDeviceReservation(User owner, Status status, int quantity,
+    private Reservation saveDeviceReservation(User owner, ReservationStatus status, int quantity,
                                               ZonedDateTime start, ZonedDateTime end) {
         return reservationRepository.save(Reservation.builder()
                 .requesterId(owner.getId())

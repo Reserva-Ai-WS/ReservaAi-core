@@ -42,7 +42,7 @@ public class JwtTokenService {
             return JWT.create()
                     .withIssuer(issuer)
                     .withIssuedAt(Instant.now())
-                    .withExpiresAt(Instant.now().plus(4, ChronoUnit.HOURS))
+                    .withExpiresAt(Instant.now().plus(30, ChronoUnit.MINUTES))
                     .withSubject(user.getUsername())
                     .sign(algorithm);
         } catch (JWTCreationException exception) {

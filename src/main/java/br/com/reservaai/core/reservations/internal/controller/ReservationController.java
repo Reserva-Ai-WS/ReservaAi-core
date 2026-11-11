@@ -1,9 +1,6 @@
 package br.com.reservaai.core.reservations.internal.controller;
 
-import br.com.reservaai.core.reservations.internal.dto.AvailableDevicesResponse;
-import br.com.reservaai.core.reservations.internal.dto.AvailableRoomResponse;
-import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
-import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
+import br.com.reservaai.core.reservations.internal.dto.*;
 import br.com.reservaai.core.reservations.internal.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -230,7 +227,7 @@ public class ReservationController {
     @Operation(
             summary = "Cancel a room reservation",
             description = "Cancels the room reservation identified by {id} when it belongs to the "
-                    + "authenticated user. The reservation becomes CANCELED and the room period is "
+                    + "authenticated user. The reservation becomes CANCELLED and the room period is "
                     + "released for new reservations."
     )
     @ApiResponses(value = {
@@ -240,7 +237,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found"),
             @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
     })
-    @DeleteMapping("/rooms/{id}")
+    @PatchMapping("/rooms/{id}")
     public ResponseEntity<ReservationResponse> cancelReservations(
             @Parameter(
                     description = "Unique identifier of the room reservation to be cancelled",
@@ -264,7 +261,7 @@ public class ReservationController {
     @Operation(
             summary = "Cancel a device reservation",
             description = "Cancels the device reservation identified by {id} when it belongs to the "
-                    + "authenticated user. The reservation becomes CANCELED and the reserved quantity "
+                    + "authenticated user. The reservation becomes CANCELLED and the reserved quantity "
                     + "of the device category is released back to the available stock."
     )
     @ApiResponses(value = {
@@ -274,7 +271,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found or not a device reservation"),
             @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
     })
-    @DeleteMapping("/devices/{id}")
+    @PatchMapping("/devices/{id}")
     public ResponseEntity<ReservationResponse> cancelDeviceReservations(
             @Parameter(
                     description = "Unique identifier of the device reservation to be cancelled",
@@ -286,5 +283,13 @@ public class ReservationController {
     ) {
         String username = authentication.getName();
         return ResponseEntity.ok(service.cancelDeviceReservations(id, username));
+    }
+
+    @PatchMapping("/room/{id}/approval")
+    public ResponseEntity<ReservationDecisionResponse> approveRoomReservationWeg(Authentication authentication,
+                                                                                 @PathVariable UUID id,
+                                                                                 @RequestBody ReservationDecisionRequest request) {
+        String username = authentication.getName();
+        return ResponseEntity.ok(service.approveRoomReservationWeg(request, username, id));
     }
 }

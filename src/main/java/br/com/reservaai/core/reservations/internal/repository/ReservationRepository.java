@@ -1,6 +1,6 @@
 package br.com.reservaai.core.reservations.internal.repository;
 
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -38,7 +39,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
               and r.endAt > :startAt
             """)
     List<UUID> findBusyRoomIds(
-            @Param("statuses") Collection<Status> statuses,
+            @Param("statuses") Collection<ReservationStatus> statuses,
             @Param("startAt") ZonedDateTime startAt,
             @Param("endAt") ZonedDateTime endAt
     );
@@ -61,7 +62,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             """)
     boolean existsRoomConflict(
             @Param("roomId") UUID roomId,
-            @Param("statuses") Collection<Status> statuses,
+            @Param("statuses") Collection<ReservationStatus> statuses,
             @Param("startAt") ZonedDateTime startAt,
             @Param("endAt") ZonedDateTime endAt
     );
@@ -85,7 +86,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             """)
     long sumReservedQuantity(
             @Param("category") String category,
-            @Param("statuses") Collection<Status> statuses,
+            @Param("statuses") Collection<ReservationStatus> statuses,
             @Param("startAt") ZonedDateTime startAt,
             @Param("endAt") ZonedDateTime endAt
     );
@@ -114,7 +115,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
           and r.startAt < :to
         """)
     List<Reservation> findReservationsByStatusBetween(
-            @Param("status") Status status,
+            @Param("status") ReservationStatus status,
             @Param("from") ZonedDateTime from,
             @Param("to") ZonedDateTime to
     );
@@ -133,7 +134,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
      * @return Room reservations whose requester is one of the given users, newest first.
      */
     List<Reservation> findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(
-            Status status, Collection<UUID> requesterIds);
+            ReservationStatus status, Collection<UUID> requesterIds);
 
     /**
      * Finds all room reservations with the given status, ordered by start date.
@@ -144,5 +145,5 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
      * @param status the reservation status used to filter the results
      * @return the room reservations with the status, from the earliest to the latest start
      */
-    List<Reservation> findByRoomIdIsNotNullAndStatusOrderByStartAt(Status status);
+    List<Reservation> findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus status);
 }

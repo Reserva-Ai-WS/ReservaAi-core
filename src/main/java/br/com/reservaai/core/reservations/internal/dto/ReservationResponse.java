@@ -1,6 +1,6 @@
 package br.com.reservaai.core.reservations.internal.dto;
 
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.ZonedDateTime;
@@ -45,7 +45,7 @@ public record ReservationResponse(
                 example = "APPROVED",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Status status,
+        ReservationStatus status,
 
         @Schema(
                 description = "ID of the room",

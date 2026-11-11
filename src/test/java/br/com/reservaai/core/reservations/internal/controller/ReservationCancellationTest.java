@@ -5,7 +5,7 @@ import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.internal.entity.Room;
@@ -98,19 +98,19 @@ class ReservationCancellationTest {
     @DisplayName("Should cancel with 200 OK and release the room period when the reservation belongs to the user")
     void shouldCancelOwnReservation() throws Exception {
 
-        Reservation reservation = saveReservation(owner, Status.PENDING);
+        Reservation reservation = saveReservation(owner, ReservationStatus.PENDING_SENAI);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
                 .andExpect(jsonPath("$.requesterId").value(owner.getId().toString()))
-                .andExpect(jsonPath("$.status").value(Status.CANCELED.name()))
+                .andExpect(jsonPath("$.status").value(ReservationStatus.CANCELLED.name()))
                 .andExpect(jsonPath("$.roomId").value(roomId.toString()))
                 .andExpect(jsonPath("$.roomName").value(ROOM_LOCATION));
 
-        assertEquals(Status.CANCELED, findStatus(reservation.getId()));
-        assertFalse(reservationRepository.existsRoomConflict(roomId, Status.BLOCKING, startAt, endAt),
+        assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
+        assertFalse(reservationRepository.existsRoomConflict(roomId, ReservationStatus.BLOCKING, startAt, endAt),
                 "The cancelled reservation must stop blocking the room period");
     }
 
@@ -118,32 +118,32 @@ class ReservationCancellationTest {
     @DisplayName("Should answer 401 Unauthorized when the request has no token")
     void shouldRejectRequestWithoutToken() throws Exception {
 
-        Reservation reservation = saveReservation(owner, Status.APPROVED);
+        Reservation reservation = saveReservation(owner, ReservationStatus.APPROVED);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId())))
                 .andExpect(status().isUnauthorized());
 
-        assertEquals(Status.APPROVED, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
     }
 
     @Test
     @DisplayName("Should answer 401 Unauthorized when the token is not valid")
     void shouldRejectRequestWithInvalidToken() throws Exception {
 
-        Reservation reservation = saveReservation(owner, Status.APPROVED);
+        Reservation reservation = saveReservation(owner, ReservationStatus.APPROVED);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
                 .andExpect(status().isUnauthorized());
 
-        assertEquals(Status.APPROVED, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
     }
 
     @Test
     @DisplayName("Should answer 403 Forbidden when the reservation belongs to another user")
     void shouldRejectCancellationOfAnotherUser() throws Exception {
 
-        Reservation reservation = saveReservation(owner, Status.PENDING);
+        Reservation reservation = saveReservation(owner, ReservationStatus.PENDING_SENAI);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + intruderToken))
@@ -151,7 +151,7 @@ class ReservationCancellationTest {
                 .andExpect(jsonPath("$.https").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
-        assertEquals(Status.PENDING, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.PENDING_SENAI, findStatus(reservation.getId()));
     }
 
     @Test
@@ -169,20 +169,20 @@ class ReservationCancellationTest {
     @DisplayName("Should answer 409 Conflict when the reservation was already cancelled")
     void shouldFailWhenReservationIsAlreadyCancelled() throws Exception {
 
-        Reservation reservation = saveReservation(owner, Status.CANCELED);
+        Reservation reservation = saveReservation(owner, ReservationStatus.CANCELLED);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.https").value(409));
 
-        assertEquals(Status.CANCELED, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
     }
 
     /**
      * Persists a room reservation requested by the given user.
      */
-    private Reservation saveReservation(User requester, Status status) {
+    private Reservation saveReservation(User requester, ReservationStatus status) {
         return reservationRepository.save(Reservation.builder()
                 .requesterId(requester.getId())
                 .status(status)
@@ -198,7 +198,7 @@ class ReservationCancellationTest {
      * Reads the status directly from the database, even if the transaction
      * of the test has been marked for rollback by a handled exception.
      */
-    private Status findStatus(UUID id) {
+    private ReservationStatus findStatus(UUID id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Reserva não encontrada: " + id))
                 .getStatus();
