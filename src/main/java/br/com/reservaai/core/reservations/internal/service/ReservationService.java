@@ -445,6 +445,31 @@ public class ReservationService {
     }
 
     /**
+     * Finds all approved room reservations. Only WEG users can see them.
+     *
+     * @param username
+    email or registration of the user making the request
+     * @return
+    the approved room reservations
+     * @throws
+    ForbiddenException if the user's role is not WEG (HTTP 403)
+     */
+    @Transactional(readOnly = true)
+    public List<ReservationResponse> searchApprovedReservations(String username) {
+        String role = userApi.findByRole(username);
+
+
+        if (!role.equals("WEG")) {
+            throw new ForbiddenException("Seu perfil não pode consultar reservas pendentes.");
+        }
+
+
+        return mapper.toResponseList(
+                repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.APPROVED),
+                roomNames());
+    }
+
+    /**
      * Creates a map with the ID and the name of each room.
      *
      * @return a map where the key is the room ID and the value is the room name
