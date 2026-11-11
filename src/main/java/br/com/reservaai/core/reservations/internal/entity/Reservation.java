@@ -1,6 +1,6 @@
 package br.com.reservaai.core.reservations.internal.entity;
 
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -26,7 +26,6 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Reservation {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -34,12 +33,9 @@ public class Reservation {
     @Column(name = "requester_id",nullable = false)
     private UUID requesterId;
 
-    @Column(name = "approved_by")
-    private UUID approvedBy;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status status;
+    private ReservationStatus status;
 
     @Column(name = "room_id")
     private UUID roomId;
@@ -58,9 +54,6 @@ public class Reservation {
 
     @Column(nullable = false)
     private String purpose;
-
-    @Column(name = "approved_at")
-    private ZonedDateTime approvedAt;
 
     @Column(name = "created_at",nullable = false)
     private ZonedDateTime createdAt;
@@ -90,41 +83,15 @@ public class Reservation {
     }
 
     /**
-     * Approves a pending reservation.
-     *
-     * @param approverId the ID of the user who approved the reservation
-     * @throws IllegalStateException if the reservation is not PENDING
-     */
-    public void approve(UUID approverId) {
-        requireStatus(Status.PENDING);
-        this.status = Status.APPROVED;
-        this.approvedBy = approverId;
-        this.approvedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
-    }
-
-    /**
-     * Rejects a pending reservation.
-     *
-     * @param approverId the ID of the user who rejected the reservation
-     * @throws IllegalStateException if the reservation is not PENDING
-     */
-    public void reject(UUID approverId) {
-        requireStatus(Status.PENDING);
-        this.status = Status.REJECTED;
-        this.approvedBy = approverId;
-        this.approvedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
-    }
-
-    /**
      * Cancels the reservation.
      *
      * @throws IllegalStateException if the reservation is neither PENDING nor APPROVED
      */
     public void cancel() {
-        if (status != Status.PENDING && status != Status.APPROVED) {
+        if ((status != ReservationStatus.PENDING_SENAI || status != ReservationStatus.PENDING_WEG) && status != ReservationStatus.APPROVED) {
             throw new IllegalStateException("Only PENDING or APPROVED reservations can be canceled");
         }
-        this.status = Status.CANCELED;
+        this.status = ReservationStatus.CANCELLED;
     }
 
     /**
@@ -133,7 +100,7 @@ public class Reservation {
      * @param expected the status the reservation must have
      * @throws IllegalStateException if the current status is different from the expected one
      */
-    private void requireStatus(Status expected) {
+    private void requireStatus(ReservationStatus expected) {
         if (status != expected) {
             throw new IllegalStateException("Reservation must be " + expected + " but is " + status);
         }

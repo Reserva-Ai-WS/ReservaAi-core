@@ -1,9 +1,12 @@
 package br.com.reservaai.core.reservations.internal.mapper;
 
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
+import br.com.reservaai.core.reservations.internal.dto.ReservationDecisionRequest;
+import br.com.reservaai.core.reservations.internal.dto.ReservationDecisionResponse;
 import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
+import br.com.reservaai.core.reservations.internal.entity.ReservationDecision;
 import org.springframework.stereotype.Component;
 
 import java.time.ZoneId;
@@ -47,7 +50,7 @@ public class ReservationMapper {
 
         return Reservation.builder()
                 .requesterId(requesterId)
-                .status(Status.PENDING)
+                .status(ReservationStatus.PENDING_SENAI)
                 .roomId(room ? request.roomId() : null)
                 .deviceCategory(room ? null : request.deviceCategory().trim())
                 .quantity(room ? 1 : request.quantity())
@@ -93,5 +96,32 @@ public class ReservationMapper {
         return reservations.stream()
                 .map(r -> toResponse(r, r.getRoomId() == null ? null : roomNames.get(r.getRoomId())))
                 .toList();
+    }
+
+    public ReservationDecision toDecisionEntity(
+            ReservationDecisionRequest request,
+            UUID decidedBy,
+            Reservation reservation
+    ) {
+        return ReservationDecision.builder()
+                .stage(request.getStage())
+                .decision(request.getDecision())
+                .decidedBy(decidedBy)
+                .reservation(reservation)
+                .decidedAt(ZonedDateTime.now())
+                .build();
+    }
+
+    public ReservationDecisionResponse toDecisionResponse(
+            ReservationDecision entity
+    ) {
+        return new ReservationDecisionResponse(
+                entity.getId(),
+                entity.getReservation().getId(),
+                entity.getStage(),
+                entity.getDecision(),
+                entity.getDecidedBy(),
+                entity.getDecidedAt()
+        );
     }
 }

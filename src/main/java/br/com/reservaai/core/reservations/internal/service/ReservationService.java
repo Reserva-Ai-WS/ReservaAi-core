@@ -4,13 +4,14 @@ import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
 import br.com.reservaai.core.reservations.ReservationCancelledEvent;
-import br.com.reservaai.core.reservations.enums.Status;
-import br.com.reservaai.core.reservations.internal.dto.AvailableDevicesResponse;
-import br.com.reservaai.core.reservations.internal.dto.AvailableRoomResponse;
-import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
-import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
+import br.com.reservaai.core.reservations.enums.ApprovalStage;
+import br.com.reservaai.core.reservations.enums.Decision;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
+import br.com.reservaai.core.reservations.internal.dto.*;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
+import br.com.reservaai.core.reservations.internal.entity.ReservationDecision;
 import br.com.reservaai.core.reservations.internal.mapper.ReservationMapper;
+import br.com.reservaai.core.reservations.internal.repository.ReservationDecisionRepository;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomSummary;
@@ -49,6 +50,7 @@ import java.util.stream.Collectors;
 public class ReservationService {
 
     private final ReservationRepository repository;
+    private final ReservationDecisionRepository decisionRepository;
     private final ReservationMapper mapper;
     private final DeviceApi deviceApi;
     private final RoomApi roomApi;
@@ -80,7 +82,7 @@ public class ReservationService {
     @Transactional
     public ReservationResponse create(ReservationRequest request, String username) {
 
-        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
         validate(request);
         ensureAvailable(request);
 
@@ -95,12 +97,42 @@ public class ReservationService {
         }
     }
 
+    @Transactional
+    public ReservationDecisionResponse approveRoomReservationWeg(ReservationDecisionRequest request, String username, UUID reservationId) {
+        Reservation reservation = repository.findById(reservationId)
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada!"));
+
+        if (reservation.getStatus() == ReservationStatus.PENDING_SENAI) {
+            throw new RuntimeException("Falta a aprovação prévia do SENAI!");
+        }
+
+        if (reservation.getStatus() == ReservationStatus.APPROVED) {
+            throw new RuntimeException("Sala já foi aprovada!");
+        }
+
+        if (reservation.getStatus() == ReservationStatus.CANCELLED ||
+                reservation.getStatus() == ReservationStatus.REJECTED ||
+                reservation.getStatus() == ReservationStatus.COMPLETED) {
+            throw new RuntimeException("Sala não está mais disponível!");
+        }
+
+        UserSummary decidedBy = userApi.findByEmailOrRegistration(username).orElseThrow(() ->
+                new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+
+        ReservationDecision reservationDecision = decisionRepository.save(mapper.toDecisionEntity(request, decidedBy.id(), reservation));
+
+        reservation.setStatus(ReservationStatus.APPROVED);
+        repository.save(reservation);
+
+        return mapper.toDecisionResponse(reservationDecision);
+    }
+
     /**
      * Cancels an existing room reservation owned by the authenticated user (US-15).
      * <p>
      * The reservation must exist, must be a room reservation and must belong to the
      * requesting user, and it can only be cancelled while it is still PENDING or
-     * APPROVED. Moving it to CANCELED takes it out of {@link Status#BLOCKING}, so the
+     * APPROVED. Moving it to CANCELED takes it out of {@link ReservationStatus#BLOCKING}, so the
      * room period becomes free for new reservations, and a
      * {@link ReservationCancelledEvent} is published so the notification module can
      * warn the requester.
@@ -158,7 +190,7 @@ public class ReservationService {
      * <p>
      * The reservation must exist, must be a device reservation and must belong to the
      * requesting user, and it can only be cancelled while it is still PENDING or
-     * APPROVED. Moving it to CANCELED takes it out of {@link Status#BLOCKING}, so the
+     * APPROVED. Moving it to CANCELED takes it out of {@link ReservationStatus#BLOCKING}, so the
      * reserved quantity of the device category is released back to the available stock,
      * and a {@link ReservationCancelledEvent} is published so the notification module
      * can warn the requester.
@@ -249,7 +281,7 @@ public class ReservationService {
     public List<AvailableRoomResponse> availableRooms(ZonedDateTime startAt, ZonedDateTime endAt) {
         validatePeriod(startAt, endAt);
 
-        Set<UUID> busy = Set.copyOf(repository.findBusyRoomIds(Status.BLOCKING, startAt, endAt));
+        Set<UUID> busy = Set.copyOf(repository.findBusyRoomIds(ReservationStatus.BLOCKING, startAt, endAt));
         return roomApi.findAll().stream()
                 .filter(room -> !busy.contains(room.id()))
                 .map(room -> new AvailableRoomResponse(room.id(), room.location()))
@@ -291,7 +323,7 @@ public class ReservationService {
                 .toLocalDate().atStartOfDay(ZONE);
 
         List<Reservation> reservations =
-                repository.findReservationsByStatusBetween(Status.APPROVED, start, start.plusMonths(12));
+                repository.findReservationsByStatusBetween(ReservationStatus.APPROVED, start, start.plusMonths(12));
 
         Map<UUID, String> roomNames = roomApi.findAll().stream()
                 .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
@@ -315,7 +347,7 @@ public class ReservationService {
      */
     private void ensureAvailable(ReservationRequest request) {
         if (request.roomId() != null) {
-            if (repository.existsRoomConflict(request.roomId(), Status.BLOCKING, request.startAt(), request.endAt())) {
+            if (repository.existsRoomConflict(request.roomId(), ReservationStatus.BLOCKING, request.startAt(), request.endAt())) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "A sala já está reservada nesse período");
             }
             return;
@@ -340,7 +372,7 @@ public class ReservationService {
      */
     private int freeUnits(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
         long total = deviceApi.countByDeviceCategories(category);
-        long reserved = repository.sumReservedQuantity(category, Status.BLOCKING, startAt, endAt);
+        long reserved = repository.sumReservedQuantity(category, ReservationStatus.BLOCKING, startAt, endAt);
         return (int) Math.max(0, total - reserved);
     }
 
@@ -377,7 +409,7 @@ public class ReservationService {
      */
     @Transactional(readOnly = true)
     public List<ReservationResponse> myReservations(String username) {
-        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivém buscar pelo usuário!"));
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
 
         return mapper.toResponseList(repository.findByRequesterIdOrderByStartAtDesc(user.id()), roomNames());
     }
@@ -403,12 +435,12 @@ public class ReservationService {
             if (senaiUsers.isEmpty()) return List.of();
 
             return mapper.toResponseList(
-                    repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(Status.PENDING, senaiUsers),
+                    repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(ReservationStatus.PENDING_SENAI, senaiUsers),
                     roomNames());
         }
 
         return mapper.toResponseList(
-                repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(Status.PENDING),
+                repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.PENDING_WEG),
                 roomNames());
     }
 

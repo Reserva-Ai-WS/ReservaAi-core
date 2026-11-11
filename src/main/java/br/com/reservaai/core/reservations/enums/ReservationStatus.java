@@ -16,10 +16,13 @@ import java.util.Set;
  * </ul>
  */
 @Schema(description = "Available reservation statuses in the system")
-public enum Status {
+public enum ReservationStatus {
 
-    @Schema(description = "Reservation created and awaiting approval")
-    PENDING,
+    @Schema(description = "Reservation created and awaiting approval from SENAI")
+    PENDING_SENAI,
+
+    @Schema(description = "Reservation created and awaiting approval from WEG")
+    PENDING_WEG,
 
     @Schema(description = "Reservation approved by a manager or administrator")
     APPROVED,
@@ -28,7 +31,7 @@ public enum Status {
     REJECTED,
 
     @Schema(description = "Reservation canceled before it took place")
-    CANCELED,
+    CANCELLED,
 
     @Schema(description = "Reservation whose scheduled period has finished")
     COMPLETED;
@@ -37,5 +40,5 @@ public enum Status {
      * Statuses that keep a reservation active and therefore block the requested
      * room or devices for the reserved period.
      */
-    public static final Set<Status> BLOCKING = Set.of(PENDING, APPROVED);
+    public static final Set<ReservationStatus> BLOCKING = Set.of(PENDING_SENAI, PENDING_WEG, APPROVED);
 }
