@@ -1,5 +1,6 @@
 package br.com.reservaai.core.reservations.internal.controller;
 
+import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.user.entity.User;
@@ -134,7 +135,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.APPROVED,
                 senaiEmployee.getId()
         );
@@ -169,7 +170,7 @@ class ReservationApprovalFlowTest {
 
         ReservationDecision savedSenaiDecision =
                 decisions.stream()
-                        .filter(d -> d.getStage() == ApprovalStage.SENAI)
+                        .filter(d -> d.getStage() == ApprovalStage.MANAGEMENT)
                         .findFirst()
                         .orElseThrow();
 
@@ -210,7 +211,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.APPROVED,
                 senaiEmployee.getId()
         );
@@ -242,7 +243,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.APPROVED,
                 senaiEmployee.getId()
         );
@@ -280,7 +281,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.APPROVED,
                 senaiEmployee.getId()
         );
@@ -311,7 +312,7 @@ class ReservationApprovalFlowTest {
                 .hasSize(1);
 
         assertThat(decisions.getFirst().getStage())
-                .isEqualTo(ApprovalStage.SENAI);
+                .isEqualTo(ApprovalStage.MANAGEMENT);
     }
 
     @Test
@@ -353,7 +354,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.APPROVED,
                 senaiEmployee.getId()
         );
@@ -406,7 +407,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.REJECTED,
                 senaiEmployee.getId()
         );
@@ -513,7 +514,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.REJECTED,
                 senaiEmployee.getId()
         );
@@ -545,7 +546,7 @@ class ReservationApprovalFlowTest {
                 decisions.getFirst();
 
         assertThat(decision.getStage())
-                .isEqualTo(ApprovalStage.SENAI);
+                .isEqualTo(ApprovalStage.MANAGEMENT);
 
         assertThat(decision.getDecision())
                 .isEqualTo(Decision.REJECTED);
@@ -565,7 +566,7 @@ class ReservationApprovalFlowTest {
 
         saveDecision(
                 reservation,
-                ApprovalStage.SENAI,
+                ApprovalStage.MANAGEMENT,
                 Decision.APPROVED,
                 senaiEmployee.getId()
         );

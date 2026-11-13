@@ -50,4 +50,9 @@ public class ReservationDecision {
 
     @Column(name = "decided_at", nullable = false)
     private ZonedDateTime decidedAt;
+
+    @Column(name = "rejection_reason",
+            columnDefinition = "TEXT")
+    private String rejectionReason;
+
 }

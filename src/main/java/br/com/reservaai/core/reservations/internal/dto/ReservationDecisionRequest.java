@@ -4,6 +4,7 @@ import br.com.reservaai.core.reservations.enums.ApprovalStage;
 import br.com.reservaai.core.reservations.enums.Decision;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import org.aspectj.bridge.IMessage;
 
 /**
  * Data Transfer Object for submitting a reservation approval or rejection decision.
@@ -30,5 +31,7 @@ public record ReservationDecisionRequest(
                 example = "APPROVED",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        Decision decision
+        Decision decision,
+
+        String rejectionReason
 ) {}
