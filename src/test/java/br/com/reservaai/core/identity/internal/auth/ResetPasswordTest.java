@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth;
 
+import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -53,7 +55,11 @@ class ResetPasswordTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private JwtTokenService jwtTokenService;
+
     private User user;
+    private String token;
 
     @BeforeEach
     void setUp() {
@@ -65,6 +71,8 @@ class ResetPasswordTest {
                 .role(Role.SENAI)
                 .createdAt(LocalDateTime.now())
                 .build());
+
+        token = tokenOf(user);
     }
 
     @Test
@@ -143,8 +151,13 @@ class ResetPasswordTest {
                 .andExpect(status().isBadRequest());
     }
 
+    private String tokenOf(User user) {
+        return jwtTokenService.generateToken(new UserDetailsImpl(user));
+    }
+
     private ResultActions reset(String json) throws Exception {
         return mockMvc.perform(post(ENDPOINT)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
     }
