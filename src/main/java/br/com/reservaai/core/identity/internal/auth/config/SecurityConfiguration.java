@@ -30,6 +30,7 @@ public class SecurityConfiguration {
 
     private final UserAuthenticationFilter authenticationFilter;
     private final JwtAuthenticationEntryPoint authenticationEntryPoint;
+    private final JwtAccessDeniedHandler accessDeniedHandler;
 
     /**
      * Endpoints that can be accessed without authentication.
@@ -64,9 +65,15 @@ public class SecurityConfiguration {
 
     /**
      * Configures the security rules for HTTP requests.
-     * Disables CSRF, uses stateless sessions, allows public endpoints,
-     * answers 401 when no valid token is present and requires authentication
-     * for all other requests.
+     * Disables CSRF, uses stateless sessions, keeps the login and the API documentation public
+     * and restricts each group of endpoints to the roles that may use it:
+     * <ul>
+     *   <li>ADMIN: user management.</li>
+     *   <li>WEG: registers and removes rooms.</li>
+     *   <li>WEG and MANAGEMENT: manage devices and review pending reservations.</li>
+     *   <li>WEG, MANAGEMENT and SENAI: list rooms and use the reservations.</li>
+     * </ul>
+     * Answers 401 when no valid token is present and 403 when the role is not allowed.
      *
      * @param httpSecurity the HTTP security object
      * @return the configured security filter chain
@@ -77,13 +84,26 @@ public class SecurityConfiguration {
         return httpSecurity.csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exception ->
-                        exception.authenticationEntryPoint(authenticationEntryPoint))
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/reset-password").permitAll()
-                        .requestMatchers("/swagger-ui",  "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-                        .requestMatchers("/swagger-ui",  "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
+                        .requestMatchers("/swagger-ui", "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**",
+                                "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
+
+                        .requestMatchers("/api/v1/users", "/api/v1/users/**").hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/rooms").hasAnyRole("WEG", "MANAGEMENT", "SENAI")
+                        .requestMatchers("/api/v1/rooms/**").hasRole("WEG")
+
+                        .requestMatchers("/api/v1/devices", "/api/v1/devices/**").hasAnyRole("WEG", "MANAGEMENT")
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reserves/pending").hasAnyRole("WEG", "MANAGEMENT")
+                        .requestMatchers("/api/v1/reserves", "/api/v1/reserves/**").hasAnyRole("WEG", "MANAGEMENT", "SENAI")
+
                         .anyRequest().authenticated())
                 .headers(header -> header.frameOptions(frame -> frame.sameOrigin()))
                 .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
