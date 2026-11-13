@@ -8,7 +8,8 @@ import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
-import br.com.reservaai.core.reservations.enums.Status;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
+import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -101,7 +102,7 @@ class ReservationTabletCancellationTest {
     @DisplayName("Should cancel with 200 OK and release the reserved quantity to the tablet stock when the reservation belongs to the user")
     void shouldCancelOwnTabletReservation() throws Exception {
 
-        Reservation reservation = saveTabletReservation(owner, Status.PENDING, 3);
+        Reservation reservation = saveTabletReservation(owner, ReservationStatus.PENDING_WEG, 3);
         assertEquals(3, reservedUnits(), "The PENDING reservation must hold 3 tablets before the cancellation");
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
@@ -109,10 +110,10 @@ class ReservationTabletCancellationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
                 .andExpect(jsonPath("$.requesterId").value(owner.getId().toString()))
-                .andExpect(jsonPath("$.status").value(Status.CANCELED.name()))
+                .andExpect(jsonPath("$.status").value(ReservationStatus.CANCELLED.name()))
                 .andExpect(jsonPath("$.deviceCategory").value(CATEGORY));
 
-        assertEquals(Status.CANCELED, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
         assertEquals(0, reservedUnits(), "The cancelled reservation must release its quantity back to the tablet stock");
     }
 
@@ -120,19 +121,19 @@ class ReservationTabletCancellationTest {
     @DisplayName("Should answer 401 Unauthorized when the request has no token")
     void shouldRejectTabletCancellationWithoutToken() throws Exception {
 
-        Reservation reservation = saveTabletReservation(owner, Status.APPROVED, 1);
+        Reservation reservation = saveTabletReservation(owner, ReservationStatus.APPROVED, 1);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId())))
                 .andExpect(status().isUnauthorized());
 
-        assertEquals(Status.APPROVED, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
     }
 
     @Test
     @DisplayName("Should answer 403 Forbidden when the tablet reservation belongs to another user")
     void shouldRejectTabletCancellationOfAnotherUser() throws Exception {
 
-        Reservation reservation = saveTabletReservation(owner, Status.PENDING, 1);
+        Reservation reservation = saveTabletReservation(owner, ReservationStatus.PENDING_WEG, 1);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + intruderToken))
@@ -140,7 +141,7 @@ class ReservationTabletCancellationTest {
                 .andExpect(jsonPath("$.https").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
-        assertEquals(Status.PENDING, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.PENDING_WEG, findStatus(reservation.getId()));
     }
 
     @Test
@@ -158,20 +159,20 @@ class ReservationTabletCancellationTest {
     @DisplayName("Should answer 409 Conflict when the tablet reservation was already cancelled")
     void shouldFailWhenCancellingAlreadyCancelledTabletReservation() throws Exception {
 
-        Reservation reservation = saveTabletReservation(owner, Status.CANCELED, 1);
+        Reservation reservation = saveTabletReservation(owner, ReservationStatus.CANCELLED, 1);
 
         mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.https").value(409));
 
-        assertEquals(Status.CANCELED, findStatus(reservation.getId()));
+        assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
     }
 
     /**
      * Persists a tablet reservation requested by the given user.
      */
-    private Reservation saveTabletReservation(User requester, Status status, int quantity) {
+    private Reservation saveTabletReservation(User requester, ReservationStatus status, int quantity) {
         return reservationRepository.save(Reservation.builder()
                 .requesterId(requester.getId())
                 .status(status)
@@ -188,14 +189,14 @@ class ReservationTabletCancellationTest {
      * i.e. the units unavailable from the total stock.
      */
     private long reservedUnits() {
-        return reservationRepository.sumReservedQuantity(CATEGORY, Status.BLOCKING, startAt, endAt);
+        return reservationRepository.sumReservedQuantity(CATEGORY, ReservationStatus.BLOCKING, startAt, endAt);
     }
 
     /**
      * Reads the status directly from the database, even if the transaction
      * of the test has been marked for rollback by a handled exception.
      */
-    private Status findStatus(UUID id) {
+    private ReservationStatus findStatus(UUID id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Reserva não encontrada: " + id))
                 .getStatus();

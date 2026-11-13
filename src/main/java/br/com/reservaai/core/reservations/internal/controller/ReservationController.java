@@ -338,11 +338,42 @@ public class ReservationController {
         return ResponseEntity.ok(service.cancelDeviceReservations(id, username));
     }
 
+    /**
+     * Approves or rejects a room reservation based on the current approval stage.
+     *
+     * @param authentication the authentication of the user making the decision
+     * @param id             the unique identifier of the room reservation to decide
+     * @param request        the payload containing the approval stage and decision
+     * @return the recorded reservation decision with HTTP status 200
+     */
+    @Operation(
+            summary = "Approve or reject a room reservation",
+            description = "Processes an approval or rejection decision for the room reservation identified by {id}. "
+                    + "Only users authorized for the current approval stage (SENAI or WEG) can make a decision. "
+                    + "An approval by SENAI forwards the reservation to WEG for a second decision, "
+                    + "while an approval by WEG finalizes the reservation. A rejection immediately marks "
+                    + "the reservation as REJECTED."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Reservation decision successfully recorded"),
+            @ApiResponse(responseCode = "400", description = "Invalid request payload"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
+            @ApiResponse(responseCode = "403", description = "User is not authorized to decide at the current approval stage"),
+            @ApiResponse(responseCode = "404", description = "Reservation not found"),
+            @ApiResponse(responseCode = "409", description = "Reservation is not awaiting a decision")
+    })
     @PatchMapping("/room/{id}/approval")
-    public ResponseEntity<ReservationDecisionResponse> approveRoomReservationWeg(Authentication authentication,
-                                                                                 @PathVariable UUID id,
-                                                                                 @RequestBody ReservationDecisionRequest request) {
+    public ResponseEntity<ReservationDecisionResponse> approveRoomReservationWeg(
+            Authentication authentication,
+            @Parameter(
+                    description = "Unique identifier of the room reservation to be decided",
+                    example = "550e8400-e29b-41d4-a716-446655440000",
+                    required = true
+            )
+            @PathVariable UUID id,
+            @Valid @RequestBody ReservationDecisionRequest request
+    ) {
         String username = authentication.getName();
-        return ResponseEntity.ok(service.approveRoomReservationWeg(request, username, id));
+        return ResponseEntity.ok(service.approveRoomReservation(request, username, id));
     }
 }

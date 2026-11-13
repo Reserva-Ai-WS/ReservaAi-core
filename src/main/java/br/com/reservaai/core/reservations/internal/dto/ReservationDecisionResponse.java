@@ -12,6 +12,7 @@ public record ReservationDecisionResponse(
         ApprovalStage stage,
         Decision decision,
         UUID decidedBy,
-        ZonedDateTime decidedAt
+        ZonedDateTime decidedAt,
+        String rejectionReason
 ) {
 }

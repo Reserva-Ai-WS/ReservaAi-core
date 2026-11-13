@@ -1,6 +1,16 @@
-package br.com.reservaai.core.reservations.enums;
+    package br.com.reservaai.core.reservations.enums;
 
-public enum Decision {
-    APPROVED,
-    REJECTED
-}
+    /**
+     * Represents the possible decisions made during a reservation approval process.
+     * <p>
+     * Each decision determines whether a reservation is approved to proceed
+     * through the approval workflow or rejected.
+     * </p>
+     *
+     * @author Enzo Venturi
+     * @version v1.0
+     */
+    public enum Decision {
+        APPROVED,
+        REJECTED
+    }

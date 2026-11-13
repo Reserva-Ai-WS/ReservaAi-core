@@ -149,10 +149,8 @@ class ReservationMapperTest {
 
         UUID decidedBy = UUID.randomUUID();
         Reservation reservation = Reservation.builder().id(UUID.randomUUID()).build();
-        ReservationDecisionRequest request = ReservationDecisionRequest.builder()
-                .stage(ApprovalStage.WEG)
-                .decision(Decision.APPROVED)
-                .build();
+        ReservationDecisionRequest request = new ReservationDecisionRequest(
+                ApprovalStage.WEG, Decision.APPROVED, null);
 
         ReservationDecision decision = mapper.toDecisionEntity(request, decidedBy, reservation);
 

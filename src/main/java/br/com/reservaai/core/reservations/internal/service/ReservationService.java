@@ -29,10 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -97,31 +94,63 @@ public class ReservationService {
         }
     }
 
+    /**
+     * Processes an approval or rejection decision for a room reservation based on its current approval stage.
+     * <p>
+     * Reservations pending SENAI approval are forwarded to WEG for a second decision when approved.
+     * Reservations pending WEG approval are finalized when approved. Rejected reservations are immediately
+     * marked as REJECTED, regardless of the approval stage.
+     * </p>
+     *
+     * @param request       Payload containing the decision (APPROVED or REJECTED) and its justification.
+     * @param username      Email or registration of the authenticated user making the decision.
+     * @param reservationId UUID identifying the reservation to be decided.
+     * @return {@link ReservationDecisionResponse} containing details of the recorded reservation decision.
+     * @throws NotFoundException          if the reservation does not exist.
+     * @throws UsernameNotFoundException  if no user is found for the given username.
+     * @throws ForbiddenException         if the user does not have permission to decide at the current approval stage.
+     * @throws ConflictException          if the reservation is not awaiting a decision.
+     */
     @Transactional
-    public ReservationDecisionResponse approveRoomReservationWeg(ReservationDecisionRequest request, String username, UUID reservationId) {
+    public ReservationDecisionResponse approveRoomReservation(ReservationDecisionRequest request, String username, UUID reservationId) {
         Reservation reservation = repository.findById(reservationId)
                 .orElseThrow(() -> new NotFoundException("Reserva não encontrada!"));
-
-        if (reservation.getStatus() == ReservationStatus.PENDING_SENAI) {
-            throw new RuntimeException("Falta a aprovação prévia do SENAI!");
-        }
-
-        if (reservation.getStatus() == ReservationStatus.APPROVED) {
-            throw new RuntimeException("Sala já foi aprovada!");
-        }
-
-        if (reservation.getStatus() == ReservationStatus.CANCELLED ||
-                reservation.getStatus() == ReservationStatus.REJECTED ||
-                reservation.getStatus() == ReservationStatus.COMPLETED) {
-            throw new RuntimeException("Sala não está mais disponível!");
-        }
 
         UserSummary decidedBy = userApi.findByEmailOrRegistration(username).orElseThrow(() ->
                 new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
 
+        switch (reservation.getStatus()) {
+            case PENDING_SENAI -> {
+                if (!Objects.equals(decidedBy.role().toString(), ApprovalStage.MANAGEMENT.toString())) {
+                    throw new ForbiddenException("Apenas o SENAI pode decidir esta reserva.");
+                }
+
+                reservation.setStatus(
+                        request.decision() == Decision.APPROVED
+                                ? ReservationStatus.PENDING_WEG
+                                : ReservationStatus.REJECTED
+                );
+            }
+
+            case PENDING_WEG -> {
+                if (!Objects.equals(decidedBy.role().toString(), ApprovalStage.WEG.toString())) {
+                    throw new ForbiddenException("Apenas a WEG pode decidir esta reserva.");
+                }
+
+                reservation.setStatus(
+                        request.decision() == Decision.APPROVED
+                                ? ReservationStatus.APPROVED
+                                : ReservationStatus.REJECTED
+                );
+            }
+
+            default -> throw new ConflictException(
+                    "A reserva não está aguardando uma decisão."
+            );
+        }
+
         ReservationDecision reservationDecision = decisionRepository.save(mapper.toDecisionEntity(request, decidedBy.id(), reservation));
 
-        reservation.setStatus(ReservationStatus.APPROVED);
         repository.save(reservation);
 
         return mapper.toDecisionResponse(reservationDecision);

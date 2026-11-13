@@ -104,11 +104,12 @@ public class ReservationMapper {
             Reservation reservation
     ) {
         return ReservationDecision.builder()
-                .stage(request.getStage())
-                .decision(request.getDecision())
+                .stage(request.stage())
+                .decision(request.decision())
                 .decidedBy(decidedBy)
                 .reservation(reservation)
                 .decidedAt(ZonedDateTime.now())
+                .rejectionReason(request.rejectionReason())
                 .build();
     }
 
@@ -121,7 +122,8 @@ public class ReservationMapper {
                 entity.getStage(),
                 entity.getDecision(),
                 entity.getDecidedBy(),
-                entity.getDecidedAt()
+                entity.getDecidedAt(),
+                entity.getRejectionReason()
         );
     }
 }
