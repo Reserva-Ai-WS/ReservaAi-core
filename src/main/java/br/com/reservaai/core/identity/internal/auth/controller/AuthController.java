@@ -13,10 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * Controller for authentication endpoints.
@@ -66,7 +63,7 @@ public class AuthController {
                 .secure(true)
                 .path("/")
                 .sameSite("Lax")
-                .maxAge(60 * 60 * 8)
+                .maxAge(60 * 30)
                 .build();
 
         ResponseCookie roleCookie = ResponseCookie.from("role", role)
@@ -74,13 +71,28 @@ public class AuthController {
                 .secure(true)
                 .path("/")
                 .sameSite("Lax")
-                .maxAge(60 * 60 * 8)
+                .maxAge(60 * 30)
                 .build();
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
                 .build();
+    }
+
+    /**
+     * Confirms that the token sent in the request is still valid.
+     *
+     * @return an HTTP 204 response when the session is valid
+     */
+    @Operation(summary = "Validate session", description = "Returns 204 while the token is valid; 401 otherwise.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Session is valid"),
+            @ApiResponse(responseCode = "401", description = "Token invalid, expired or revoked")
+    })
+    @GetMapping("/validate")
+    public ResponseEntity<Void> validate() {
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -118,7 +130,7 @@ public class AuthController {
      * @return an HTTP 204 response after clearing the cookies
      */
     @Operation(
-            summary = "Log out",
+            summary = "Logout",
             description = "Clears the authentication and role cookies."
     )
     @ApiResponses(value = {
@@ -126,22 +138,17 @@ public class AuthController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        ResponseCookie tokenCookie = ResponseCookie.from("token", null)
-                .httpOnly(true)
-                .secure(true)
-                .path("/")
-                .sameSite("Lax")
-                .maxAge(60 * 60 * 8)
-                .build();
+    public ResponseEntity<Void> logout(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
 
-        ResponseCookie roleCookie = ResponseCookie.from("role", null)
-                .httpOnly(true)
-                .secure(true)
-                .path("/")
-                .sameSite("Lax")
-                .maxAge(60 * 60 * 8)
-                .build();
+        if (authorization != null && authorization.toLowerCase().startsWith("bearer ")) {
+            authService.logout(authorization.substring(7).trim());
+        }
+
+        ResponseCookie tokenCookie = ResponseCookie.from("token", "")
+                .httpOnly(true).secure(true).path("/").sameSite("Lax").maxAge(0).build();
+        ResponseCookie roleCookie = ResponseCookie.from("role", "")
+                .httpOnly(true).secure(true).path("/").sameSite("Lax").maxAge(0).build();
 
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
