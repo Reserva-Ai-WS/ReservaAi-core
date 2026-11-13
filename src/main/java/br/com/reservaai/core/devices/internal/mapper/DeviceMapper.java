@@ -60,6 +60,19 @@ public class DeviceMapper {
     }
 
     /**
+     * Converts a list of device entities into a list of response DTOs.
+     *
+     * @param devices the device entities to convert
+     * @return the list of response DTOs containing the device data
+     */
+    public List<DeviceResponse> toResponseList(List<Device> devices)
+    {
+        return devices.stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    /**
      * Converts a page of device entities into a page of response DTOs.
      *
      * @param entities the page of device entities to convert

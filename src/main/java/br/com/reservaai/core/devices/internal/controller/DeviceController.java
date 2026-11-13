@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -51,6 +52,56 @@ public class DeviceController {
     public ResponseEntity<List<DeviceResponse>> create(@RequestBody @Valid @Parameter(
             description = "Device data required for creation", required = true) DeviceRequest request) {
         return service.create(request);
+    }
+
+    /**
+     * Toggles the availability of the devices matching the provided serial numbers.
+     *
+     * @param authentication the authentication of the user making the request
+     * @param request the data containing the serial numbers of the devices whose availability should change
+     * @return a {@link ResponseEntity} containing the updated devices
+     * @throws br.com.reservaai.core.shared.exceptions.ForbiddenException if the user's profile is not allowed to change the availability of the devices
+     */
+    @Operation(
+            summary = "Change devices availability",
+            description = "Toggles the availability (AVAILABLE/UNAVAILABLE) of the devices matching the provided serial numbers. " +
+                    "Only MANAGEMENT and WEG profiles can perform this operation, and each profile has restricted device categories."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Devices availability successfully changed"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid authentication"),
+            @ApiResponse(responseCode = "403", description = "The user's profile is not allowed to change the availability of these devices"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @PatchMapping
+    public ResponseEntity<List<DeviceResponse>> changeAvailability(
+            Authentication authentication,
+            @RequestBody @Valid @Parameter(
+                    description = "Serial numbers of the devices whose availability should be changed",
+                    required = true) DeviceRequest request)
+    {
+        String username = authentication.getName();
+        return ResponseEntity.ok(service.changeAvailability(username, request));
+    }
+
+    /**
+     * Lists all registered devices.
+     *
+     * @return a {@link ResponseEntity} containing all registered devices
+     */
+    @Operation(
+            summary = "List all devices",
+            description = "Retrieves all registered devices from the platform."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Devices successfully retrieved"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping
+    public ResponseEntity<List<DeviceResponse>> listAll()
+    {
+        return ResponseEntity.ok(service.listAll());
     }
 
     /**

@@ -2,6 +2,7 @@ package br.com.reservaai.core.devices.internal.repository;
 
 import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
+import org.apache.tomcat.util.http.fileupload.util.LimitedInputStream;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -37,6 +38,15 @@ public interface DeviceRepository extends JpaRepository<Device, UUID> {
         WHERE d.serialNumber IN :serials
     """)
     Set<String> findExistingSerialNumbers(@Param("serials") LinkedList<String> serialNumbers);
+
+
+    /**
+     * Finds the devices whose serial number is in the given collection.
+     *
+     * @param serialNumbers the serial numbers to look for
+     * @return the matching devices
+     */
+    List<Device> findAllBySerialNumberIn(Collection<String> serialNumbers);
 
     /**
      * Finds the devices of a category whose serial number is in the given collection.

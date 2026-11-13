@@ -1,8 +1,10 @@
 package br.com.reservaai.core.devices.internal.entity;
 
+import br.com.reservaai.core.devices.enums.DeviceAvailability;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.UUID;
 
@@ -38,4 +40,17 @@ public class Device {
             nullable = false
     )
     private String serialNumber;
+
+    /**
+     * Current availability of the device. Defaults to {@link DeviceAvailability#AVAILABLE}
+     * when the device is registered.
+     */
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'AVAILABLE'")
+    @Column(
+            name = "availability",
+            nullable = false
+    )
+    private DeviceAvailability deviceAvailability = DeviceAvailability.AVAILABLE;
 }
