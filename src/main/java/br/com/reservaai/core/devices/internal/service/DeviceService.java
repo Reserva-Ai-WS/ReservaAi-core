@@ -1,6 +1,7 @@
 package br.com.reservaai.core.devices.internal.service;
 
 import br.com.reservaai.core.devices.DeviceApi;
+import br.com.reservaai.core.devices.enums.DeviceAvailability;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
@@ -8,6 +9,8 @@ import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.internal.exceptions.DeviceAlreadyExistsException;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
 import br.com.reservaai.core.devices.internal.repository.DeviceRepository;
+import br.com.reservaai.core.identity.UserApi;
+import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +33,7 @@ public class DeviceService implements DeviceApi {
 
     private final DeviceRepository repository;
     private final DeviceMapper mapper;
+    private final UserApi userApi;
 
     /**
      * Checks whether a device exists with the given identifier.
@@ -87,6 +91,65 @@ public class DeviceService implements DeviceApi {
                 .toUri();
 
         return ResponseEntity.created(uri).body(saved.stream().map(mapper::toResponse).toList());
+    }
+    /**
+     * Retrieves all registered devices.
+     *
+     * @return the list of all devices mapped to response DTOs
+     */
+    @Transactional(readOnly = true)
+    public List<DeviceResponse> listAll()
+    {
+        return mapper.toResponseList(repository.findAll());
+    }
+
+    /**
+     * Toggles the availability of the devices matching the provided serial numbers.
+     * <p>
+     * Only users with the {@code MANAGEMENT} or {@code WEG} role can change availability.
+     * Each role has restricted categories: {@code MANAGEMENT} cannot change notebooks or
+     * headphones, and {@code WEG} cannot change tablets.
+     *
+     * @param username the username of the authenticated user performing the change
+     * @param request the data containing the serial numbers of the devices to update
+     * @return the updated devices mapped to response DTOs
+     * @throws ForbiddenException if the user's role is not allowed to change the availability,
+     *                            either in general or for one of the requested device categories
+     */
+    @Transactional
+    public List<DeviceResponse> changeAvailability(String username, DeviceRequest request)
+    {
+        String role = userApi.findByRole(username);
+
+        if (!role.equals("MANAGEMENT") && !role.equals("WEG"))
+        {
+            throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade do dispositivo");
+        }
+
+        List<Device> devices = repository.findAllBySerialNumberIn(request.serialNumbers());
+
+        for (Device device : devices)
+        {
+            boolean managementBlocked = role.equals("MANAGEMENT")
+                    && (device.getDeviceCategories() == DeviceCategories.NOTEBOOK
+                    || device.getDeviceCategories() == DeviceCategories.HEADPHONE);
+
+            boolean wegBlocked = role.equals("WEG")
+                    && device.getDeviceCategories() == DeviceCategories.TABLET;
+
+            if (managementBlocked || wegBlocked)
+            {
+                throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade desse dispositivo");
+            }
+
+            device.setDeviceAvailability(
+                    device.getDeviceAvailability() == DeviceAvailability.AVAILABLE
+                            ? DeviceAvailability.UNAVAILABLE
+                            : DeviceAvailability.AVAILABLE
+            );
+        }
+
+        return mapper.toResponseList(repository.saveAll(devices));
     }
 
     /**
