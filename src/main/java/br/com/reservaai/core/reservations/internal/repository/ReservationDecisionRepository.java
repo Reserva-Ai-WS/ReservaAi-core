@@ -2,6 +2,9 @@ package br.com.reservaai.core.reservations.internal.repository;
 
 import br.com.reservaai.core.reservations.internal.entity.ReservationDecision;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
@@ -20,4 +23,14 @@ import java.util.UUID;
  */
 public interface ReservationDecisionRepository extends JpaRepository<ReservationDecision, UUID> {
     List<ReservationDecision> findAllByReservation_Id(UUID reservationId);
+
+    /**
+     * Deletes every decision attached to the reservations made by a user.
+     *
+     * @param requesterId the ID of the user who made the reservations
+     */
+    @Modifying
+    @Query("delete from ReservationDecision d where d.reservation.id in "
+            + "(select r.id from Reservation r where r.requesterId = :requesterId)")
+    void deleteByRequester(@Param("requesterId") UUID requesterId);
 }

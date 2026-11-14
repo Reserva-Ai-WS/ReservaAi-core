@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 /**
  * Data Transfer Object for creating or updating a room.
@@ -27,6 +28,7 @@ public record RoomRequest(
         Integer capacity,
 
         @NotBlank(message = "A localização é obrigatória")
+        @Size(max = 255, message = "A localização deve ter no máximo 255 caracteres")
         @Schema(
                 description = "Physical location or building designation for the room",
                 example = "Bloco A, Sala 101",

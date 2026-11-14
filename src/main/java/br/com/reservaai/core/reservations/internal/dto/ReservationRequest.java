@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.time.ZonedDateTime;
 import java.util.UUID;
@@ -65,6 +66,7 @@ public record ReservationRequest(
         ZonedDateTime endAt,
 
         @NotBlank(message = "A finalidade da reserva é obrigatória")
+        @Size(max = 255, message = "A finalidade deve ter no máximo 255 caracteres")
         @Schema(
                 description = "Purpose or reason for the reservation",
                 example = "Team meeting",

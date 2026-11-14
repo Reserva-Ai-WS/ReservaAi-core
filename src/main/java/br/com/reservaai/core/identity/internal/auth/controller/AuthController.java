@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.controller;
 
+import br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto;
 import br.com.reservaai.core.identity.internal.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.auth.service.AuthService;
@@ -43,6 +44,7 @@ public class AuthController {
             @ApiResponse(responseCode = "200", description = "User authenticated successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
             @ApiResponse(responseCode = "401", description = "Invalid username or password"),
+            @ApiResponse(responseCode = "428", description = "Provisional password: the user must choose a new one (first access)"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping("/login")
@@ -96,9 +98,34 @@ public class AuthController {
     }
 
     /**
+     * Replaces the provisional password at the first access.
+     *
+     * @param dto the username, the provisional password and the new password
+     * @return an HTTP 204 response; the user must then log in with the new password
+     */
+    @Operation(
+            summary = "First access",
+            description = "Replaces the provisional password received by e-mail. Login answers 428 until this is done."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Password changed; log in again"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "401", description = "Invalid username or provisional password"),
+            @ApiResponse(responseCode = "409", description = "The account does not need a password change")
+    })
+    @PostMapping("/first-access")
+    public ResponseEntity<Void> firstAccess(@RequestBody @Valid FirstAccessDto dto) {
+        authService.firstAccess(dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * Resets the password of the user identified by the informed email.
      *
+     * Only the account owner or an administrator can reset a password.
+     *
      * @param resetPasswordDto the reset data (email and new password)
+     * @param authentication the authentication of the user making the request
      * @return an HTTP 200 response after the password is updated
      */
     @Operation(
@@ -108,6 +135,7 @@ public class AuthController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Password reset successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "403", description = "The user cannot reset the password of another account"),
             @ApiResponse(responseCode = "404", description = "No user found with the informed email"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
@@ -118,9 +146,10 @@ public class AuthController {
                     required = true
             )
             @RequestBody
-            @Valid ResetPasswordDto resetPasswordDto
+            @Valid ResetPasswordDto resetPasswordDto,
+            org.springframework.security.core.Authentication authentication
     ) {
-        authService.resetPassword(resetPasswordDto);
+        authService.resetPassword(resetPasswordDto, authentication.getName());
         return ResponseEntity.ok().build();
     }
 

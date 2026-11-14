@@ -35,6 +35,22 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
 
     /**
+     * Checks whether a user already has the given e-mail, ignoring case.
+     *
+     * @param email the e-mail to look for
+     * @return {@code true} if the e-mail is already registered
+     */
+    boolean existsByEmailIgnoreCase(String email);
+
+    /**
+     * Checks whether a user already has the given registration number.
+     *
+     * @param registration the registration number to look for
+     * @return {@code true} if the registration number is already registered
+     */
+    boolean existsByRegistration(String registration);
+
+    /**
      * Searches users whose name, registration number or e-mail contains the given terms, ignoring case.
      *
      * @param nome the term to look for in the name

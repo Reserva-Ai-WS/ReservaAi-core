@@ -52,7 +52,7 @@ public class ReservationMapper {
                 .requesterId(requesterId)
                 .status(ReservationStatus.PENDING_SENAI)
                 .roomId(room ? request.roomId() : null)
-                .deviceCategory(room ? null : request.deviceCategory().trim())
+                .deviceCategory(room ? null : request.deviceCategory().trim().toUpperCase())
                 .quantity(room ? 1 : request.quantity())
                 .startAt(request.startAt())
                 .endAt(request.endAt())

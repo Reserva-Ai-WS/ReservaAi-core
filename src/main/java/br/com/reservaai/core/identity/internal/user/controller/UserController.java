@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -97,13 +98,14 @@ public class UserController {
     })
     @DeleteMapping("/{email}")
     public ResponseEntity<Void> removeUser(
+            Authentication authentication,
             @Parameter(
                     description = "E-mail of the user to be removed",
                     example = "maria.silva@weg.net",
                     required = true
             )
             @PathVariable String email) {
-        service.removeUser(email);
+        service.removeUser(email, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 

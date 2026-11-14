@@ -79,7 +79,7 @@ final class EmailTemplates {
                         "Identificação de usuário", registration,
                         "E-mail", email,
                         "Senha provisória", provisionalPassword)
-                        + paragraph("Por segurança, troque a senha assim que entrar.")
+                        + paragraph("Esta é uma senha provisória: no primeiro acesso você vai criar a sua própria senha.")
                         + button("Acessar", loginUrl));
     }
 

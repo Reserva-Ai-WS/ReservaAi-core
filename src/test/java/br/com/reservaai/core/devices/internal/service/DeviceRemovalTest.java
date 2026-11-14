@@ -6,14 +6,17 @@ import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
 import br.com.reservaai.core.devices.internal.repository.DeviceRepository;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
+import br.com.reservaai.core.devices.DeviceRemovalGuard;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -30,6 +33,9 @@ public class DeviceRemovalTest {
 
     @Mock
     private DeviceMapper mapper;
+
+    @Spy
+    private List<DeviceRemovalGuard> removalGuards = new ArrayList<>();
 
     @InjectMocks
     private DeviceService service;

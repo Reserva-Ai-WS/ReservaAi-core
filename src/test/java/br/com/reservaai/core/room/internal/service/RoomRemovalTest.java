@@ -3,14 +3,18 @@ package br.com.reservaai.core.room.internal.service;
 import br.com.reservaai.core.room.internal.entity.Room;
 import br.com.reservaai.core.room.internal.mapper.RoomMapper;
 import br.com.reservaai.core.room.internal.repository.RoomRepository;
+import br.com.reservaai.core.room.RoomRemovalGuard;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +31,9 @@ class RoomRemovalTest {
 
     @Mock
     private RoomMapper mapper;
+
+    @Spy
+    private List<RoomRemovalGuard> removalGuards = new ArrayList<>();
 
     @InjectMocks
     private RoomService service;

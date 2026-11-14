@@ -49,8 +49,10 @@ public class DeviceController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping
-    public ResponseEntity<List<DeviceResponse>> create(@RequestBody @Valid @Parameter(
+    public ResponseEntity<List<DeviceResponse>> create(Authentication authentication,
+            @RequestBody @Valid @Parameter(
             description = "Device data required for creation", required = true) DeviceRequest request) {
+        service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
         return service.create(request);
     }
 
@@ -117,8 +119,9 @@ public class DeviceController {
             @ApiResponse(responseCode = "404", description = "One or more devices were not found")
     })
     @DeleteMapping()
-    public ResponseEntity<Void> remove(@RequestBody @Valid @Parameter
+    public ResponseEntity<Void> remove(Authentication authentication, @RequestBody @Valid @Parameter
             (description = "Serial numbers and category of the devices to remove", required = true) DeviceRequest request) {
+        service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
         service.remove(request);
 
         return ResponseEntity.noContent().build();

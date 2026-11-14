@@ -3,15 +3,21 @@ package br.com.reservaai.core.shared;
 import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
+import br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 /**
  * Handles the exceptions thrown by any module of the application
@@ -119,6 +125,28 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles a login with a correct provisional password: the user must choose a new one first.
+     *
+     * @param exception the exception thrown when the password change is required
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 428 (Precondition Required)
+     */
+    @ExceptionHandler(PasswordChangeRequiredException.class)
+    public ResponseEntity<ErrorResponse> handlePasswordChangeRequired(
+            PasswordChangeRequiredException exception, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.PRECONDITION_REQUIRED.value(),
+                "Troca de senha obrigatória!",
+                exception.getMessage(),
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(error);
+    }
+
+    /**
      * Handles request payloads that fail bean validation.
      * Answers with HTTP 422 when the {@code quantity} field is invalid and with HTTP 400 otherwise.
      *
@@ -143,11 +171,108 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 status.value(),
                 "Requisição inválida!",
-                exception.getMessage(),
+                exception.getBindingResult().getFieldErrors().stream()
+                        .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+                        .collect(Collectors.joining("; ")),
                 request.getRequestURI(),
                 LocalDateTime.now()
         );
 
         return ResponseEntity.status(status).body(error);
+    }
+
+    /**
+     * Handles business rule violations raised with an explicit HTTP status
+     * (for example the 400 and 422 answers of the reservation rules).
+     *
+     * @param exception the exception carrying the status and the reason
+     * @param request   the HTTP request that caused the error
+     * @return the error response with the status of the exception
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatus(
+            ResponseStatusException exception, HttpServletRequest request) {
+
+        HttpStatus status = HttpStatus.resolve(exception.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.BAD_REQUEST;
+        }
+
+        ErrorResponse error = new ErrorResponse(
+                status.value(),
+                "Requisição inválida!",
+                exception.getReason() != null ? exception.getReason() : status.getReasonPhrase(),
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(status).body(error);
+    }
+
+    /**
+     * Handles bodies that are missing, malformed or carry an invalid value (such as an unknown enum constant).
+     *
+     * @param exception the exception thrown when the body cannot be read
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 400 (Bad Request)
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(
+            HttpMessageNotReadableException exception, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Requisição inválida!",
+                "O corpo da requisição está ausente, malformado ou contém um valor inválido.",
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+
+    /**
+     * Handles database constraint violations, such as a duplicated unique value
+     * that slipped past the checks (two simultaneous requests).
+     *
+     * @param exception the exception thrown by the database layer
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 409 (Conflict)
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException exception, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "Conflito!",
+                "A operação conflita com dados já existentes.",
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    /**
+     * Handles wrong credentials sent to the login endpoint.
+     *
+     * @param exception the exception thrown by the authentication manager
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 401 (Unauthorized)
+     */
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleBadCredentials(
+            BadCredentialsException exception, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.UNAUTHORIZED.value(),
+                "Não autorizado!",
+                "Usuário ou senha inválidos.",
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 }

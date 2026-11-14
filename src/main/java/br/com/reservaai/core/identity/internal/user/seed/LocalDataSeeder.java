@@ -29,10 +29,10 @@ public class LocalDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        seed("ADM001", "Administrador", "admin@reservaai.local", Role.ADMIN);
-        seed("WEG001", "Funcionário WEG", "weg@reservaai.local", Role.WEG);
-        seed("MNG001", "Gestor", "gestor@reservaai.local", Role.MANAGEMENT);
-        seed("SNI001", "Professor SENAI", "senai@reservaai.local", Role.SENAI);
+        seed("10001", "Administrador", "admin@reservaai.local", Role.ADMIN);
+        seed("10002", "Funcionário WEG", "weg@reservaai.local", Role.WEG);
+        seed("10003", "Gestor", "gestor@reservaai.local", Role.MANAGEMENT);
+        seed("10004", "Professor SENAI", "senai@reservaai.local", Role.SENAI);
     }
 
     private void seed(String registration, String name, String email, Role role) {

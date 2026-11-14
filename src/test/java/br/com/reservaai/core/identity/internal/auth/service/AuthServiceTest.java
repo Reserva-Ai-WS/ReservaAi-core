@@ -76,6 +76,24 @@ class AuthServiceTest {
     }
 
     @Test
+    void shouldAskForPasswordChangeWhenUserStillHasProvisionalPassword() {
+        UserDetailsImpl userDetails = mock(UserDetailsImpl.class);
+        Authentication authentication = mock(Authentication.class);
+
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.isPasswordChangeRequired()).thenReturn(true);
+
+        assertThrows(
+                br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException.class,
+                () -> service.authenticateUser(request)
+        );
+
+        verify(jwtTokenService, never()).generateToken(any());
+    }
+
+    @Test
     void shouldThrowExceptionWhenCredentialsAreInvalid() {
         // Arrange
         when(authenticationManager.authenticate(any()))

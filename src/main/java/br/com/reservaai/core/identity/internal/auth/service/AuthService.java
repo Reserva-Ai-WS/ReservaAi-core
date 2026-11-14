@@ -47,6 +47,11 @@ public class AuthService {
 
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
+        if (userDetails.isPasswordChangeRequired()) {
+            throw new br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException(
+                    "Você precisa criar uma nova senha antes de acessar.");
+        }
+
         return new RecoveryJwtTokenDto(jwtTokenService.generateToken(userDetails), userDetails.getRole());
     }
 
@@ -61,8 +66,71 @@ public class AuthService {
     }
 
     /**
-     * Resets the password of the user identified by the informed email.
-     * The new password is encoded with BCrypt before being persisted.
+     * Replaces the provisional password at the first access (the user cannot log in before that).
+     * The provisional password is checked again here, so only whoever received the e-mail can use it.
+     *
+     * @param dto the username, the provisional password and the new password
+     * @throws org.springframework.security.authentication.BadCredentialsException if the username or the
+     *         provisional password is wrong (HTTP 401)
+     * @throws br.com.reservaai.core.shared.exceptions.ConflictException if the account already has its own
+     *         password (HTTP 409)
+     */
+    @Transactional
+    public void firstAccess(br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto dto) {
+        var user = userRepository.findByEmailOrRegistration(dto.username(), dto.username())
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException(
+                        "Usuário ou senha inválidos."));
+
+        if (!passwordEncoder.matches(dto.temporaryPassword(), user.getPasswordHash())) {
+            throw new org.springframework.security.authentication.BadCredentialsException(
+                    "Usuário ou senha inválidos.");
+        }
+        if (!user.isMustChangePassword()) {
+            throw new br.com.reservaai.core.shared.exceptions.ConflictException(
+                    "Esta conta não precisa de troca de senha.");
+        }
+        if (dto.newPassword().equals(dto.temporaryPassword())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "A nova senha deve ser diferente da senha provisória.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(dto.newPassword()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+
+        accountMail.sendPasswordReset(user.getName(), user.getEmail());
+    }
+
+    /**
+     * Resets the password on behalf of an authenticated user.
+     *
+     * @param resetPasswordDto the reset data (email and new password)
+     * @param actingUsername   the e-mail or registration of the authenticated user
+     * @throws NotFoundException if no user is registered with the informed email
+     */
+    @Transactional
+    public void resetPassword(ResetPasswordDto resetPasswordDto, String actingUsername) {
+        var target = userRepository.findByEmail(resetPasswordDto.email())
+                .orElseThrow(() -> new NotFoundException(
+                        "Nenhum usuário encontrado com o e-mail informado!"));
+
+        boolean self = target.getEmail().equalsIgnoreCase(actingUsername)
+                || (target.getRegistration() != null && target.getRegistration().equals(actingUsername));
+        boolean admin = userRepository.findRoleByEmailOrRegistration(actingUsername)
+                .map(role -> role == br.com.reservaai.core.identity.enums.Role.ADMIN)
+                .orElse(false);
+
+        if (!self && !admin) {
+            throw new br.com.reservaai.core.shared.exceptions.ForbiddenException(
+                    "Você só pode redefinir a sua própria senha.");
+        }
+
+        resetPassword(resetPasswordDto);
+    }
+
+    /**
+     * Resets the password of the user identified by the informed email, without checking who asked.
      *
      * @param resetPasswordDto the reset data (email and new password)
      * @throws NotFoundException if no user is registered with the informed email
