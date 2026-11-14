@@ -26,6 +26,30 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+# E-mails do módulo notification
+app:
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@reservaai.local}
+    from-name: Reserva Aí
+    login-url: ${APP_LOGIN_URL:http://localhost:3000/login}
+
 # Spring Security
 jwt:
   secret: ${JWT_SECRET}

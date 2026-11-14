@@ -3,7 +3,9 @@ package br.com.reservaai.core.reservations.internal.service;
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
+import br.com.reservaai.core.reservations.ReservationApprovedEvent;
 import br.com.reservaai.core.reservations.ReservationCancelledEvent;
+import br.com.reservaai.core.reservations.ReservationRejectedEvent;
 import br.com.reservaai.core.reservations.enums.ApprovalStage;
 import br.com.reservaai.core.reservations.enums.Decision;
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
@@ -153,7 +155,45 @@ public class ReservationService {
 
         repository.save(reservation);
 
+        publishDecisionEvent(reservation, request.rejectionReason());
+
         return mapper.toDecisionResponse(reservationDecision);
+    }
+
+    /**
+     * Publishes the event of a final decision so the requester is notified.
+     * Nothing is published while the reservation is only moving to the next approval stage.
+     *
+     * @param reservation     the reservation after the decision
+     * @param rejectionReason the justification informed when rejecting; may be {@code null}
+     */
+    private void publishDecisionEvent(Reservation reservation, String rejectionReason) {
+        String resource = describeResource(reservation);
+        var startAt = reservation.getStartAt().withZoneSameInstant(ZONE).toLocalDateTime();
+        var endAt = reservation.getEndAt().withZoneSameInstant(ZONE).toLocalDateTime();
+
+        if (reservation.getStatus() == ReservationStatus.APPROVED) {
+            events.publishEvent(new ReservationApprovedEvent(
+                    reservation.getId(), reservation.getRequesterId(), resource, startAt, endAt));
+        } else if (reservation.getStatus() == ReservationStatus.REJECTED) {
+            events.publishEvent(new ReservationRejectedEvent(
+                    reservation.getId(), reservation.getRequesterId(), resource, startAt, rejectionReason));
+        }
+    }
+
+    /**
+     * Describes the reserved resource for the notification e-mails.
+     *
+     * @param reservation the reservation
+     * @return the room location, or the device category with its quantity
+     */
+    private String describeResource(Reservation reservation) {
+        if (reservation.isRoom()) {
+            return roomApi.findById(reservation.getRoomId())
+                    .map(RoomSummary::location)
+                    .orElse("Sala");
+        }
+        return reservation.getQuantity() + "x " + reservation.getDeviceCategory();
     }
 
     /**

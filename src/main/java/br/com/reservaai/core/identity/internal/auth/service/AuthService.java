@@ -6,6 +6,7 @@ import br.com.reservaai.core.identity.internal.auth.dto.RecoveryJwtTokenDto;
 import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
+import br.com.reservaai.core.shared.AccountMailSender;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,6 +31,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenBlacklist blacklist;
+    private final AccountMailSender accountMail;
 
     /**
      * Checks the user's credentials and generates a JWT token.
@@ -73,5 +75,7 @@ public class AuthService {
 
         user.setPasswordHash(passwordEncoder.encode(resetPasswordDto.newPassword()));
         userRepository.save(user);
+
+        accountMail.sendPasswordReset(user.getName(), user.getEmail());
     }
 }
