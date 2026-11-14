@@ -49,6 +49,25 @@ public class DeviceService implements DeviceApi {
     }
 
     /**
+     * Checks whether the text is the name of a registered device category.
+     *
+     * @param category the category name, case-insensitive and ignoring surrounding spaces
+     * @return {@code true} if the category exists
+     */
+    @Override
+    public boolean isValidCategory(String category) {
+        if (category == null) {
+            return false;
+        }
+        try {
+            DeviceCategories.valueOf(category.trim().toUpperCase());
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
      * Counts the registered devices of a category.
      *
      * @param deviceCategories the device category name, case-insensitive
@@ -210,7 +229,7 @@ public class DeviceService implements DeviceApi {
         }
 
         long remaining = repository.countByDeviceCategories(request.deviceCategory()) - devices.size();
-        removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(request.deviceCategory(), remaining));
+        removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(request.deviceCategory().name(), remaining));
 
         repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
     }

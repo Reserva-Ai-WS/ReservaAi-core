@@ -1,8 +1,6 @@
 package br.com.reservaai.core.reservations.internal.service;
 
 import br.com.reservaai.core.devices.DeviceApi;
-import br.com.reservaai.core.devices.enums.DeviceCategories;
-import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
 import br.com.reservaai.core.reservations.ReservationApprovedEvent;
@@ -67,14 +65,14 @@ public class ReservationService {
     /**
      * Initial status of a room reservation, defined by the profile of whoever creates it (RN-06).
      *
-     * @param role the role of the requester
+     * @param role the name of the role of the requester
      * @return {@code PENDING_WEG} for the request manager, {@code APPROVED} for WEG staff
      *         and {@code PENDING_SENAI} for everyone else
      */
-    private ReservationStatus initialStatus(Role role) {
+    private ReservationStatus initialStatus(String role) {
         return switch (role) {
-            case MANAGEMENT -> ReservationStatus.PENDING_WEG;
-            case WEG -> ReservationStatus.APPROVED;
+            case "MANAGEMENT" -> ReservationStatus.PENDING_WEG;
+            case "WEG" -> ReservationStatus.APPROVED;
             default -> ReservationStatus.PENDING_SENAI;
         };
     }
@@ -111,7 +109,7 @@ public class ReservationService {
 
         Reservation entity = mapper.toEntity(user.id(), request);
         if (entity.isRoom()) {
-            entity.setStatus(initialStatus(user.role()));
+            entity.setStatus(initialStatus(userApi.findByRole(username)));
         }
 
         Reservation saved = repository.save(entity);
@@ -157,7 +155,7 @@ public class ReservationService {
 
         switch (reservation.getStatus()) {
             case PENDING_SENAI -> {
-                if (!Objects.equals(decidedBy.role().toString(), ApprovalStage.MANAGEMENT.toString())) {
+                if (!Objects.equals(userApi.findByRole(username), ApprovalStage.MANAGEMENT.toString())) {
                     throw new ForbiddenException("Apenas o SENAI pode decidir esta reserva.");
                 }
 
@@ -169,9 +167,11 @@ public class ReservationService {
             }
 
             case PENDING_WEG -> {
-                if (!Objects.equals(decidedBy.role().toString(), ApprovalStage.WEG.toString())) {
+                if (!Objects.equals(userApi.findByRole(username), ApprovalStage.WEG.toString())) {
                     throw new ForbiddenException("Apenas a WEG pode decidir esta reserva.");
                 }
+
+                ensureSenaiStageDone(reservation);
 
                 reservation.setStatus(
                         request.decision() == Decision.APPROVED
@@ -192,6 +192,28 @@ public class ReservationService {
         publishDecisionEvent(reservation, request.rejectionReason());
 
         return mapper.toDecisionResponse(reservationDecision);
+    }
+
+    /**
+     * Checks that a reservation waiting for WEG already went through the SENAI stage.
+     * Reservations created by the request manager (MANAGEMENT) start directly at the WEG stage (RN-06),
+     * so they have no SENAI decision and are accepted.
+     *
+     * @param reservation the reservation waiting for the WEG decision
+     * @throws ConflictException if the SENAI approval is missing (HTTP 409)
+     */
+    private void ensureSenaiStageDone(Reservation reservation) {
+        boolean approvedBySenai = decisionRepository.findAllByReservation_Id(reservation.getId()).stream()
+                .anyMatch(d -> d.getStage() == ApprovalStage.MANAGEMENT && d.getDecision() == Decision.APPROVED);
+
+        boolean createdByManagement = userApi.findById(reservation.getRequesterId())
+                .map(requester -> userApi.findByRole(requester.email()))
+                .filter(ApprovalStage.MANAGEMENT.toString()::equals)
+                .isPresent();
+
+        if (!approvedBySenai && !createdByManagement) {
+            throw new ConflictException("A reserva ainda não foi aprovada pelo SENAI.");
+        }
     }
 
     /**
@@ -262,7 +284,7 @@ public class ReservationService {
             throw new NotFoundException("A reserva informada não é uma reserva de sala: " + id);
         }
         boolean owner = reservation.getRequesterId().equals(user.id());
-        boolean wegCancelsApproved = user.role() == Role.WEG && reservation.getStatus() == ReservationStatus.APPROVED;
+        boolean wegCancelsApproved = "WEG".equals(userApi.findByRole(username)) && reservation.getStatus() == ReservationStatus.APPROVED;
         if (!owner && !wegCancelsApproved) {
             throw new ForbiddenException("Esta reserva pertence a outro usuário e não pode ser cancelada.");
         }
@@ -390,15 +412,10 @@ public class ReservationService {
      * Tells whether the text is the name of a registered device category, ignoring case and spaces.
      *
      * @param category the category name sent in the request
-     * @return {@code true} if it matches a {@link DeviceCategories} value
+     * @return {@code true} if the devices module knows the category
      */
     private boolean isKnownCategory(String category) {
-        try {
-            DeviceCategories.valueOf(category.trim().toUpperCase());
-            return true;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
+        return deviceApi.isValidCategory(category);
     }
 
     /**

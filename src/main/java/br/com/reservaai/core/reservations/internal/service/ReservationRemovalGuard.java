@@ -1,7 +1,6 @@
 package br.com.reservaai.core.reservations.internal.service;
 
 import br.com.reservaai.core.devices.DeviceRemovalGuard;
-import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
@@ -52,9 +51,9 @@ class ReservationRemovalGuard implements RoomRemovalGuard, DeviceRemovalGuard {
      */
     @Override
     @Transactional(readOnly = true)
-    public void ensureStockCanBeReduced(DeviceCategories category, long remainingStock) {
+    public void ensureStockCanBeReduced(String category, long remainingStock) {
         List<Reservation> active = repository.findByDeviceCategoryAndStatusInAndEndAtAfter(
-                category.name(), ReservationStatus.BLOCKING, ZonedDateTime.now());
+                category, ReservationStatus.BLOCKING, ZonedDateTime.now());
 
         if (peakQuantity(active) > remainingStock) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,

@@ -113,6 +113,10 @@ public class RoomController {
                     description = "Room successfully removed"
             ),
             @ApiResponse(
+                    responseCode = "400",
+                    description = "The room has active reservations and cannot be removed"
+            ),
+            @ApiResponse(
                     responseCode = "404",
                     description = "Room not found"
             )
