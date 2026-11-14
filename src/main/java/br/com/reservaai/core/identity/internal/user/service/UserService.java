@@ -8,6 +8,7 @@ import br.com.reservaai.core.identity.internal.user.dto.UserResponse;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.shared.AccountMailSender;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -30,6 +31,7 @@ public class UserService implements UserApi {
     private final UserRepository repository;
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
+    private final AccountMailSender accountMail;
 
     /**
      * Finds a user by Username and returns a summarized view of their data.
@@ -48,6 +50,19 @@ public class UserService implements UserApi {
                         user.getEmail(),
                         user.getRole()
                 ));
+    }
+
+    /**
+     * Finds a user by id and returns a summarized view of their data.
+     *
+     * @param id the user's id.
+     * @return an {@link Optional} with the {@link UserSummary}, or empty if the user does not exist.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findById(UUID id) {
+        return repository.findById(id)
+                .map(user -> new UserSummary(user.getId(), user.getName(), user.getEmail(), user.getRole()));
     }
 
     /**
@@ -86,11 +101,15 @@ public class UserService implements UserApi {
     @Transactional
     public UserResponse register(UserRequest requestDTO){
         User user = mapper.toEntity(requestDTO);
-        user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+        String provisionalPassword = user.getPasswordHash();
+        user.setPasswordHash(passwordEncoder.encode(provisionalPassword));
 
         user.setCreatedAt(LocalDateTime.now());
 
         User userSave  = repository.save(user);
+
+        accountMail.sendAccountCreated(userSave.getName(), userSave.getEmail(),
+                userSave.getRegistration(), provisionalPassword);
 
         return mapper.toResponse(userSave);
 
@@ -142,4 +161,4 @@ public class UserService implements UserApi {
 
         repository.delete(usuario);
     }
-}
+}

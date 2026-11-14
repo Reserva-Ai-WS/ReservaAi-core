@@ -24,6 +24,14 @@ public interface UserApi {
     Optional<UserSummary> findByEmailOrRegistration(String username);
 
     /**
+     * Finds a user by id.
+     *
+     * @param id the user's id.
+     * @return the user summary, or empty if it does not exist.
+     */
+    Optional<UserSummary> findById(UUID id);
+
+    /**
      * Ids of every user that has the given role.
      *
      * @param role Profile to filter by (e.g. SENAI).
