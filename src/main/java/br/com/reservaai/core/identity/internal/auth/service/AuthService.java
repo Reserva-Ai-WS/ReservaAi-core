@@ -6,6 +6,7 @@ import br.com.reservaai.core.identity.internal.auth.dto.RecoveryJwtTokenDto;
 import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,7 +29,7 @@ public class AuthService {
     private final JwtTokenService jwtTokenService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
+    private final TokenBlacklist blacklist;
 
     /**
      * Checks the user's credentials and generates a JWT token.
@@ -45,6 +46,16 @@ public class AuthService {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
         return new RecoveryJwtTokenDto(jwtTokenService.generateToken(userDetails), userDetails.getRole());
+    }
+
+    /**
+     * Ends the session by revoking the token until it would expire.
+     *
+     * @param token the JWT sent in the request
+     */
+    public void logout(String token) {
+        DecodedJWT decoded = jwtTokenService.verify(token);
+        blacklist.revoke(decoded.getId(), decoded.getExpiresAtAsInstant());
     }
 
     /**

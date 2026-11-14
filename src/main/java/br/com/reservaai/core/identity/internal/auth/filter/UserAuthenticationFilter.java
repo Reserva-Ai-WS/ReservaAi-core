@@ -2,8 +2,10 @@ package br.com.reservaai.core.identity.internal.auth.filter;
 
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
+import br.com.reservaai.core.identity.internal.auth.service.TokenBlacklist;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +32,7 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenService jwtTokenService;
     private final UserRepository userRepository;
+    private final TokenBlacklist blacklist;
 
     /**
      * Checks the token, finds the user and saves the authentication
@@ -50,12 +53,17 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
 
         if (token != null) {
             try {
-                String subject = jwtTokenService.getSubjectFromToken(token);
+                DecodedJWT decoded = jwtTokenService.verify(token);
+
+                if (blacklist.isRevoked(decoded.getId())) {
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Sessão encerrada. Faça login novamente.");
+                    return;
+                }
+
+                String subject = decoded.getSubject();
                 userRepository.findByEmailOrRegistration(subject, subject).ifPresent(user -> {
                     UserDetailsImpl userDetails = new UserDetailsImpl(user);
-
                     Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 });
             } catch (JWTVerificationException e) {
