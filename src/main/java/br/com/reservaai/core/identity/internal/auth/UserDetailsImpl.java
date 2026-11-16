@@ -53,6 +53,15 @@ public class UserDetailsImpl implements UserDetails {
     }
 
     /**
+     * Tells whether the user still has the provisional password and must choose a new one.
+     *
+     * @return {@code true} if the password has to be changed before the user gets access
+     */
+    public boolean isPasswordChangeRequired() {
+        return user.isMustChangePassword();
+    }
+
+    /**
      * Returns the user's role, which is used to define their access level.
      *
      * @return the user's role

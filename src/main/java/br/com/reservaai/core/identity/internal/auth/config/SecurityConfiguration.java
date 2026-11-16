@@ -37,6 +37,7 @@ public class SecurityConfiguration {
      */
     public static final String [] ENDPOINTS_WITH_AUTHENTICATION_NOT_REQUIRED = {
             "/api/v1/auth/login",
+            "/api/v1/auth/first-access",
             "/error"
     };
 
@@ -88,7 +89,9 @@ public class SecurityConfiguration {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/first-access",
+                                "/api/v1/auth/forgot-password", "/api/v1/auth/forgot-password/verify",
+                                "/api/v1/auth/forgot-password/reset").permitAll()
                         .requestMatchers("/swagger-ui", "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
 

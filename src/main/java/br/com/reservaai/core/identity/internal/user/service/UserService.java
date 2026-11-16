@@ -1,6 +1,7 @@
 package br.com.reservaai.core.identity.internal.user.service;
 
 import br.com.reservaai.core.identity.UserApi;
+import br.com.reservaai.core.identity.UserRemovedEvent;
 import br.com.reservaai.core.identity.UserSummary;
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.dto.UserRequest;
@@ -9,8 +10,11 @@ import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.shared.AccountMailSender;
+import br.com.reservaai.core.shared.exceptions.ConflictException;
+import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,6 +36,9 @@ public class UserService implements UserApi {
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
     private final AccountMailSender accountMail;
+    private final ApplicationEventPublisher events;
+
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
 
     /**
      * Finds a user by Username and returns a summarized view of their data.
@@ -94,15 +101,26 @@ public class UserService implements UserApi {
 
     /**
      * Registers a new user in the system after validating email and registration uniqueness.
+     * A random provisional password is generated, e-mailed to the user and must be changed
+     * at the first login.
      *
      * @param requestDTO Payload containing user registration details.
      * @return {@link UserResponse} containing details of the saved user.
+     * @throws ConflictException if the e-mail or the registration number is already in use (HTTP 409)
      */
     @Transactional
     public UserResponse register(UserRequest requestDTO){
+        if (repository.existsByEmailIgnoreCase(requestDTO.email().trim())) {
+            throw new ConflictException("Já existe um usuário com esse e-mail.");
+        }
+        if (repository.existsByRegistration(requestDTO.registration().trim())) {
+            throw new ConflictException("Já existe um usuário com essa matrícula.");
+        }
+
         User user = mapper.toEntity(requestDTO);
-        String provisionalPassword = user.getPasswordHash();
+        String provisionalPassword = generateProvisionalPassword();
         user.setPasswordHash(passwordEncoder.encode(provisionalPassword));
+        user.setMustChangePassword(true);
 
         user.setCreatedAt(LocalDateTime.now());
 
@@ -113,6 +131,32 @@ public class UserService implements UserApi {
 
         return mapper.toResponse(userSave);
 
+    }
+
+    /**
+     * Generates the random provisional password sent to a new user by e-mail.
+     * It has 12 characters and always mixes upper case letters, lower case letters and digits.
+     *
+     * @return the password in clear text
+     */
+    private String generateProvisionalPassword() {
+        String upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        String lower = "abcdefghijkmnopqrstuvwxyz";
+        String digits = "23456789";
+        String all = upper + lower + digits;
+
+        List<Character> chars = new java.util.ArrayList<>();
+        chars.add(upper.charAt(RANDOM.nextInt(upper.length())));
+        chars.add(lower.charAt(RANDOM.nextInt(lower.length())));
+        chars.add(digits.charAt(RANDOM.nextInt(digits.length())));
+        while (chars.size() < 12) {
+            chars.add(all.charAt(RANDOM.nextInt(all.length())));
+        }
+        java.util.Collections.shuffle(chars, RANDOM);
+
+        StringBuilder password = new StringBuilder();
+        chars.forEach(password::append);
+        return password.toString();
     }
 
     /**
@@ -159,6 +203,28 @@ public class UserService implements UserApi {
         User usuario = repository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("O usuário que iria ser deletado não foi encontrado"));
 
+        events.publishEvent(new UserRemovedEvent(usuario.getId()));
         repository.delete(usuario);
+    }
+
+    /**
+     * Removes a user on behalf of another one, refusing self-removal (RN-49).
+     *
+     * @param email          Email of the user to remove.
+     * @param actingUsername the e-mail or registration number of the authenticated user
+     * @throws ForbiddenException if the authenticated user is trying to remove their own account (HTTP 403)
+     * @throws NotFoundException  If no user is found with the given email (HTTP 404).
+     */
+    @Transactional
+    public void removeUser(String email, String actingUsername){
+        boolean self = actingUsername != null && repository.findByEmailOrRegistration(actingUsername, actingUsername)
+                .map(user -> user.getEmail().equalsIgnoreCase(email))
+                .orElse(false);
+
+        if (self) {
+            throw new ForbiddenException("Você não pode excluir a própria conta.");
+        }
+
+        removeUser(email);
     }
 }

@@ -35,4 +35,14 @@ public interface AccountMailSender {
      * @param email the address that receives the e-mail
      */
     void sendPasswordReset(String name, String email);
+
+    /**
+     * Sends the e-mail with the 6-digit code used to recover a forgotten password.
+     * It is only sent after the surrounding transaction commits.
+     *
+     * @param name  the user's full name
+     * @param email the address that receives the e-mail
+     * @param code  the 6-digit recovery code
+     */
+    void sendPasswordResetCode(String name, String email, String code);
 }

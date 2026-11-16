@@ -79,7 +79,7 @@ final class EmailTemplates {
                         "Identificação de usuário", registration,
                         "E-mail", email,
                         "Senha provisória", provisionalPassword)
-                        + paragraph("Por segurança, troque a senha assim que entrar.")
+                        + paragraph("Esta é uma senha provisória: no primeiro acesso você vai criar a sua própria senha.")
                         + button("Acessar", loginUrl));
     }
 
@@ -88,6 +88,13 @@ final class EmailTemplates {
                 paragraph("A senha da sua conta foi redefinida com sucesso.")
                         + paragraph("Se não foi você, procure o administrador imediatamente.")
                         + button("Acessar", loginUrl));
+    }
+
+    static String passwordResetCode(String name, String code) {
+        return layout("Recuperação de senha", name,
+                paragraph("Recebemos um pedido para redefinir a sua senha. Digite o código abaixo na tela de recuperação.")
+                        + details("Código de recuperação", code)
+                        + paragraph("O código vale por 10 minutos. Se não foi você, ignore este e-mail: a sua senha continua a mesma."));
     }
 
     private static String paragraph(String text) {

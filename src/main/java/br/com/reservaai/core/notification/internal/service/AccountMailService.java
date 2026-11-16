@@ -39,6 +39,14 @@ class AccountMailService implements AccountMailSender {
                 EmailTemplates.passwordReset(name, properties.loginUrl())));
     }
 
+    @Override
+    public void sendPasswordResetCode(String name, String email, String code) {
+        afterCommit(() -> emailService.send(
+                email,
+                "Seu código de recuperação de senha",
+                EmailTemplates.passwordResetCode(name, code)));
+    }
+
     private void afterCommit(Runnable action) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

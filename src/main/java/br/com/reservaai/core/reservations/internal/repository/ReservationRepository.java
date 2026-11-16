@@ -3,6 +3,7 @@ package br.com.reservaai.core.reservations.internal.repository;
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -146,4 +147,34 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
      * @return the room reservations with the status, from the earliest to the latest start
      */
     List<Reservation> findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus status);
+
+    /**
+     * Whether the room has a reservation with one of the given statuses that has not ended yet.
+     *
+     * @param roomId   the ID of the room
+     * @param statuses the reservation statuses to consider
+     * @param now      the instant used to tell which reservations have not ended yet
+     * @return true if the room still has an active reservation
+     */
+    boolean existsByRoomIdAndStatusInAndEndAtAfter(UUID roomId, Collection<ReservationStatus> statuses, ZonedDateTime now);
+
+    /**
+     * Finds the reservations of a device category with one of the given statuses that have not ended yet.
+     *
+     * @param deviceCategory the device category
+     * @param statuses       the reservation statuses to consider
+     * @param now            the instant used to tell which reservations have not ended yet
+     * @return the active reservations of the category
+     */
+    List<Reservation> findByDeviceCategoryAndStatusInAndEndAtAfter(
+            String deviceCategory, Collection<ReservationStatus> statuses, ZonedDateTime now);
+
+    /**
+     * Deletes every reservation made by a user.
+     *
+     * @param requesterId the ID of the user
+     */
+    @Modifying
+    @Query("delete from Reservation r where r.requesterId = :requesterId")
+    void deleteByRequester(@Param("requesterId") UUID requesterId);
 }

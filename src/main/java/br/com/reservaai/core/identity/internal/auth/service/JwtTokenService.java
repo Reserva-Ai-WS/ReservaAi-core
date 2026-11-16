@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
@@ -22,6 +21,12 @@ import java.util.UUID;
 @Service
 public class JwtTokenService {
 
+    /**
+     * How long a session lasts. It is used both as the token expiration and as the cookies' max age,
+     * so the two can never get out of sync.
+     */
+    public static final java.time.Duration SESSION_DURATION = java.time.Duration.ofMinutes(30);
+
     /** Secret key used to sign the token. */
     @Value("${jwt.secret}")
     private String secretKey;
@@ -31,7 +36,7 @@ public class JwtTokenService {
     private String issuer;
 
     /**
-     * Generates a JWT token for the user. The token expires in 4 hours.
+     * Generates a JWT token for the user. The token expires after {@link #SESSION_DURATION} (30 minutes).
      *
      * @param user the authenticated user
      * @return the generated token
@@ -44,7 +49,7 @@ public class JwtTokenService {
             return JWT.create()
                     .withIssuer(issuer)
                     .withIssuedAt(Instant.now())
-                    .withExpiresAt(Instant.now().plus(30, ChronoUnit.MINUTES))
+                    .withExpiresAt(Instant.now().plus(SESSION_DURATION))
                     .withSubject(user.getUsername())
                     .withJWTId(UUID.randomUUID().toString())
                     .sign(algorithm);

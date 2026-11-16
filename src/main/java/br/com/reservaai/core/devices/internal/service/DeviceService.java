@@ -1,6 +1,7 @@
 package br.com.reservaai.core.devices.internal.service;
 
 import br.com.reservaai.core.devices.DeviceApi;
+import br.com.reservaai.core.devices.DeviceRemovalGuard;
 import br.com.reservaai.core.devices.enums.DeviceAvailability;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
@@ -34,6 +35,7 @@ public class DeviceService implements DeviceApi {
     private final DeviceRepository repository;
     private final DeviceMapper mapper;
     private final UserApi userApi;
+    private final List<DeviceRemovalGuard> removalGuards;
 
     /**
      * Checks whether a device exists with the given identifier.
@@ -44,6 +46,25 @@ public class DeviceService implements DeviceApi {
     @Override
     public boolean exists(UUID id) {
         return repository.existsById(id);
+    }
+
+    /**
+     * Checks whether the text is the name of a registered device category.
+     *
+     * @param category the category name, case-insensitive and ignoring surrounding spaces
+     * @return {@code true} if the category exists
+     */
+    @Override
+    public boolean isValidCategory(String category) {
+        if (category == null) {
+            return false;
+        }
+        try {
+            DeviceCategories.valueOf(category.trim().toUpperCase());
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**
@@ -65,6 +86,31 @@ public class DeviceService implements DeviceApi {
     }
 
     /**
+     * Checks that the user's role may manage devices of the given category (RN-15/RN-29).
+     * <p>
+     * {@code WEG} manages notebooks and headphones, {@code MANAGEMENT} manages tablets
+     * and {@code ADMIN} manages every category. Any other role is refused.
+     *
+     * @param username the username of the authenticated user
+     * @param category the category of the devices being created or removed
+     * @throws ForbiddenException if the role cannot manage the category
+     */
+    public void assertCanManageCategory(String username, DeviceCategories category) {
+        String role = userApi.findByRole(username);
+
+        boolean allowed = switch (role) {
+            case "ADMIN" -> true;
+            case "WEG" -> category == DeviceCategories.NOTEBOOK || category == DeviceCategories.HEADPHONE;
+            case "MANAGEMENT" -> category == DeviceCategories.TABLET;
+            default -> false;
+        };
+
+        if (!allowed) {
+            throw new ForbiddenException("Seu perfil não pode gerenciar dispositivos dessa categoria");
+        }
+    }
+
+    /**
      * Registers a new device if its serial number is not already registered.
      *
      * @param request the data required to create the device
@@ -73,6 +119,10 @@ public class DeviceService implements DeviceApi {
      */
     @Transactional
     public ResponseEntity<List<DeviceResponse>> create(DeviceRequest request) {
+        if (new HashSet<>(request.serialNumbers()).size() != request.serialNumbers().size()) {
+            throw new DeviceAlreadyExistsException("A lista contém códigos de série repetidos!");
+        }
+
         Set<String> existingSerialNumbers = repository.findExistingSerialNumbers(request.serialNumbers());
 
         if (!existingSerialNumbers.isEmpty()) {
@@ -142,11 +192,17 @@ public class DeviceService implements DeviceApi {
                 throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade desse dispositivo");
             }
 
-            device.setDeviceAvailability(
-                    device.getDeviceAvailability() == DeviceAvailability.AVAILABLE
-                            ? DeviceAvailability.UNAVAILABLE
-                            : DeviceAvailability.AVAILABLE
-            );
+            if (request.available() != null) {
+                device.setDeviceAvailability(request.available()
+                        ? DeviceAvailability.AVAILABLE
+                        : DeviceAvailability.UNAVAILABLE);
+            } else {
+                device.setDeviceAvailability(
+                        device.getDeviceAvailability() == DeviceAvailability.AVAILABLE
+                                ? DeviceAvailability.UNAVAILABLE
+                                : DeviceAvailability.AVAILABLE
+                );
+            }
         }
 
         return mapper.toResponseList(repository.saveAll(devices));
@@ -157,6 +213,7 @@ public class DeviceService implements DeviceApi {
      *
      * @param request the data containing the serial numbers and device category of the devices to remove
      * @throws NotFoundException if one or more serial numbers do not match existing devices in the specified category
+     * @throws org.springframework.web.server.ResponseStatusException HTTP 400 if active reservations depend on the devices
      */
     @Transactional
     public void remove(DeviceRequest request) {
@@ -170,6 +227,9 @@ public class DeviceService implements DeviceApi {
         if (!missingSerialNumbers.isEmpty()) {
             throw new NotFoundException("Dispositivos não encontrados: " + missingSerialNumbers);
         }
+
+        long remaining = repository.countByDeviceCategories(request.deviceCategory()) - devices.size();
+        removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(request.deviceCategory().name(), remaining));
 
         repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
     }

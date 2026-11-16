@@ -4,6 +4,7 @@ import br.com.reservaai.core.reservations.enums.ApprovalStage;
 import br.com.reservaai.core.reservations.enums.Decision;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.aspectj.bridge.IMessage;
 
 /**
@@ -33,5 +34,6 @@ public record ReservationDecisionRequest(
         )
         Decision decision,
 
+        @Size(max = 500, message = "O motivo deve ter no máximo 500 caracteres")
         String rejectionReason
 ) {}

@@ -9,6 +9,6 @@
  */
 @org.springframework.modulith.ApplicationModule(
         displayName = "Devices",
-        allowedDependencies = { "shared" }
+        allowedDependencies = { "identity", "shared" }
 )
 package br.com.reservaai.core.devices;

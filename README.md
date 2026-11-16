@@ -70,14 +70,14 @@ Este modo usa um banco H2 em memória e cria usuários de teste automaticamente.
 
 ### Usuários de teste
 
-Todos com a senha `Senha@123`:
+Usuários criados automaticamente no modo local, todos com a senha `Senha@123` (não precisam trocar a senha):
 
 | Perfil | E-mail | Matrícula |
 |---|---|---|
-| ADMIN | admin@reservaai.local | ADM001 |
-| WEG | weg@reservaai.local | WEG001 |
-| MANAGEMENT | gestor@reservaai.local | MNG001 |
-| SENAI | senai@reservaai.local | SNI001 |
+| ADMIN | admin@reservaai.local | 10001 |
+| WEG | weg@reservaai.local | 10002 |
+| MANAGEMENT | gestor@reservaai.local | 10003 |
+| SENAI | senai@reservaai.local | 10004 |
 
 O login aceita e-mail ou matrícula no campo `username`. E a senha deve ser colocada no campo `password`.
 
@@ -91,6 +91,22 @@ Exemplo de um corpo de uma requisição com JSON:
    ```
 
 Após enviar os dados de login, se a autenticação for bem-sucedida (retorno 200 OK), o token de acesso será gerado e armazenado automaticamente nos Cookies do navegador sob o nome `token`.
+
+### Cadastro de usuário e primeiro acesso
+
+O cadastro (`POST /users/register`) **não recebe senha**: o sistema gera uma senha provisória aleatória e a envia por e-mail.
+A matrícula deve ter exatamente 5 números e o e-mail e a matrícula não podem se repetir (409).
+
+Enquanto a senha provisória não for trocada, o login responde **428 (Precondition Required)** e não gera token.
+O usuário troca a senha em `POST /auth/first-access` (público). A resposta já é um login: 200 com os cookies `token` e `role`, sem precisar entrar de novo:
+
+   ```
+   {
+       "username": "10005",
+       "temporaryPassword": "senha-recebida-por-email",
+       "newPassword": "MinhaNovaSenha1"
+   }
+   ```
 
 ### Endereços úteis (modo local)
 
@@ -155,16 +171,28 @@ src/main/java/br/com/reservaai/core/
 
 ## Principais endpoints
 
-Todos sob `/api/v1`. Exceto o login, exigem `Authorization: Bearer <token>`.
+Todos sob `/api/v1`. Exceto o login e o primeiro acesso, exigem `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/auth/login` | Login (público) |
-| POST | `/users/register` | Cadastra usuário |
+| POST | `/auth/first-access` | Troca a senha provisória e já autentica (público) |
+| POST | `/auth/logout` | Encerra a sessão (invalida o token) |
+| GET | `/auth/validate` | 204 enquanto o token for válido |
+| POST | `/auth/reset-password` | Redefine a senha (própria conta ou ADMIN) |
+| POST | `/users/register` | Cadastra usuário (senha provisória por e-mail) |
 | DELETE | `/users/{email}` | Remove usuário |
 | POST | `/reserves` | Solicita reserva de sala ou dispositivo |
 | GET | `/reserves/monthly` | Reservas aprovadas do mês em diante |
 | GET | `/reserves/my-reservations` | Reservas do usuário logado |
 | PATCH | `/reserves/rooms/{id}`, `/reserves/devices/{id}` | Cancela reserva |
+| PATCH | `/reserves/room/{id}/approval` | Aprova ou recusa reserva de sala (recusa exige motivo) |
+
+### Regras de reserva validadas no back-end
+
+- Horário entre 07:30 e 21:45, sem sábados e domingos, início e término no mesmo dia, início no futuro (não há antecedência mínima).
+- Status inicial da reserva de sala pelo perfil de quem cria: SENAI → `PENDING_SENAI`, MANAGEMENT → `PENDING_WEG`, WEG → `APPROVED`.
+- Sala e dispositivo não podem ser removidos com reservas ativas.
+- Série de dispositivo e matrícula de usuário têm exatamente 5 números.
 
 A lista completa está no Swagger UI.

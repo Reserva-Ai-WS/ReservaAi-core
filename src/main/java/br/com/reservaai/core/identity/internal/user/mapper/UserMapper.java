@@ -32,7 +32,6 @@ public class UserMapper {
                 .registration(request.registration())
                 .name(request.name())
                 .email(request.email())
-                .passwordHash(request.passwordHash())
                 .role(request.role())
                 .build();
     }

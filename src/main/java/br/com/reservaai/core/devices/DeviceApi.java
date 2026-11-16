@@ -1,7 +1,5 @@
 package br.com.reservaai.core.devices;
 
-import br.com.reservaai.core.devices.enums.DeviceCategories;
-
 import java.util.UUID;
 
 /**
@@ -28,4 +26,12 @@ public interface DeviceApi {
      * @return the number of devices in the category, or {@code 0} if the category is unknown
      */
     long countByDeviceCategories(String deviceCategories);
+
+    /**
+     * Checks whether the text is the name of a registered device category.
+     *
+     * @param category the category name, case-insensitive and ignoring surrounding spaces
+     * @return {@code true} if the category exists
+     */
+    boolean isValidCategory(String category);
 }

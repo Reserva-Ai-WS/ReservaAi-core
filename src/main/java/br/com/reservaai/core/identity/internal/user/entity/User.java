@@ -47,4 +47,8 @@ public class User {
 
     @Column(name = "created_at",nullable = false)
     private LocalDateTime createdAt;
+
+    /** True while the user still has the provisional password sent by e-mail. */
+    @Column(name = "must_change_password", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean mustChangePassword;
 }

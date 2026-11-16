@@ -43,7 +43,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReservationApprovalFlowTest {
 
     private static final String ENDPOINT =
-            "/api/v1/reserves/rooms/%s/approval";
+            "/api/v1/reserves/room/%s/approval";
+
+    private static final String APPROVE_BODY = """
+            {"stage": "WEG", "decision": "APPROVED"}
+            """;
 
     private static final String ZONE = "America/Sao_Paulo";
 
@@ -107,11 +111,10 @@ class ReservationApprovalFlowTest {
         wegToken = tokenOf(wegEmployee);
 
         room = roomRepository.save(
-                new Room(
-                        UUID.randomUUID(),
-                        24,
-                        "Sala 201"
-                )
+                Room.builder()
+                        .capacity(24)
+                        .location("Sala 201")
+                        .build()
         );
 
         ZonedDateTime start =
@@ -148,6 +151,7 @@ class ReservationApprovalFlowTest {
                                         "Bearer " + wegToken
                                 )
                                 .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isOk());
 
@@ -293,6 +297,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + senaiToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.https").value(403))
@@ -329,6 +335,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + wegToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.https").value(404))
@@ -373,6 +381,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + wegToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isConflict());
 
@@ -419,6 +429,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + wegToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isConflict());
 
@@ -455,6 +467,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + wegToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isConflict());
 
@@ -488,6 +502,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + wegToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isConflict());
 
@@ -526,6 +542,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + wegToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isConflict());
 
@@ -583,6 +601,8 @@ class ReservationApprovalFlowTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + senaiToken
                                 )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(APPROVE_BODY)
                 )
                 .andExpect(status().isForbidden());
 
@@ -654,7 +674,10 @@ class ReservationApprovalFlowTest {
 
         user.setName(name);
         user.setEmail(email);
+        user.setRegistration(String.valueOf(Math.abs(email.hashCode())));
+        user.setPasswordHash("{noop}123456");
         user.setRole(role);
+        user.setCreatedAt(java.time.LocalDateTime.now());
 
         return user;
     }

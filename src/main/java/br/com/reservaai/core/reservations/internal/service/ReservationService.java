@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -57,6 +58,24 @@ public class ReservationService {
     private final ApplicationEventPublisher events;
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final LocalTime OPENING = LocalTime.of(7, 30);
+    private static final LocalTime CLOSING = LocalTime.of(21, 45);
+
+
+    /**
+     * Initial status of a room reservation, defined by the profile of whoever creates it (RN-06).
+     *
+     * @param role the name of the role of the requester
+     * @return {@code PENDING_WEG} for the request manager, {@code APPROVED} for WEG staff
+     *         and {@code PENDING_SENAI} for everyone else
+     */
+    private ReservationStatus initialStatus(String role) {
+        return switch (role) {
+            case "MANAGEMENT" -> ReservationStatus.PENDING_WEG;
+            case "WEG" -> ReservationStatus.APPROVED;
+            default -> ReservationStatus.PENDING_SENAI;
+        };
+    }
 
     /**
      * Tells whether the given date falls on a Saturday or Sunday in the America/Sao_Paulo zone.
@@ -83,9 +102,17 @@ public class ReservationService {
 
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
         validate(request);
+        if (request.roomId() != null && !roomApi.exists(request.roomId())) {
+            throw new NotFoundException("Sala não encontrada!");
+        }
         ensureAvailable(request);
 
-        Reservation saved = repository.save(mapper.toEntity(user.id(), request));
+        Reservation entity = mapper.toEntity(user.id(), request);
+        if (entity.isRoom()) {
+            entity.setStatus(initialStatus(userApi.findByRole(username)));
+        }
+
+        Reservation saved = repository.save(entity);
 
         if (saved.isRoom()) {
             RoomSummary room = roomApi.findById(saved.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
@@ -118,12 +145,17 @@ public class ReservationService {
         Reservation reservation = repository.findById(reservationId)
                 .orElseThrow(() -> new NotFoundException("Reserva não encontrada!"));
 
+        if (request.decision() == Decision.REJECTED
+                && (request.rejectionReason() == null || request.rejectionReason().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o motivo da recusa.");
+        }
+
         UserSummary decidedBy = userApi.findByEmailOrRegistration(username).orElseThrow(() ->
                 new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
 
         switch (reservation.getStatus()) {
             case PENDING_SENAI -> {
-                if (!Objects.equals(decidedBy.role().toString(), ApprovalStage.MANAGEMENT.toString())) {
+                if (!Objects.equals(userApi.findByRole(username), ApprovalStage.MANAGEMENT.toString())) {
                     throw new ForbiddenException("Apenas o SENAI pode decidir esta reserva.");
                 }
 
@@ -135,9 +167,11 @@ public class ReservationService {
             }
 
             case PENDING_WEG -> {
-                if (!Objects.equals(decidedBy.role().toString(), ApprovalStage.WEG.toString())) {
+                if (!Objects.equals(userApi.findByRole(username), ApprovalStage.WEG.toString())) {
                     throw new ForbiddenException("Apenas a WEG pode decidir esta reserva.");
                 }
+
+                ensureSenaiStageDone(reservation);
 
                 reservation.setStatus(
                         request.decision() == Decision.APPROVED
@@ -158,6 +192,28 @@ public class ReservationService {
         publishDecisionEvent(reservation, request.rejectionReason());
 
         return mapper.toDecisionResponse(reservationDecision);
+    }
+
+    /**
+     * Checks that a reservation waiting for WEG already went through the SENAI stage.
+     * Reservations created by the request manager (MANAGEMENT) start directly at the WEG stage (RN-06),
+     * so they have no SENAI decision and are accepted.
+     *
+     * @param reservation the reservation waiting for the WEG decision
+     * @throws ConflictException if the SENAI approval is missing (HTTP 409)
+     */
+    private void ensureSenaiStageDone(Reservation reservation) {
+        boolean approvedBySenai = decisionRepository.findAllByReservation_Id(reservation.getId()).stream()
+                .anyMatch(d -> d.getStage() == ApprovalStage.MANAGEMENT && d.getDecision() == Decision.APPROVED);
+
+        boolean createdByManagement = userApi.findById(reservation.getRequesterId())
+                .map(requester -> userApi.findByRole(requester.email()))
+                .filter(ApprovalStage.MANAGEMENT.toString()::equals)
+                .isPresent();
+
+        if (!approvedBySenai && !createdByManagement) {
+            throw new ConflictException("A reserva ainda não foi aprovada pelo SENAI.");
+        }
     }
 
     /**
@@ -227,7 +283,9 @@ public class ReservationService {
         if (!reservation.isRoom()) {
             throw new NotFoundException("A reserva informada não é uma reserva de sala: " + id);
         }
-        if (!reservation.getRequesterId().equals(user.id())) {
+        boolean owner = reservation.getRequesterId().equals(user.id());
+        boolean wegCancelsApproved = "WEG".equals(userApi.findByRole(username)) && reservation.getStatus() == ReservationStatus.APPROVED;
+        if (!owner && !wegCancelsApproved) {
             throw new ForbiddenException("Esta reserva pertence a outro usuário e não pode ser cancelada.");
         }
 
@@ -238,8 +296,10 @@ public class ReservationService {
         }
 
         Reservation cancelled = repository.save(reservation);
+        String requesterName = owner ? user.name()
+                : userApi.findById(cancelled.getRequesterId()).map(UserSummary::name).orElse(user.name());
         events.publishEvent(new ReservationCancelledEvent(
-                user.name(),
+                requesterName,
                 cancelled.getStartAt().toLocalDateTime(),
                 cancelled.getId(),
                 cancelled.getRequesterId()
@@ -327,15 +387,46 @@ public class ReservationService {
         if (isWeekend(request.startAt()) || isWeekend(request.endAt())) {
             throw bad("Reservations are not allowed on weekends");
         }
+        if (device && !isKnownCategory(request.deviceCategory())) {
+            throw bad("deviceCategory is not a valid device category");
+        }
+        if (!withinBusinessHours(request.startAt()) || !withinBusinessHours(request.endAt())) {
+            throw bad("Reservations must be between 07:30 and 21:45");
+        }
         if (device && (request.quantity() == null || request.quantity() < 1)) {
             throw bad("quantity must be at least 1 for device reservations");
         }
         if (!request.endAt().isAfter(request.startAt())) {
             throw bad("endAt must be after startAt");
         }
+        if (!request.startAt().withZoneSameInstant(ZONE).toLocalDate()
+                .equals(request.endAt().withZoneSameInstant(ZONE).toLocalDate())) {
+            throw bad("A reserva deve começar e terminar no mesmo dia");
+        }
         if (!request.startAt().isAfter(ZonedDateTime.now())) {
             throw bad("startAt must be in the future");
         }
+    }
+
+    /**
+     * Tells whether the text is the name of a registered device category, ignoring case and spaces.
+     *
+     * @param category the category name sent in the request
+     * @return {@code true} if the devices module knows the category
+     */
+    private boolean isKnownCategory(String category) {
+        return deviceApi.isValidCategory(category);
+    }
+
+    /**
+     * Tells whether the time of day is inside the working hours (07:30 to 21:45, São Paulo time).
+     *
+     * @param date the date and time to check
+     * @return {@code true} if the time is inside the working hours
+     */
+    private boolean withinBusinessHours(ZonedDateTime date) {
+        LocalTime time = date.withZoneSameInstant(ZONE).toLocalTime();
+        return !time.isBefore(OPENING) && !time.isAfter(CLOSING);
     }
 
     /**

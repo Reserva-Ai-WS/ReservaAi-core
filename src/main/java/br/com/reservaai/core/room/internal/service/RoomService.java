@@ -1,12 +1,15 @@
 package br.com.reservaai.core.room.internal.service;
 
 import br.com.reservaai.core.room.RoomApi;
+import br.com.reservaai.core.room.RoomRemovalGuard;
 import br.com.reservaai.core.room.RoomSummary;
 import br.com.reservaai.core.room.internal.dto.RoomRequest;
 import br.com.reservaai.core.room.internal.dto.RoomResponse;
 import br.com.reservaai.core.room.internal.entity.Room;
 import br.com.reservaai.core.room.internal.mapper.RoomMapper;
 import br.com.reservaai.core.room.internal.repository.RoomRepository;
+import br.com.reservaai.core.shared.exceptions.ConflictException;
+import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +31,7 @@ public class RoomService implements RoomApi {
 
     private final RoomRepository repository;
     private final RoomMapper mapper;
+    private final List<RoomRemovalGuard> removalGuards;
 
     /**
      * Finds a room by its unique identifier and returns a summarized view of its data.
@@ -77,6 +81,10 @@ public class RoomService implements RoomApi {
     @Transactional
     public RoomResponse register(RoomRequest requestDTO){
 
+        if (repository.existsByLocationIgnoreCase(requestDTO.location().trim())) {
+            throw new ConflictException("Já existe uma sala cadastrada nesse local.");
+        }
+
         Room room = mapper.toEntity(requestDTO);
 
         Room roomSave  = repository.save(room);
@@ -99,11 +107,15 @@ public class RoomService implements RoomApi {
      * Removes a room from the system by its unique identifier.
      *
      * @param id Unique identifier of the room to remove.
+     * @throws NotFoundException if the room does not exist
+     * @throws org.springframework.web.server.ResponseStatusException HTTP 400 if the room has active reservations
      */
     @Transactional
     public void removeRoom(UUID id){
         Room room = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("A sala que iria ser deletada não foi encontrada"));
+                .orElseThrow(() -> new NotFoundException("A sala que iria ser deletada não foi encontrada"));
+
+        removalGuards.forEach(guard -> guard.ensureRoomCanBeRemoved(id));
 
         repository.delete(room);
     }

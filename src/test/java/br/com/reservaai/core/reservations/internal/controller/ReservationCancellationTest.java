@@ -29,7 +29,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -121,7 +120,7 @@ class ReservationCancellationTest {
 
         Reservation reservation = saveReservation(owner, ReservationStatus.APPROVED);
 
-        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId())))
+        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId())))
                 .andExpect(status().isUnauthorized());
 
         assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
@@ -133,7 +132,7 @@ class ReservationCancellationTest {
 
         Reservation reservation = saveReservation(owner, ReservationStatus.APPROVED);
 
-        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
+        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
                 .andExpect(status().isUnauthorized());
 

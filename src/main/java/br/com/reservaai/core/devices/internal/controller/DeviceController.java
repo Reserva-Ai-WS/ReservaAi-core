@@ -45,12 +45,16 @@ public class DeviceController {
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Device created successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data (serial numbers must have exactly 5 digits)"),
+            @ApiResponse(responseCode = "403", description = "The user's profile cannot manage devices of this category"),
+            @ApiResponse(responseCode = "409", description = "One or more serial numbers are already registered"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping
-    public ResponseEntity<List<DeviceResponse>> create(@RequestBody @Valid @Parameter(
+    public ResponseEntity<List<DeviceResponse>> create(Authentication authentication,
+            @RequestBody @Valid @Parameter(
             description = "Device data required for creation", required = true) DeviceRequest request) {
+        service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
         return service.create(request);
     }
 
@@ -114,11 +118,14 @@ public class DeviceController {
     @Operation(summary = "Remove devices", description = "Removes devices by their serial numbers and category.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Devices successfully removed"),
+            @ApiResponse(responseCode = "400", description = "Active reservations depend on the devices"),
+            @ApiResponse(responseCode = "403", description = "The user's profile cannot manage devices of this category"),
             @ApiResponse(responseCode = "404", description = "One or more devices were not found")
     })
     @DeleteMapping()
-    public ResponseEntity<Void> remove(@RequestBody @Valid @Parameter
+    public ResponseEntity<Void> remove(Authentication authentication, @RequestBody @Valid @Parameter
             (description = "Serial numbers and category of the devices to remove", required = true) DeviceRequest request) {
+        service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
         service.remove(request);
 
         return ResponseEntity.noContent().build();

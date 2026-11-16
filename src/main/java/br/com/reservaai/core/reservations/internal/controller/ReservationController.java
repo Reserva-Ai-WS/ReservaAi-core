@@ -54,7 +54,10 @@ public class ReservationController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Reservation successfully created"),
             @ApiResponse(responseCode = "400", description = "Invalid request payload"),
-            @ApiResponse(responseCode = "422", description = "Reservation data violates business rules")
+            @ApiResponse(responseCode = "404", description = "Room not found"),
+            @ApiResponse(responseCode = "409", description = "Room or device quantity is not available for the period"),
+            @ApiResponse(responseCode = "422", description = "Reservation data violates business rules (weekend, hours outside 07:30-21:45, "
+                    + "different start and end days, past date, invalid category or quantity)")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -286,7 +289,7 @@ public class ReservationController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Reservation cancelled and room period released"),
             @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
-            @ApiResponse(responseCode = "403", description = "The reservation belongs to another user"),
+            @ApiResponse(responseCode = "403", description = "The reservation belongs to another user (only WEG may cancel approved reservations of others)"),
             @ApiResponse(responseCode = "404", description = "Reservation not found"),
             @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
     })
@@ -356,11 +359,11 @@ public class ReservationController {
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Reservation decision successfully recorded"),
-            @ApiResponse(responseCode = "400", description = "Invalid request payload"),
+            @ApiResponse(responseCode = "400", description = "Invalid request payload or missing rejection reason"),
             @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
             @ApiResponse(responseCode = "403", description = "User is not authorized to decide at the current approval stage"),
             @ApiResponse(responseCode = "404", description = "Reservation not found"),
-            @ApiResponse(responseCode = "409", description = "Reservation is not awaiting a decision")
+            @ApiResponse(responseCode = "409", description = "Reservation is not awaiting a decision, or the SENAI approval is missing")
     })
     @PatchMapping("/room/{id}/approval")
     public ResponseEntity<ReservationDecisionResponse> approveRoomReservationWeg(

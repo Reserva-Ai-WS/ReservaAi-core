@@ -1,8 +1,13 @@
 package br.com.reservaai.core.identity.internal.auth.controller;
 
+import br.com.reservaai.core.identity.internal.auth.dto.ConfirmPasswordResetDto;
+import br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto;
+import br.com.reservaai.core.identity.internal.auth.dto.ForgotPasswordDto;
+import br.com.reservaai.core.identity.internal.auth.dto.VerifyResetCodeDto;
 import br.com.reservaai.core.identity.internal.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.auth.service.AuthService;
+import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -43,6 +48,7 @@ public class AuthController {
             @ApiResponse(responseCode = "200", description = "User authenticated successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
             @ApiResponse(responseCode = "401", description = "Invalid username or password"),
+            @ApiResponse(responseCode = "428", description = "Provisional password: the user must choose a new one (first access)"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping("/login")
@@ -54,30 +60,7 @@ public class AuthController {
             @RequestBody
             @Valid LoginUserDto loginUserDto
     ) {
-        var auth = authService.authenticateUser(loginUserDto);
-        String token = auth.token();
-        String role = String.valueOf(auth.role());
-
-        ResponseCookie tokenCookie = ResponseCookie.from("token", token)
-                .httpOnly(true)
-                .secure(true)
-                .path("/")
-                .sameSite("Lax")
-                .maxAge(60 * 30)
-                .build();
-
-        ResponseCookie roleCookie = ResponseCookie.from("role", role)
-                .httpOnly(true)
-                .secure(true)
-                .path("/")
-                .sameSite("Lax")
-                .maxAge(60 * 30)
-                .build();
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
-                .build();
+        return sessionCookies(authService.authenticateUser(loginUserDto));
     }
 
     /**
@@ -96,9 +79,121 @@ public class AuthController {
     }
 
     /**
+     * Replaces the provisional password at the first access.
+     *
+     * @param dto the username, the provisional password and the new password
+     * @return an HTTP 200 response with the authentication cookies: the user is logged in right after the change
+     */
+    @Operation(
+            summary = "First access",
+            description = "Replaces the provisional password received by e-mail and logs the user in (JWT and role cookies). "
+                    + "Login answers 428 until this is done."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Password changed; the JWT and role cookies are set"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "401", description = "Invalid username or provisional password"),
+            @ApiResponse(responseCode = "409", description = "The account does not need a password change")
+    })
+    @PostMapping("/first-access")
+    public ResponseEntity<Void> firstAccess(@RequestBody @Valid FirstAccessDto dto) {
+        return sessionCookies(authService.firstAccess(dto));
+    }
+
+    /**
+     * Sends a recovery code by e-mail (step 1 of "forgot my password").
+     *
+     * @param dto the e-mail or registration of the account
+     * @return an HTTP 200 response, even when the account does not exist
+     */
+    @Operation(summary = "Forgot password",
+            description = "Sends a 6-digit code (valid for 10 minutes) to the e-mail of the account. "
+                    + "Always answers 200, so it does not reveal which accounts exist.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Request received"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data")
+    })
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@RequestBody @Valid ForgotPasswordDto dto) {
+        authService.requestPasswordReset(dto.username());
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Checks the recovery code (step 2), so the front can open the new password form.
+     *
+     * @param dto the account and the code
+     * @return an HTTP 200 response when the code is valid
+     */
+    @Operation(summary = "Check recovery code",
+            description = "Returns 200 if the code is valid; 400 if wrong or expired (5 wrong attempts invalidate it).")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Valid code"),
+            @ApiResponse(responseCode = "400", description = "Invalid or expired code")
+    })
+    @PostMapping("/forgot-password/verify")
+    public ResponseEntity<Void> verifyResetCode(@RequestBody @Valid VerifyResetCodeDto dto) {
+        authService.verifyResetCode(dto.username(), dto.code());
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Sets the new password with the recovery code (step 3).
+     *
+     * @param dto the account, the code and the new password
+     * @return an HTTP 200 response after the password is changed
+     */
+    @Operation(summary = "Set new password with code",
+            description = "Changes the password when the code is valid. The code is discarded afterwards.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Password changed"),
+            @ApiResponse(responseCode = "400", description = "Invalid data or invalid/expired code")
+    })
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<Void> confirmPasswordReset(@RequestBody @Valid ConfirmPasswordResetDto dto) {
+        authService.confirmPasswordReset(dto);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Builds the 200 response that sets the token and role cookies.
+     *
+     * @param auth the token and the role of the authenticated user
+     * @return an HTTP 200 response with the authentication cookies
+     */
+    private ResponseEntity<Void> sessionCookies(br.com.reservaai.core.identity.internal.auth.dto.RecoveryJwtTokenDto auth) {
+        String token = auth.token();
+        String role = String.valueOf(auth.role());
+
+        ResponseCookie tokenCookie = ResponseCookie.from("token", token)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(JwtTokenService.SESSION_DURATION)
+                .build();
+
+        ResponseCookie roleCookie = ResponseCookie.from("role", role)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(JwtTokenService.SESSION_DURATION)
+                .build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, tokenCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, roleCookie.toString())
+                .build();
+    }
+
+    /**
      * Resets the password of the user identified by the informed email.
      *
+     * Only the account owner or an administrator can reset a password.
+     *
      * @param resetPasswordDto the reset data (email and new password)
+     * @param authentication the authentication of the user making the request
      * @return an HTTP 200 response after the password is updated
      */
     @Operation(
@@ -108,6 +203,7 @@ public class AuthController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Password reset successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "403", description = "The user cannot reset the password of another account"),
             @ApiResponse(responseCode = "404", description = "No user found with the informed email"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
@@ -118,9 +214,10 @@ public class AuthController {
                     required = true
             )
             @RequestBody
-            @Valid ResetPasswordDto resetPasswordDto
+            @Valid ResetPasswordDto resetPasswordDto,
+            org.springframework.security.core.Authentication authentication
     ) {
-        authService.resetPassword(resetPasswordDto);
+        authService.resetPassword(resetPasswordDto, authentication.getName());
         return ResponseEntity.ok().build();
     }
 
