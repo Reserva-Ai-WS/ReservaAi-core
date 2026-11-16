@@ -32,6 +32,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenBlacklist blacklist;
     private final AccountMailSender accountMail;
+    private final PasswordResetCodes resetCodes;
 
     /**
      * Checks the user's credentials and generates a JWT token.
@@ -70,13 +71,14 @@ public class AuthService {
      * The provisional password is checked again here, so only whoever received the e-mail can use it.
      *
      * @param dto the username, the provisional password and the new password
+     * @return the token and the role of the user, who is logged in right after the change
      * @throws org.springframework.security.authentication.BadCredentialsException if the username or the
      *         provisional password is wrong (HTTP 401)
      * @throws br.com.reservaai.core.shared.exceptions.ConflictException if the account already has its own
      *         password (HTTP 409)
      */
     @Transactional
-    public void firstAccess(br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto dto) {
+    public RecoveryJwtTokenDto firstAccess(br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto dto) {
         var user = userRepository.findByEmailOrRegistration(dto.username(), dto.username())
                 .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException(
                         "Usuário ou senha inválidos."));
@@ -100,6 +102,64 @@ public class AuthService {
         userRepository.save(user);
 
         accountMail.sendPasswordReset(user.getName(), user.getEmail());
+
+        return new RecoveryJwtTokenDto(jwtTokenService.generateToken(new UserDetailsImpl(user)), user.getRole());
+    }
+
+    /**
+     * Sends a 6-digit recovery code to the e-mail of the account. It answers the same way when the
+     * account does not exist, so the endpoint does not reveal which users are registered.
+     *
+     * @param username the e-mail or the registration of the account
+     */
+    @Transactional(readOnly = true)
+    public void requestPasswordReset(String username) {
+        userRepository.findByEmailOrRegistration(username.trim(), username.trim()).ifPresent(user ->
+                accountMail.sendPasswordResetCode(user.getName(), user.getEmail(), resetCodes.issue(user.getEmail())));
+    }
+
+    /**
+     * Checks the recovery code, without consuming it (the front uses it to open the new password step).
+     *
+     * @param username the e-mail or the registration of the account
+     * @param code     the 6-digit code
+     * @throws org.springframework.web.server.ResponseStatusException 400 if the code is wrong or expired
+     */
+    public void verifyResetCode(String username, String code) {
+        var user = findForReset(username);
+        if (user == null || !resetCodes.verify(user.getEmail(), code)) {
+            throw invalidCode();
+        }
+    }
+
+    /**
+     * Sets the new password using the recovery code, which is discarded afterwards.
+     *
+     * @param dto the account, the code and the new password
+     * @throws org.springframework.web.server.ResponseStatusException 400 if the code is wrong or expired
+     */
+    @Transactional
+    public void confirmPasswordReset(br.com.reservaai.core.identity.internal.auth.dto.ConfirmPasswordResetDto dto) {
+        var user = findForReset(dto.username());
+        if (user == null || !resetCodes.verify(user.getEmail(), dto.code())) {
+            throw invalidCode();
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(dto.newPassword()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+        resetCodes.consume(user.getEmail());
+
+        accountMail.sendPasswordReset(user.getName(), user.getEmail());
+    }
+
+    private br.com.reservaai.core.identity.internal.user.entity.User findForReset(String username) {
+        return userRepository.findByEmailOrRegistration(username.trim(), username.trim()).orElse(null);
+    }
+
+    private org.springframework.web.server.ResponseStatusException invalidCode() {
+        return new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST, "Código inválido ou expirado.");
     }
 
     /**

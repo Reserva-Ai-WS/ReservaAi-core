@@ -98,7 +98,7 @@ O cadastro (`POST /users/register`) **não recebe senha**: o sistema gera uma se
 A matrícula deve ter exatamente 5 números e o e-mail e a matrícula não podem se repetir (409).
 
 Enquanto a senha provisória não for trocada, o login responde **428 (Precondition Required)** e não gera token.
-O usuário troca a senha em `POST /auth/first-access` (público) e depois faz login normalmente:
+O usuário troca a senha em `POST /auth/first-access` (público). A resposta já é um login: 200 com os cookies `token` e `role`, sem precisar entrar de novo:
 
    ```
    {
@@ -176,7 +176,7 @@ Todos sob `/api/v1`. Exceto o login e o primeiro acesso, exigem `Authorization: 
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/auth/login` | Login (público) |
-| POST | `/auth/first-access` | Troca a senha provisória no primeiro acesso (público) |
+| POST | `/auth/first-access` | Troca a senha provisória e já autentica (público) |
 | POST | `/auth/logout` | Encerra a sessão (invalida o token) |
 | GET | `/auth/validate` | 204 enquanto o token for válido |
 | POST | `/auth/reset-password` | Redefine a senha (própria conta ou ADMIN) |

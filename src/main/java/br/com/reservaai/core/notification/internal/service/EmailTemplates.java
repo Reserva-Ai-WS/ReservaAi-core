@@ -90,6 +90,13 @@ final class EmailTemplates {
                         + button("Acessar", loginUrl));
     }
 
+    static String passwordResetCode(String name, String code) {
+        return layout("Recuperação de senha", name,
+                paragraph("Recebemos um pedido para redefinir a sua senha. Digite o código abaixo na tela de recuperação.")
+                        + details("Código de recuperação", code)
+                        + paragraph("O código vale por 10 minutos. Se não foi você, ignore este e-mail: a sua senha continua a mesma."));
+    }
+
     private static String paragraph(String text) {
         return "<p style=\"margin:0 0 16px;font-size:15px;line-height:1.6;color:" + TEXT + "\">" + e(text) + "</p>";
     }

@@ -1,7 +1,9 @@
 package br.com.reservaai.core.identity.internal.auth.service;
 
 import br.com.reservaai.core.identity.enums.Role;
+import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto;
+import br.com.reservaai.core.identity.internal.auth.dto.RecoveryJwtTokenDto;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.shared.AccountMailSender;
@@ -34,6 +36,9 @@ class FirstAccessTest {
     @Mock
     private AccountMailSender accountMail;
 
+    @Mock
+    private JwtTokenService jwtTokenService;
+
     @InjectMocks
     private AuthService service;
 
@@ -52,14 +57,18 @@ class FirstAccessTest {
     }
 
     @Test
-    @DisplayName("Should save the new password, clear the flag and warn by e-mail")
+    @DisplayName("Should save the new password, clear the flag, warn by e-mail and log the user in")
     void shouldChangeProvisionalPassword() {
         when(userRepository.findByEmailOrRegistration("12345", "12345")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Provisoria1", "hash-provisoria")).thenReturn(true);
         when(passwordEncoder.encode("NovaSenha@1")).thenReturn("hash-nova");
 
-        service.firstAccess(new FirstAccessDto("12345", "Provisoria1", "NovaSenha@1"));
+        when(jwtTokenService.generateToken(any(UserDetailsImpl.class))).thenReturn("jwt-gerado");
 
+        RecoveryJwtTokenDto result = service.firstAccess(new FirstAccessDto("12345", "Provisoria1", "NovaSenha@1"));
+
+        assertEquals("jwt-gerado", result.token());
+        assertEquals(Role.SENAI, result.role());
         assertEquals("hash-nova", user.getPasswordHash());
         assertFalse(user.isMustChangePassword());
         verify(userRepository).save(user);
