@@ -68,10 +68,11 @@ public class DeviceService implements DeviceApi {
     }
 
     /**
-     * Counts the registered devices of a category.
+     * Counts the devices of a category that can be reserved, that is, the ones marked as available.
+     * Devices marked as unavailable are not part of the stock offered to reservations.
      *
      * @param deviceCategories the device category name, case-insensitive
-     * @return the number of devices in the category, or {@code 0} if the name is not a valid category
+     * @return the number of available devices in the category, or {@code 0} if the name is not a valid category
      */
     @Override
     @Transactional(readOnly = true)
@@ -82,7 +83,7 @@ public class DeviceService implements DeviceApi {
         } catch (IllegalArgumentException e) {
             return 0;
         }
-        return repository.countByDeviceCategories(parsed);
+        return repository.countByDeviceCategoriesAndDeviceAvailability(parsed, DeviceAvailability.AVAILABLE);
     }
 
     /**
@@ -228,7 +229,11 @@ public class DeviceService implements DeviceApi {
             throw new NotFoundException("Dispositivos não encontrados: " + missingSerialNumbers);
         }
 
-        long remaining = repository.countByDeviceCategories(request.deviceCategory()) - devices.size();
+        long removedAvailable = devices.stream()
+                .filter(device -> device.getDeviceAvailability() == DeviceAvailability.AVAILABLE)
+                .count();
+        long remaining = repository.countByDeviceCategoriesAndDeviceAvailability(
+                request.deviceCategory(), DeviceAvailability.AVAILABLE) - removedAvailable;
         removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(request.deviceCategory().name(), remaining));
 
         repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());

@@ -54,7 +54,8 @@ public class DeviceMapper {
         return new DeviceResponse(
                 entity.getId(),
                 entity.getDeviceCategories(),
-                entity.getSerialNumber()
+                entity.getSerialNumber(),
+                entity.getDeviceAvailability() == br.com.reservaai.core.devices.enums.DeviceAvailability.AVAILABLE
         );
 
     }

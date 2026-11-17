@@ -37,6 +37,13 @@ public record DeviceResponse(
                 example = "TAB001",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        String serialNumber
+        String serialNumber,
+
+        @Schema(
+                description = "Whether the device is currently available for reservation",
+                example = "true",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        boolean available
 ) {
 }
