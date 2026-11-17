@@ -1,5 +1,6 @@
 package br.com.reservaai.core.devices.internal.service;
 
+import br.com.reservaai.core.devices.enums.DeviceAvailability;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
 import br.com.reservaai.core.devices.internal.repository.DeviceRepository;
@@ -61,10 +62,10 @@ class DeviceQueryTest {
     }
 
     @Test
-    @DisplayName("Should count the devices of a valid category")
+    @DisplayName("Should count only the available devices of a valid category")
     void shouldCountDevicesOfAValidCategory() {
 
-        when(repository.countByDeviceCategories(DeviceCategories.TABLET)).thenReturn(5L);
+        when(repository.countByDeviceCategoriesAndDeviceAvailability(DeviceCategories.TABLET, DeviceAvailability.AVAILABLE)).thenReturn(5L);
 
         assertEquals(5L, service.countByDeviceCategories("TABLET"));
 
@@ -75,7 +76,7 @@ class DeviceQueryTest {
     @DisplayName("Should ignore case and surrounding spaces of the category")
     void shouldIgnoreCaseAndSpacesOfTheCategory() {
 
-        when(repository.countByDeviceCategories(DeviceCategories.NOTEBOOK)).thenReturn(3L);
+        when(repository.countByDeviceCategoriesAndDeviceAvailability(DeviceCategories.NOTEBOOK, DeviceAvailability.AVAILABLE)).thenReturn(3L);
 
         assertEquals(3L, service.countByDeviceCategories("  notebook "));
 
@@ -88,14 +89,14 @@ class DeviceQueryTest {
 
         assertEquals(0L, service.countByDeviceCategories("MOUSE"));
 
-        verify(repository, never()).countByDeviceCategories(any(DeviceCategories.class));
+        verify(repository, never()).countByDeviceCategoriesAndDeviceAvailability(any(DeviceCategories.class), any(DeviceAvailability.class));
     }
 
     @Test
     @DisplayName("Should return zero when there are no devices of the category")
     void shouldReturnZeroWhenThereAreNoDevices() {
 
-        when(repository.countByDeviceCategories(DeviceCategories.HEADPHONE)).thenReturn(0L);
+        when(repository.countByDeviceCategoriesAndDeviceAvailability(DeviceCategories.HEADPHONE, DeviceAvailability.AVAILABLE)).thenReturn(0L);
 
         assertEquals(0L, service.countByDeviceCategories("HEADPHONE"));
     }

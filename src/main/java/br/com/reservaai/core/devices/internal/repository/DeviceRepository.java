@@ -72,4 +72,14 @@ public interface DeviceRepository extends JpaRepository<Device, UUID> {
      * @return the number of devices in the category
      */
     long countByDeviceCategories(DeviceCategories deviceCategories);
+
+    /**
+     * Counts the devices of a category that are in the given availability state.
+     *
+     * @param deviceCategories   the device category
+     * @param deviceAvailability the availability state
+     * @return the number of matching devices
+     */
+    long countByDeviceCategoriesAndDeviceAvailability(DeviceCategories deviceCategories,
+                                                      br.com.reservaai.core.devices.enums.DeviceAvailability deviceAvailability);
 }
