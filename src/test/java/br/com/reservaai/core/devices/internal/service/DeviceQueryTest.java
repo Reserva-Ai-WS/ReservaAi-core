@@ -69,7 +69,7 @@ class DeviceQueryTest {
 
         assertEquals(5L, service.countByDeviceCategories("TABLET"));
 
-        verify(repository).countByDeviceCategories(DeviceCategories.TABLET);
+        verify(repository).countByDeviceCategoriesAndDeviceAvailability(DeviceCategories.TABLET, DeviceAvailability.AVAILABLE);
     }
 
     @Test
@@ -80,7 +80,7 @@ class DeviceQueryTest {
 
         assertEquals(3L, service.countByDeviceCategories("  notebook "));
 
-        verify(repository).countByDeviceCategories(DeviceCategories.NOTEBOOK);
+        verify(repository).countByDeviceCategoriesAndDeviceAvailability(DeviceCategories.NOTEBOOK, DeviceAvailability.AVAILABLE);
     }
 
     @Test
