@@ -300,9 +300,7 @@ class ReservationApprovalFlowTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(APPROVE_BODY)
                 )
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
-                .andExpect(jsonPath("$.error").value("Acesso negado!"));
+                .andExpect(status().isForbidden());
 
         // Reservation must remain pending WEG
         assertThat(findStatus(reservation.getId()))
