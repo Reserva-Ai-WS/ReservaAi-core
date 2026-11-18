@@ -1,5 +1,6 @@
 package br.com.reservaai.core.devices.internal.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.devices.DeviceRemovalGuard;
 import br.com.reservaai.core.devices.enums.DeviceAvailability;
@@ -43,6 +44,7 @@ public class DeviceService implements DeviceApi {
      * @param id Unique identifier of the device.
      * @return {@code true} if a device with the given id exists, {@code false} otherwise.
      */
+    @PreAuthorize("isAuthenticated()")
     @Override
     public boolean exists(UUID id) {
         return repository.existsById(id);
@@ -54,6 +56,7 @@ public class DeviceService implements DeviceApi {
      * @param category the category name, case-insensitive and ignoring surrounding spaces
      * @return {@code true} if the category exists
      */
+    @PreAuthorize("isAuthenticated()")
     @Override
     public boolean isValidCategory(String category) {
         if (category == null) {
@@ -74,6 +77,7 @@ public class DeviceService implements DeviceApi {
      * @param deviceCategories the device category name, case-insensitive
      * @return the number of available devices in the category, or {@code 0} if the name is not a valid category
      */
+    @PreAuthorize("isAuthenticated()")
     @Override
     @Transactional(readOnly = true)
     public long countByDeviceCategories(String deviceCategories) {
@@ -96,6 +100,7 @@ public class DeviceService implements DeviceApi {
      * @param category the category of the devices being created or removed
      * @throws ForbiddenException if the role cannot manage the category
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     public void assertCanManageCategory(String username, DeviceCategories category) {
         String role = userApi.findByRole(username);
 
@@ -118,6 +123,7 @@ public class DeviceService implements DeviceApi {
      * @return a response containing the created device and its resource URI
      * @throws DeviceAlreadyExistsException if a device with the given serial number already exists
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
     public ResponseEntity<List<DeviceResponse>> create(DeviceRequest request) {
         if (new HashSet<>(request.serialNumbers()).size() != request.serialNumbers().size()) {
@@ -148,6 +154,7 @@ public class DeviceService implements DeviceApi {
      *
      * @return the list of all devices mapped to response DTOs
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional(readOnly = true)
     public List<DeviceResponse> listAll()
     {
@@ -167,6 +174,7 @@ public class DeviceService implements DeviceApi {
      * @throws ForbiddenException if the user's role is not allowed to change the availability,
      *                            either in general or for one of the requested device categories
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
     public List<DeviceResponse> changeAvailability(String username, DeviceRequest request)
     {
@@ -216,6 +224,7 @@ public class DeviceService implements DeviceApi {
      * @throws NotFoundException if one or more serial numbers do not match existing devices in the specified category
      * @throws org.springframework.web.server.ResponseStatusException HTTP 400 if active reservations depend on the devices
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
     public void remove(DeviceRequest request) {
         List<Device> devices = repository.findAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());

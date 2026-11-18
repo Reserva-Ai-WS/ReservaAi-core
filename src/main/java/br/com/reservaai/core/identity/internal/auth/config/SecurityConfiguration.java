@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.config;
 
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import br.com.reservaai.core.identity.internal.auth.filter.UserAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +26,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfiguration {
 

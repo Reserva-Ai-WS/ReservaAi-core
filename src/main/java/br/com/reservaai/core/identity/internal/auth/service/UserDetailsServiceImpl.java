@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
@@ -28,6 +29,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
      * @return the user details
      * @throws UsernameNotFoundException if the user is not found
      */
+    @PreAuthorize("permitAll()")
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository.findByEmailOrRegistration(username, username)

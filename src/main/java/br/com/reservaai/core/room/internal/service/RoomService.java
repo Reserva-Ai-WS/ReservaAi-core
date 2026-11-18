@@ -1,5 +1,6 @@
 package br.com.reservaai.core.room.internal.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomRemovalGuard;
 import br.com.reservaai.core.room.RoomSummary;
@@ -40,6 +41,7 @@ public class RoomService implements RoomApi {
      * @return An {@link Optional} containing a {@link RoomSummary} with the room's id, capacity and location,
      *         or an empty {@link Optional} if no room is found with the given id.
      */
+    @PreAuthorize("isAuthenticated()")
     @Override
     @Transactional(readOnly = true)
     public Optional<RoomSummary> findById(UUID id) {
@@ -53,6 +55,7 @@ public class RoomService implements RoomApi {
      * @param id Unique identifier of the room.
      * @return {@code true} if a room with the given id exists, {@code false} otherwise.
      */
+    @PreAuthorize("isAuthenticated()")
     @Override
     @Transactional(readOnly = true)
     public boolean exists(UUID id) {
@@ -64,6 +67,7 @@ public class RoomService implements RoomApi {
      *
      * @return the summaries of all registered rooms
      */
+    @PreAuthorize("isAuthenticated()")
     @Override
     @Transactional(readOnly = true)
     public List<RoomSummary> findAll() {
@@ -78,6 +82,7 @@ public class RoomService implements RoomApi {
      * @param requestDTO Payload containing room registration details.
      * @return {@link RoomResponse} containing details of the saved room.
      */
+    @PreAuthorize("hasRole('WEG')")
     @Transactional
     public RoomResponse register(RoomRequest requestDTO){
 
@@ -98,6 +103,7 @@ public class RoomService implements RoomApi {
      *
      * @return the list of registered rooms
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public List<RoomResponse> listAll(){
         return mapper.toResponseList(repository.findAll());
@@ -110,6 +116,7 @@ public class RoomService implements RoomApi {
      * @throws NotFoundException if the room does not exist
      * @throws org.springframework.web.server.ResponseStatusException HTTP 400 if the room has active reservations
      */
+    @PreAuthorize("hasRole('WEG')")
     @Transactional
     public void removeRoom(UUID id){
         Room room = repository.findById(id)
