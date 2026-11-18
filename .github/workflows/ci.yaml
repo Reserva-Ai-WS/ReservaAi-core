@@ -33,3 +33,10 @@ jobs:
 
       - name: Build and run tests
         run: mvn --batch-mode clean test
+
+      - name: Upload JaCoCo Coverage Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-coverage-report
+          path: target/site/jacoco/
