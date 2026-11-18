@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.internal.auth.dto.RecoveryJwtTokenDto;
@@ -40,6 +41,7 @@ public class AuthService {
      * @param loginUserDto the login data (username and password)
      * @return an object with the generated token
      */
+    @PreAuthorize("permitAll()")
     public RecoveryJwtTokenDto authenticateUser(LoginUserDto loginUserDto) {
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
                 new UsernamePasswordAuthenticationToken(loginUserDto.username(), loginUserDto.password());
@@ -61,6 +63,7 @@ public class AuthService {
      *
      * @param token the JWT sent in the request
      */
+    @PreAuthorize("isAuthenticated()")
     public void logout(String token) {
         DecodedJWT decoded = jwtTokenService.verify(token);
         blacklist.revoke(decoded.getId(), decoded.getExpiresAtAsInstant());
@@ -77,6 +80,7 @@ public class AuthService {
      * @throws br.com.reservaai.core.shared.exceptions.ConflictException if the account already has its own
      *         password (HTTP 409)
      */
+    @PreAuthorize("permitAll()")
     @Transactional
     public RecoveryJwtTokenDto firstAccess(br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto dto) {
         var user = userRepository.findByEmailOrRegistration(dto.username(), dto.username())
@@ -112,6 +116,7 @@ public class AuthService {
      *
      * @param username the e-mail or the registration of the account
      */
+    @PreAuthorize("permitAll()")
     @Transactional(readOnly = true)
     public void requestPasswordReset(String username) {
         userRepository.findByEmailOrRegistration(username.trim(), username.trim()).ifPresent(user ->
@@ -125,6 +130,7 @@ public class AuthService {
      * @param code     the 6-digit code
      * @throws org.springframework.web.server.ResponseStatusException 400 if the code is wrong or expired
      */
+    @PreAuthorize("permitAll()")
     public void verifyResetCode(String username, String code) {
         var user = findForReset(username);
         if (user == null || !resetCodes.verify(user.getEmail(), code)) {
@@ -138,6 +144,7 @@ public class AuthService {
      * @param dto the account, the code and the new password
      * @throws org.springframework.web.server.ResponseStatusException 400 if the code is wrong or expired
      */
+    @PreAuthorize("permitAll()")
     @Transactional
     public void confirmPasswordReset(br.com.reservaai.core.identity.internal.auth.dto.ConfirmPasswordResetDto dto) {
         var user = findForReset(dto.username());
@@ -169,6 +176,7 @@ public class AuthService {
      * @param actingUsername   the e-mail or registration of the authenticated user
      * @throws NotFoundException if no user is registered with the informed email
      */
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     public void resetPassword(ResetPasswordDto resetPasswordDto, String actingUsername) {
         var target = userRepository.findByEmail(resetPasswordDto.email())
@@ -195,6 +203,7 @@ public class AuthService {
      * @param resetPasswordDto the reset data (email and new password)
      * @throws NotFoundException if no user is registered with the informed email
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void resetPassword(ResetPasswordDto resetPasswordDto) {
         var user = userRepository.findByEmail(resetPasswordDto.email())

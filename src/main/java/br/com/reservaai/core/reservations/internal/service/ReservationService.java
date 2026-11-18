@@ -1,5 +1,6 @@
 package br.com.reservaai.core.reservations.internal.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
@@ -97,6 +98,7 @@ public class ReservationService {
      * @throws UsernameNotFoundException if no user is found for the given username.
      * @throws ResponseStatusException   if the request violates the reservation rules (HTTP 422).
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional
     public ReservationResponse create(ReservationRequest request, String username) {
 
@@ -140,6 +142,7 @@ public class ReservationService {
      * @throws ForbiddenException         if the user does not have permission to decide at the current approval stage.
      * @throws ConflictException          if the reservation is not awaiting a decision.
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
     public ReservationDecisionResponse approveRoomReservation(ReservationDecisionRequest request, String username, UUID reservationId) {
         Reservation reservation = repository.findById(reservationId)
@@ -271,6 +274,7 @@ public class ReservationService {
      * @throws ForbiddenException        if the reservation belongs to another user (HTTP 403).
      * @throws ConflictException         if the reservation can no longer be cancelled (HTTP 409).
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional
     public ReservationResponse cancelReservations(UUID id, String username) {
 
@@ -333,6 +337,7 @@ public class ReservationService {
      * @throws ForbiddenException        if the reservation belongs to another user (HTTP 403).
      * @throws ConflictException         if the reservation can no longer be cancelled (HTTP 409).
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional
     public ReservationResponse cancelDeviceReservations(UUID id, String username) {
 
@@ -437,6 +442,7 @@ public class ReservationService {
      * @return Rooms free for the whole period.
      * @throws ResponseStatusException if the period is invalid (HTTP 422).
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public List<AvailableRoomResponse> availableRooms(ZonedDateTime startAt, ZonedDateTime endAt) {
         validatePeriod(startAt, endAt);
@@ -458,6 +464,7 @@ public class ReservationService {
      * @return Free units, never negative.
      * @throws ResponseStatusException if the category or period is invalid (HTTP 422).
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public AvailableDevicesResponse availableDevices(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
         if (category == null || category.isBlank()) {
@@ -477,6 +484,7 @@ public class ReservationService {
      *
      * @return a list of approved reservations
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> viewMonthlyReservations() {
         ZonedDateTime start = ZonedDateTime.now(ZONE).withDayOfMonth(1)
@@ -567,6 +575,7 @@ public class ReservationService {
      * @return the list of the user's reservations
      * @throws UsernameNotFoundException if the user is not found
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> myReservations(String username) {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
@@ -582,6 +591,7 @@ public class ReservationService {
      * @return the pending room reservations the user can review
      * @throws ForbiddenException if the user's role is neither MANAGEMENT nor WEG (HTTP 403)
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> searchPendingReservations(String username) {
         String role = userApi.findByRole(username);
@@ -614,6 +624,7 @@ public class ReservationService {
      * @throws
     ForbiddenException if the user's role is not WEG (HTTP 403)
      */
+    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> searchApprovedReservations(String username) {
         String role = userApi.findByRole(username);
