@@ -238,4 +238,4 @@ public class UserService implements UserApi {
 
         removeUser(email);
     }
-}
+}
