@@ -67,7 +67,6 @@ public class UserService implements UserApi {
      * @param id the user's id.
      * @return an {@link Optional} with the {@link UserSummary}, or empty if the user does not exist.
      */
-    // Also called by the notification listener, which runs without a logged-in user.
     @PreAuthorize("permitAll()")
     @Override
     @Transactional(readOnly = true)
@@ -237,5 +236,28 @@ public class UserService implements UserApi {
         }
 
         removeUser(email);
+    }
+
+    /**
+     * Updates an existing user's data by their unique identifier.
+     *
+     * @param id      the unique identifier (UUID) of the user to update
+     * @param request the request payload containing the updated user data
+     * @return the updated {@link UserResponse}
+     * @throws NotFoundException if no user is found with the given ID (HTTP 404)
+     */
+    @Transactional
+    public UserResponse alterUserData(UUID id, UserRequest request) {
+        User user = repository.findById(id).orElseThrow(() ->
+                new NotFoundException("Usuário não foi encontrado!"));
+
+        user.setName(request.name());
+        user.setEmail(request.email());
+        user.setRegistration(request.registration());
+        user.setRole(request.role());
+
+        User updatedUser = repository.save(user);
+
+        return mapper.toResponse(updatedUser);
     }
 }
