@@ -20,6 +20,8 @@ import java.util.UUID;
  * @param endAt       Date and time when the reservation ends.
  * @param purpose     Purpose or reason for the reservation.
  * @param createdAt   Date and time when the reservation was created.
+ * @param requesterName Name of the user who requested the reservation (filled in the review lists, otherwise {@code null}).
+ * @param requesterRole Role label of the user who requested the reservation (filled in the review lists, otherwise {@code null}).
  * @since v1.0
  * @author Murilo Heitor Joly
  */
@@ -102,6 +104,20 @@ public record ReservationResponse(
                 example = "2026-10-27T09:15:00",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        ZonedDateTime createdAt
+        ZonedDateTime createdAt,
+
+        @Schema(
+                description = "Name of the user who requested the reservation",
+                example = "Igor Rebolla",
+                nullable = true
+        )
+        String requesterName,
+
+        @Schema(
+                description = "Role label of the user who requested the reservation",
+                example = "SENAI",
+                nullable = true
+        )
+        String requesterRole
 ) {
 }
