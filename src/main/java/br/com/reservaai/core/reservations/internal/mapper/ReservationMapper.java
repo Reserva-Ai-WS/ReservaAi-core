@@ -1,5 +1,6 @@
 package br.com.reservaai.core.reservations.internal.mapper;
 
+import br.com.reservaai.core.identity.UserSummary;
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.dto.ReservationDecisionRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationDecisionResponse;
@@ -68,6 +69,21 @@ public class ReservationMapper {
      * @return {@link ReservationResponse} containing public reservation attributes.
      */
     public ReservationResponse toResponse(Reservation reservation, String roomName){
+        return toResponse(reservation, roomName, null, null);
+    }
+
+    /**
+     * Converts a {@link Reservation} entity into a {@link ReservationResponse} DTO that also carries
+     * the name and the role of the requester.
+     *
+     * @param reservation   The {@link Reservation} entity to convert.
+     * @param roomName      the name of the room
+     * @param requesterName the name of the user who made the reservation
+     * @param requesterRole the role label of the user who made the reservation
+     * @return {@link ReservationResponse} containing public reservation attributes.
+     */
+    public ReservationResponse toResponse(Reservation reservation, String roomName,
+                                          String requesterName, String requesterRole){
 
         return new ReservationResponse(
                 reservation.getId(),
@@ -80,8 +96,33 @@ public class ReservationMapper {
                 local(reservation.getStartAt()),
                 local(reservation.getEndAt()),
                 reservation.getPurpose(),
-                local(reservation.getCreatedAt())
+                local(reservation.getCreatedAt()),
+                requesterName,
+                requesterRole
         );
+    }
+
+    /**
+     * Converts a list of {@link Reservation} entities into {@link ReservationResponse} DTOs, filling
+     * the room name and the requester data.
+     *
+     * @param reservations List of {@link Reservation} entities.
+     * @param roomNames    Room names by room id; may be empty.
+     * @param requesters   Requesters by user id; may be empty.
+     * @return List of mapped {@link ReservationResponse} DTOs.
+     */
+    public List<ReservationResponse> toResponseList(List<Reservation> reservations, Map<UUID, String> roomNames,
+                                                    Map<UUID, UserSummary> requesters) {
+        return reservations.stream()
+                .map(r -> {
+                    UserSummary requester = requesters.get(r.getRequesterId());
+                    return toResponse(
+                            r,
+                            r.getRoomId() == null ? null : roomNames.get(r.getRoomId()),
+                            requester == null ? null : requester.name(),
+                            requester == null ? null : requester.roleName());
+                })
+                .toList();
     }
 
     /**

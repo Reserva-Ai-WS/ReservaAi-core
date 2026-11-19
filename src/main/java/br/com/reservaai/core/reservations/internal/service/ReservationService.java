@@ -653,14 +653,11 @@ public class ReservationService {
             List<UUID> senaiUsers = userApi.findIdsByRole("SENAI");
             if (senaiUsers.isEmpty()) return List.of();
 
-            return mapper.toResponseList(
-                    repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(ReservationStatus.PENDING_SENAI, senaiUsers),
-                    roomNames());
+            return withRequesters(
+                    repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(ReservationStatus.PENDING_SENAI, senaiUsers));
         }
 
-        return mapper.toResponseList(
-                repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.PENDING_WEG),
-                roomNames());
+        return withRequesters(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.PENDING_WEG));
     }
 
     /**
@@ -684,9 +681,23 @@ public class ReservationService {
         }
 
 
-        return mapper.toResponseList(
-                repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.APPROVED),
-                roomNames());
+        return withRequesters(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.APPROVED));
+    }
+
+    /**
+     * Maps the reservations to responses that include the room name and the name and role of the requester.
+     *
+     * @param reservations the reservations to map
+     * @return the mapped responses
+     */
+    private List<ReservationResponse> withRequesters(List<Reservation> reservations) {
+        Map<UUID, UserSummary> requesters = new HashMap<>();
+        reservations.stream()
+                .map(Reservation::getRequesterId)
+                .distinct()
+                .forEach(id -> userApi.findById(id).ifPresent(user -> requesters.put(id, user)));
+
+        return mapper.toResponseList(reservations, roomNames(), requesters);
     }
 
     /**
