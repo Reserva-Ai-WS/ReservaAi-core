@@ -8,10 +8,15 @@ import br.com.reservaai.core.identity.internal.auth.dto.LoginUserDto;
 import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.auth.service.AuthService;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
+import br.com.reservaai.core.identity.internal.auth.service.LoginAttemptLimiter;
+import br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.AuthenticationException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +38,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginAttemptLimiter loginLimiter;
+
+    /**
+     * Whether the client address comes from the {@code X-Forwarded-For} header (set by the front-end server
+     * that calls this API). Turn it off if this API is reachable directly by clients.
+     */
+    @Value("${security.login.trust-forwarded-for:true}")
+    private boolean trustForwardedFor;
 
     /**
      * Authenticates a user and creates authentication cookies.
@@ -49,6 +62,7 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
             @ApiResponse(responseCode = "401", description = "Invalid username or password"),
             @ApiResponse(responseCode = "428", description = "Provisional password: the user must choose a new one (first access)"),
+            @ApiResponse(responseCode = "429", description = "Too many wrong attempts: the account or the address is blocked for a while (Retry-After header)"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PostMapping("/login")
@@ -58,9 +72,24 @@ public class AuthController {
                     required = true
             )
             @RequestBody
-            @Valid LoginUserDto loginUserDto
+            @Valid LoginUserDto loginUserDto,
+            HttpServletRequest request
     ) {
-        return sessionCookies(authService.authenticateUser(loginUserDto));
+        String ip = clientIp(request);
+        loginLimiter.checkAllowed(ip, loginUserDto.username());
+
+        try {
+            var auth = authService.authenticateUser(loginUserDto);
+            loginLimiter.recordSuccess(loginUserDto.username());
+            return sessionCookies(auth);
+        } catch (PasswordChangeRequiredException e) {
+            // the password was right (it is the provisional one): this is not a failed guess
+            loginLimiter.recordSuccess(loginUserDto.username());
+            throw e;
+        } catch (AuthenticationException e) {
+            loginLimiter.recordFailure(ip, loginUserDto.username());
+            throw e;
+        }
     }
 
     /**
@@ -93,11 +122,40 @@ public class AuthController {
             @ApiResponse(responseCode = "200", description = "Password changed; the JWT and role cookies are set"),
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
             @ApiResponse(responseCode = "401", description = "Invalid username or provisional password"),
-            @ApiResponse(responseCode = "409", description = "The account does not need a password change")
+            @ApiResponse(responseCode = "409", description = "The account does not need a password change"),
+            @ApiResponse(responseCode = "429", description = "Too many wrong attempts: blocked for a while (Retry-After header)")
     })
     @PostMapping("/first-access")
-    public ResponseEntity<Void> firstAccess(@RequestBody @Valid FirstAccessDto dto) {
-        return sessionCookies(authService.firstAccess(dto));
+    public ResponseEntity<Void> firstAccess(@RequestBody @Valid FirstAccessDto dto, HttpServletRequest request) {
+        String ip = clientIp(request);
+        loginLimiter.checkAllowed(ip, dto.username());
+
+        try {
+            var auth = authService.firstAccess(dto);
+            loginLimiter.recordSuccess(dto.username());
+            return sessionCookies(auth);
+        } catch (AuthenticationException e) {
+            // wrong username or provisional password
+            loginLimiter.recordFailure(ip, dto.username());
+            throw e;
+        }
+    }
+
+    /**
+     * Finds the address of the client, used to limit wrong attempts.
+     *
+     * @param request the HTTP request
+     * @return the first address of {@code X-Forwarded-For} when it is trusted and present; otherwise the
+     *         address of the connection
+     */
+    private String clientIp(HttpServletRequest request) {
+        if (trustForwardedFor) {
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.split(",")[0].trim();
+            }
+        }
+        return request.getRemoteAddr();
     }
 
     /**
