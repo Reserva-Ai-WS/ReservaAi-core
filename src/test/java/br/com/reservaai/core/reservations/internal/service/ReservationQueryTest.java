@@ -350,7 +350,7 @@ class ReservationQueryTest {
         when(repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(
                 ReservationStatus.PENDING_SENAI, List.of(senaiUser))).thenReturn(pending);
         when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
-        when(mapper.toResponseList(pending, Map.of(roomId, "Sala A"))).thenReturn(responses);
+        when(mapper.toResponseList(pending, Map.of(roomId, "Sala A"), Map.of())).thenReturn(responses);
 
         List<ReservationResponse> result = service.searchPendingReservations("gestor@reservaai.local");
 
@@ -384,7 +384,7 @@ class ReservationQueryTest {
         when(userApi.findByRole("weg@reservaai.local")).thenReturn("WEG");
         when(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.PENDING_WEG)).thenReturn(pending);
         when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
-        when(mapper.toResponseList(pending, Map.of(roomId, "Sala A"))).thenReturn(responses);
+        when(mapper.toResponseList(pending, Map.of(roomId, "Sala A"), Map.of())).thenReturn(responses);
 
         List<ReservationResponse> result = service.searchPendingReservations("weg@reservaai.local");
 

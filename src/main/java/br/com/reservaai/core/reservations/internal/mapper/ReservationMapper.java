@@ -120,7 +120,7 @@ public class ReservationMapper {
                             r,
                             r.getRoomId() == null ? null : roomNames.get(r.getRoomId()),
                             requester == null ? null : requester.name(),
-                            requester == null || requester.role() == null ? null : requester.role().name());
+                            requester == null ? null : requester.roleName());
                 })
                 .toList();
     }

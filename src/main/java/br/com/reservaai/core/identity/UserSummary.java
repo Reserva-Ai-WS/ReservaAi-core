@@ -47,4 +47,13 @@ public record UserSummary(
         )
         Role role
 ) {
+
+    /**
+     * Gives the role as text, so other modules do not need to depend on the {@link Role} type.
+     *
+     * @return the role name, or {@code null} when the user has no role
+     */
+    public String roleName() {
+        return role == null ? null : role.name();
+    }
 }
