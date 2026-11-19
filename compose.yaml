@@ -21,7 +21,7 @@ services:
       retries: 10
 
   backend:
-    image: ${DOCKERHUB_USER:-SEU_USUARIO_DOCKERHUB}/reservaai-core:${TAG:-latest}
+    image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-core:${TAG:-latest}
     restart: unless-stopped
     depends_on:
       db:
@@ -40,7 +40,7 @@ services:
       - "8081:8081"   # Swagger: http://localhost:8081/swagger-ui.html
 
   frontend:
-    image: ${DOCKERHUB_USER:-SEU_USUARIO_DOCKERHUB}/reservaai-frontend:${TAG:-latest}
+    image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-frontend:${TAG:-latest}
     restart: unless-stopped
     depends_on:
       - backend

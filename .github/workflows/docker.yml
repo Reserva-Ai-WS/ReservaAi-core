@@ -21,14 +21,14 @@ jobs:
       - name: Login no Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
+          username: viniciuszick08
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tags da imagem
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ vars.DOCKERHUB_USERNAME }}/reservaai-core
+          images: viniciuszick08/reservaai-core
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/develop' }}
             type=ref,event=branch
