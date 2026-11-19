@@ -4,6 +4,7 @@ import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException;
+import br.com.reservaai.core.shared.exceptions.TooManyRequestsException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -274,5 +275,29 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
+    /**
+     * Handles too many attempts (for example wrong passwords at login).
+     *
+     * @param exception the exception with the time the client must wait
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 429 (Too Many Requests) and the {@code Retry-After} header
+     */
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyRequests(
+            TooManyRequestsException exception, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                "Muitas tentativas!",
+                exception.getMessage(),
+                request.getRequestURI(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(exception.getRetryAfterSeconds()))
+                .body(error);
     }
 }
