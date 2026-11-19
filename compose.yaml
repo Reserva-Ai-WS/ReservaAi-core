@@ -1,0 +1,53 @@
+# Reserva Aí — sobe banco, back-end e front-end com um comando:
+#   docker compose up -d
+# Depois abra http://localhost:3000
+name: reservaai
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: reservaai
+      POSTGRES_USER: reservaai
+      POSTGRES_PASSWORD: reservaai
+      TZ: America/Sao_Paulo
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservaai -d reservaai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: ${DOCKERHUB_USER:-SEU_USUARIO_DOCKERHUB}/reservaai-core:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,local   # "local" cria os usuários de teste
+      DB_HOST: db
+      DB_NAME: reservaai
+      DB_USERNAME: reservaai
+      DB_PASSWORD: reservaai
+      JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-por-um-texto-longo-e-aleatorio}
+      JWT_ISSUER: reserva-ai-api
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
+      APP_LOGIN_URL: http://localhost:3000/login
+    ports:
+      - "8081:8081"   # Swagger: http://localhost:8081/swagger-ui.html
+
+  frontend:
+    image: ${DOCKERHUB_USER:-SEU_USUARIO_DOCKERHUB}/reservaai-frontend:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      API_URL: http://backend:8081/api/v1
+    ports:
+      - "3000:3000"
+
+volumes:
+  dbdata:

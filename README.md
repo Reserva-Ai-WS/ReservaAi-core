@@ -10,7 +10,7 @@ O front-end está em outro repositório: **ReservaAi-frontend**.
 - Spring Modulith (módulos: `identity`, `room`, `devices`, `reservations`)
 - Spring Security com JWT
 - Spring Data JPA e Flyway
-- PostgreSQL (produção, AWS RDS) e H2 (desenvolvimento local e testes)
+- PostgreSQL (produção na AWS RDS, local via Docker) e H2 (apenas testes automatizados)
 - Documentação: Swagger UI (springdoc) e Javadoc
 - Maven (wrapper incluído, não precisa instalar o Maven)
 
@@ -28,49 +28,37 @@ O front-end está em outro repositório: **ReservaAi-frontend**.
 - **JDK 21** (confira com `java -version`)
 - **Git**
 
-## Rodando localmente (sem AWS)
+## Rodando localmente com Docker
 
-Este modo usa um banco H2 em memória e cria usuários de teste automaticamente. Os dados são apagados a cada vez que a aplicação para.
+Sobe o PostgreSQL, a API e o front-end de uma vez. Não precisa de Java, Node nem AWS — só do **Docker Desktop**.
 
-1. Abra o CMD ou o Windows PowerShell, clone o repositório e entre na pasta:
-
-   ```bash
-   git clone https://github.com/Reserva-Ai-WS/ReservaAi-core.git
-   ```
-
-2. Entre na pasta criada:
+1. Baixe o arquivo [`compose.yaml`](compose.yaml) (ou clone este repositório) e, na pasta dele, rode:
 
    ```bash
-   cd ReservaAi-core
+   docker compose up -d
    ```
 
-3. Crie o arquivo `.env` na raiz a partir do exemplo:
+2. Aguarde uns 30 segundos (a API leva um pouco para subir) e abra **http://localhost:3000**.
 
-   ```bash
-   copy .env.example .env        # Windows (PowerShell): Copy-Item .env.example .env -Force
-   ```
+| O quê | URL |
+|---|---|
+| Aplicação (front-end) | http://localhost:3000 |
+| Swagger UI | http://localhost:8081/swagger-ui.html |
 
-   Para rodar localmente, basta definir `JWT_SECRET` (qualquer texto longo). As variáveis da AWS podem ficar como estão.
+Comandos úteis:
 
-4. Suba a aplicação com os perfis `test` (banco H2) e `local` (usuários de teste):
+```bash
+docker compose logs -f backend   # ver os logs da API
+docker compose pull              # baixar a versão mais nova das imagens
+docker compose down              # parar (os dados continuam salvos)
+docker compose down -v           # parar e apagar o banco
+```
 
-   ```bash
-   ./mvnw spring-boot:run -Dspring-boot.run.profiles=test,local
-   ```
-
-   No Windows (PowerShell):
-
-   ```powershell
-   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=test,local"
-   ```
-
-5. Quando aparecer `Started CoreApplication`, a API está em **http://localhost:8082**. Você pode realizar as requisições utilizando o Postman ou diretamente pelo nosso Front-End.
-
-   Para usar a interface gráfica, basta clonar o repositório `ReservaAi-frontend` na mesma máquina onde este projeto está localizado.
+Os dados ficam no volume `dbdata`, então sobrevivem a reinícios. O perfil `local` cria os usuários de teste abaixo.
 
 ### Usuários de teste
 
-Usuários criados automaticamente no modo local, todos com a senha `Senha@123` (não precisam trocar a senha):
+Usuários criados automaticamente pelo perfil `local` (ativo no Docker), todos com a senha `Senha@123` (não precisam trocar a senha):
 
 | Perfil | E-mail | Matrícula |
 |---|---|---|
@@ -112,9 +100,8 @@ O usuário troca a senha em `POST /auth/first-access` (público). A resposta já
 
 | O quê | URL |
 |---|---|
-| Swagger UI (testar a API) | http://localhost:8080/swagger-ui.html |
-| Console do H2 | http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:coredb`, usuário `sa`, senha vazia) |
-| Base da API | http://localhost:8080/api/v1 |
+| Swagger UI (testar a API) | http://localhost:8081/swagger-ui.html |
+| Base da API | http://localhost:8081/api/v1 |
 
 Para testar pelo Swagger: use `POST /api/v1/auth/login`, copie o `token` da resposta, clique em **Authorize** e cole o token.
 

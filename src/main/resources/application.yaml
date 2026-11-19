@@ -62,7 +62,7 @@ jwt:
 spring:
   config:
     activate:
-      on-profile: "!test"
+      on-profile: "!test & !docker"
   datasource:
     hikari:
       data-source-properties:
