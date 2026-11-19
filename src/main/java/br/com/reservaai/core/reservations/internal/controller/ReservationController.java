@@ -308,6 +308,38 @@ public class ReservationController {
     }
 
     /**
+     * Administratively cancels an approved room reservation.
+     *
+     * @param id the unique identifier of the approved room reservation to cancel
+     * @return the cancelled reservation with HTTP status 200
+     */
+    @Operation(
+            summary = "Cancel an approved room reservation",
+            description = "Administratively cancels the approved room reservation identified by {id}. "
+                    + "Restricted to WEG staff, who may cancel the reservation even when it was created "
+                    + "by another user. The reservation becomes CANCELLED and the room period is "
+                    + "released for new reservations."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Reservation cancelled and room period released"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
+            @ApiResponse(responseCode = "403", description = "The user does not have the WEG role"),
+            @ApiResponse(responseCode = "404", description = "Reservation not found or not a room reservation"),
+            @ApiResponse(responseCode = "409", description = "The reservation is not APPROVED")
+    })
+    @PatchMapping("/rooms/{id}/approved")
+    public ResponseEntity<ReservationResponse> cancelApprovedRoomReservation(
+            @Parameter(
+                    description = "Unique identifier of the approved room reservation to be cancelled",
+                    example = "550e8400-e29b-41d4-a716-446655440000",
+                    required = true
+            )
+            @PathVariable UUID id
+    ) {
+        return ResponseEntity.ok(service.cancelApprovedRoomReservation(id));
+    }
+
+    /**
      * Cancels the device reservation of the authenticated user.
      *
      * @param id             the unique identifier of the device reservation to cancel
