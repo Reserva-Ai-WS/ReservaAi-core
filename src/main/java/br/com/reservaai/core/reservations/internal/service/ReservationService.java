@@ -319,6 +319,55 @@ public class ReservationService {
     }
 
     /**
+     * Administratively cancels an approved room reservation (US-17, RN-26, RN-27).
+     * <p>
+     * Restricted to WEG staff, who may cancel the reservation even when it was
+     * created by another user. The reservation must exist, must be a room
+     * reservation and must be APPROVED; any other status is rejected with
+     * {@link ConflictException} (HTTP 409). Moving it to CANCELLED takes it out
+     * of {@link ReservationStatus#BLOCKING}, so the room period becomes free for
+     * new reservations, and a {@link ReservationCancelledEvent} is published so
+     * the notification module can warn the original requester.
+     * </p>
+     *
+     * @param id Identifier of the approved room reservation to cancel.
+     * @return {@link ReservationResponse} containing the reservation with CANCELLED status.
+     * @throws NotFoundException    if there is no reservation with the given id, or it is not a room reservation (HTTP 404).
+     * @throws ConflictException    if the reservation is not APPROVED (HTTP 409).
+     */
+    @PreAuthorize("hasRole('WEG')")
+    @Transactional
+    public ReservationResponse cancelApprovedRoomReservation(UUID id) {
+
+        Reservation reservation = repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Reserva não encontrada: " + id));
+
+        if (!reservation.isRoom()) {
+            throw new NotFoundException("A reserva informada não é uma reserva de sala: " + id);
+        }
+        if (reservation.getStatus() != ReservationStatus.APPROVED) {
+            throw new ConflictException("Apenas reservas aprovadas podem ser canceladas por este endpoint.");
+        }
+
+        reservation.setStatus(ReservationStatus.CANCELLED);
+        Reservation cancelled = repository.save(reservation);
+
+        String requesterName = userApi.findById(cancelled.getRequesterId())
+                .map(UserSummary::name)
+                .orElse("Solicitante");
+        events.publishEvent(new ReservationCancelledEvent(
+                requesterName,
+                cancelled.getStartAt().toLocalDateTime(),
+                cancelled.getId(),
+                cancelled.getRequesterId()
+        ));
+
+        RoomSummary room = roomApi.findById(cancelled.getRoomId())
+                .orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
+        return mapper.toResponse(cancelled, room.location());
+    }
+
+    /**
      * Cancels an existing device reservation owned by the authenticated user (US-13, US-14).
      * <p>
      * The reservation must exist, must be a device reservation and must belong to the
