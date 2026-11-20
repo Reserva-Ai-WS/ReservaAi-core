@@ -1,5 +1,6 @@
 package br.com.reservaai.core.room.internal.controller;
 
+import br.com.reservaai.core.room.internal.dto.RoomAvailabilityAlterationRequest;
 import br.com.reservaai.core.room.internal.dto.RoomRequest;
 import br.com.reservaai.core.room.internal.dto.RoomResponse;
 import br.com.reservaai.core.room.internal.service.RoomService;
@@ -132,5 +133,11 @@ public class RoomController {
     ) {
         service.removeRoom(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/availability")
+    public ResponseEntity<RoomResponse> alterAvailability(@PathVariable UUID id,
+                                                          @RequestBody RoomAvailabilityAlterationRequest request) {
+        return ResponseEntity.ok(service.alterAvailability(id, request));
     }
 }
