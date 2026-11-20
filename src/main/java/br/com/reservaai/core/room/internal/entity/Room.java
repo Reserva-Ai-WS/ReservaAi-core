@@ -1,7 +1,9 @@
 package br.com.reservaai.core.room.internal.entity;
 
+import br.com.reservaai.core.room.internal.enums.RoomAvailability;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.UUID;
 
@@ -20,9 +22,9 @@ import java.util.UUID;
 @Table(name = "room")
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class Room {
 
     @Id
@@ -34,4 +36,10 @@ public class Room {
 
     @Column(name = "location",nullable = false)
     private String location;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'AVAILABLE'")
+    @Column(name = "availability", nullable = false)
+    private RoomAvailability availability = RoomAvailability.AVAILABLE;
 }

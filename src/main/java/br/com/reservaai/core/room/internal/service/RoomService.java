@@ -1,5 +1,6 @@
 package br.com.reservaai.core.room.internal.service;
 
+import br.com.reservaai.core.room.internal.dto.RoomAvailabilityAlterationRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomRemovalGuard;
@@ -125,5 +126,18 @@ public class RoomService implements RoomApi {
         removalGuards.forEach(guard -> guard.ensureRoomCanBeRemoved(id));
 
         repository.delete(room);
+    }
+
+    @PreAuthorize("hasRole('WEG')")
+    @Transactional
+    public RoomResponse alterAvailability(UUID id, RoomAvailabilityAlterationRequest request) {
+        Room room = repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Sala não foi encontrada!"));
+
+        room.setAvailability(request.availability());
+
+        Room saved = repository.save(room);
+
+        return mapper.toResponse(saved);
     }
 }
