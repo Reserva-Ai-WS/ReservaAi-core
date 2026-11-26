@@ -32,9 +32,12 @@ O front-end está em outro repositório: **ReservaAi-frontend**.
 
 Sobe o PostgreSQL, a API e o front-end de uma vez. Não precisa de Java, Node nem AWS — só do **Docker Desktop**.
 
-1. Baixe o arquivo [`compose.yaml`](compose.yaml) (ou clone este repositório) e, na pasta dele, rode:
+1. Baixe o arquivo [`compose.yaml`](compose.yaml) ou rode os seguintes comandos:
 
    ```bash
+   mkdir reservaai
+   cd reservaai
+   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/develop/compose.yaml
    docker compose up -d
    ```
 
