@@ -27,6 +27,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.DayOfWeek;
@@ -34,6 +36,8 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 /**
@@ -107,11 +111,16 @@ public class ReservationService {
         if (request.roomId() != null && !roomApi.exists(request.roomId())) {
             throw new NotFoundException("Sala não encontrada!");
         }
+        ensureRoomIsAvailable(request.roomId());
+
+        lockUntilTransactionEnds(lockKey(request));
         ensureAvailable(request);
 
         Reservation entity = mapper.toEntity(user.id(), request);
         if (entity.isRoom()) {
             entity.setStatus(initialStatus(userApi.findByRole(username)));
+        } else {
+            entity.setStatus(ReservationStatus.APPROVED);
         }
 
         Reservation saved = repository.save(entity);
@@ -147,6 +156,10 @@ public class ReservationService {
     public ReservationDecisionResponse approveRoomReservation(ReservationDecisionRequest request, String username, UUID reservationId) {
         Reservation reservation = repository.findById(reservationId)
                 .orElseThrow(() -> new NotFoundException("Reserva não encontrada!"));
+
+        if (!reservation.isRoom()) {
+            throw new NotFoundException("A reserva informada não é uma reserva de sala: " + reservationId);
+        }
 
         if (request.decision() == Decision.REJECTED
                 && (request.rejectionReason() == null || request.rejectionReason().isBlank())) {
@@ -498,6 +511,7 @@ public class ReservationService {
 
         Set<UUID> busy = Set.copyOf(repository.findBusyRoomIds(ReservationStatus.BLOCKING, startAt, endAt));
         return roomApi.findAll().stream()
+                .filter(RoomSummary::isAvailable)
                 .filter(room -> !busy.contains(room.id()))
                 .map(room -> new AvailableRoomResponse(room.id(), room.location()))
                 .toList();
@@ -708,5 +722,39 @@ public class ReservationService {
     private Map<UUID, String> roomNames() {
         return roomApi.findAll().stream()
                 .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+    }
+    private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
+
+    private void ensureRoomIsAvailable(UUID roomId) {
+        if (roomId == null) {
+            return;
+        }
+        roomApi.findById(roomId)
+                .filter(room -> !room.isAvailable())
+                .ifPresent(room -> {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "A sala está indisponível para reservas");
+                });
+    }
+
+    private String lockKey(ReservationRequest request) {
+        if (request.roomId() != null) {
+            return "room:" + request.roomId();
+        }
+        return "device:" + request.deviceCategory().trim().toUpperCase();
+    }
+
+    private void lockUntilTransactionEnds(String key) {
+        ReentrantLock lock = locks.computeIfAbsent(key, k -> new ReentrantLock());
+        lock.lock();
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            lock.unlock();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                lock.unlock();
+            }
+        });
     }
 }

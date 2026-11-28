@@ -185,14 +185,14 @@ class ReservationCreationTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("Should create a PENDING device reservation with 201 Created")
+    @DisplayName("Should create an APPROVED device reservation with 201 Created")
     void shouldCreateDeviceReservation() throws Exception {
 
         create(deviceBody(TABLET, 2, startAt, endAt, "Atividade com tablets"), token)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.requesterId").value(requester.getId().toString()))
-                .andExpect(jsonPath("$.status").value(ReservationStatus.PENDING_SENAI.name()))
+                .andExpect(jsonPath("$.status").value(ReservationStatus.APPROVED.name()))
                 .andExpect(jsonPath("$.deviceCategory").value(TABLET))
                 .andExpect(jsonPath("$.quantity").value(2))
                 .andExpect(jsonPath("$.roomId").doesNotExist())

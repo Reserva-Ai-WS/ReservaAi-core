@@ -50,6 +50,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      */
     boolean existsByRegistration(String registration);
 
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);
+
+    boolean existsByRegistrationAndIdNot(String registration, UUID id);
+
     /**
      * Searches users whose name, registration number or e-mail contains the given terms, ignoring case.
      *

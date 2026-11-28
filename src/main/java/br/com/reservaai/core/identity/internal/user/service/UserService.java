@@ -245,15 +245,27 @@ public class UserService implements UserApi {
      * @param request the request payload containing the updated user data
      * @return the updated {@link UserResponse}
      * @throws NotFoundException if no user is found with the given ID (HTTP 404)
+     * @throws ConflictException if the e-mail or registration already belongs to another user (HTTP 409)
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserResponse alterUserData(UUID id, UserRequest request) {
         User user = repository.findById(id).orElseThrow(() ->
                 new NotFoundException("Usuário não foi encontrado!"));
 
-        user.setName(request.name());
-        user.setEmail(request.email());
-        user.setRegistration(request.registration());
+        String email = request.email().trim();
+        String registration = request.registration().trim();
+
+        if (repository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+            throw new ConflictException("Já existe um usuário com esse e-mail.");
+        }
+        if (repository.existsByRegistrationAndIdNot(registration, id)) {
+            throw new ConflictException("Já existe um usuário com essa matrícula.");
+        }
+
+        user.setName(request.name().trim());
+        user.setEmail(email);
+        user.setRegistration(registration);
         user.setRole(request.role());
 
         User updatedUser = repository.save(user);

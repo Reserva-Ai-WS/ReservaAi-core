@@ -187,6 +187,14 @@ public class DeviceService implements DeviceApi {
 
         List<Device> devices = repository.findAllBySerialNumberIn(request.serialNumbers());
 
+        Set<String> missingSerialNumbers = new HashSet<>(request.serialNumbers());
+        devices.forEach(device -> missingSerialNumbers.remove(device.getSerialNumber()));
+        if (!missingSerialNumbers.isEmpty()) {
+            throw new NotFoundException("Dispositivos não encontrados: " + missingSerialNumbers);
+        }
+
+        Map<DeviceCategories, Long> becomingUnavailable = new EnumMap<>(DeviceCategories.class);
+
         for (Device device : devices)
         {
             boolean managementBlocked = role.equals("MANAGEMENT")
@@ -201,6 +209,13 @@ public class DeviceService implements DeviceApi {
                 throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade desse dispositivo");
             }
 
+            boolean wasAvailable = device.getDeviceAvailability() == DeviceAvailability.AVAILABLE;
+
+            if (request.deviceCategory() != null && device.getDeviceCategories() != request.deviceCategory()) {
+                throw new NotFoundException("O dispositivo " + device.getSerialNumber()
+                        + " não pertence à categoria " + request.deviceCategory());
+            }
+
             if (request.available() != null) {
                 device.setDeviceAvailability(request.available()
                         ? DeviceAvailability.AVAILABLE
@@ -212,7 +227,17 @@ public class DeviceService implements DeviceApi {
                                 : DeviceAvailability.AVAILABLE
                 );
             }
+
+            if (wasAvailable && device.getDeviceAvailability() == DeviceAvailability.UNAVAILABLE) {
+                becomingUnavailable.merge(device.getDeviceCategories(), 1L, Long::sum);
+            }
         }
+
+        becomingUnavailable.forEach((category, count) -> {
+            long remaining = repository.countByDeviceCategoriesAndDeviceAvailability(
+                    category, DeviceAvailability.AVAILABLE) - count;
+            guards().forEach(guard -> guard.ensureStockCanBeReduced(category.name(), remaining));
+        });
 
         return mapper.toResponseList(repository.saveAll(devices));
     }
@@ -248,4 +273,7 @@ public class DeviceService implements DeviceApi {
         repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
     }
 
+    private List<DeviceRemovalGuard> guards() {
+        return removalGuards == null ? List.of() : removalGuards;
+    }
 }

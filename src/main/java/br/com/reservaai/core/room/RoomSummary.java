@@ -10,6 +10,7 @@ import java.util.UUID;
  * @param id       the room's ID
  * @param capacity the maximum number of people in the room
  * @param location where the room is located
+ * @param available whether the room accepts new reservations
  *
  * @since v1.0
  * @author Vinícius Gabriel Zick
@@ -35,6 +36,20 @@ public record RoomSummary(
                 example = "Building A, Room 101",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        String location
+        String location,
+
+        @Schema(
+                description = "Whether the room accepts new reservations",
+                example = "true"
+        )
+        Boolean available
 ) {
+
+    public RoomSummary(UUID id, Integer capacity, String location) {
+        this(id, capacity, location, true);
+    }
+
+    public boolean isAvailable() {
+        return available == null || available;
+    }
 }
