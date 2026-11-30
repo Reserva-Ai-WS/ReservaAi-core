@@ -187,11 +187,13 @@ public class DeviceService implements DeviceApi {
 
         List<Device> devices = repository.findAllBySerialNumberIn(request.serialNumbers());
 
-        Set<String> missingSerialNumbers = new HashSet<>(request.serialNumbers());
-        devices.forEach(device -> missingSerialNumbers.remove(device.getSerialNumber()));
-        if (!missingSerialNumbers.isEmpty()) {
-            throw new NotFoundException("Dispositivos não encontrados: " + missingSerialNumbers);
-        }
+        Map<DeviceCategories, Long> availableBefore = new EnumMap<>(DeviceCategories.class);
+        devices.stream()
+                .map(Device::getDeviceCategories)
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(category -> availableBefore.put(category,
+                        repository.countByDeviceCategoriesAndDeviceAvailability(category, DeviceAvailability.AVAILABLE)));
 
         Map<DeviceCategories, Long> becomingUnavailable = new EnumMap<>(DeviceCategories.class);
 
@@ -211,11 +213,6 @@ public class DeviceService implements DeviceApi {
 
             boolean wasAvailable = device.getDeviceAvailability() == DeviceAvailability.AVAILABLE;
 
-            if (request.deviceCategory() != null && device.getDeviceCategories() != request.deviceCategory()) {
-                throw new NotFoundException("O dispositivo " + device.getSerialNumber()
-                        + " não pertence à categoria " + request.deviceCategory());
-            }
-
             if (request.available() != null) {
                 device.setDeviceAvailability(request.available()
                         ? DeviceAvailability.AVAILABLE
@@ -228,14 +225,14 @@ public class DeviceService implements DeviceApi {
                 );
             }
 
-            if (wasAvailable && device.getDeviceAvailability() == DeviceAvailability.UNAVAILABLE) {
+            if (wasAvailable && device.getDeviceCategories() != null
+                    && device.getDeviceAvailability() == DeviceAvailability.UNAVAILABLE) {
                 becomingUnavailable.merge(device.getDeviceCategories(), 1L, Long::sum);
             }
         }
 
         becomingUnavailable.forEach((category, count) -> {
-            long remaining = repository.countByDeviceCategoriesAndDeviceAvailability(
-                    category, DeviceAvailability.AVAILABLE) - count;
+            long remaining = availableBefore.getOrDefault(category, 0L) - count;
             guards().forEach(guard -> guard.ensureStockCanBeReduced(category.name(), remaining));
         });
 
