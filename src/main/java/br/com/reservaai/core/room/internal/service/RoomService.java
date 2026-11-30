@@ -8,6 +8,7 @@ import br.com.reservaai.core.room.RoomSummary;
 import br.com.reservaai.core.room.internal.dto.RoomRequest;
 import br.com.reservaai.core.room.internal.dto.RoomResponse;
 import br.com.reservaai.core.room.internal.entity.Room;
+import br.com.reservaai.core.room.internal.enums.RoomAvailability;
 import br.com.reservaai.core.room.internal.mapper.RoomMapper;
 import br.com.reservaai.core.room.internal.repository.RoomRepository;
 import br.com.reservaai.core.shared.exceptions.ConflictException;
@@ -47,7 +48,7 @@ public class RoomService implements RoomApi {
     @Transactional(readOnly = true)
     public Optional<RoomSummary> findById(UUID id) {
         return repository.findById(id)
-                .map(r -> new RoomSummary(r.getId(), r.getCapacity(), r.getLocation()));
+                .map(r -> toSummary(r));
     }
 
     /**
@@ -73,7 +74,7 @@ public class RoomService implements RoomApi {
     @Transactional(readOnly = true)
     public List<RoomSummary> findAll() {
         return repository.findAll().stream()
-                .map(r -> new RoomSummary(r.getId(), r.getCapacity(), r.getLocation()))
+                .map(r -> toSummary(r))
                 .toList();
     }
 
@@ -139,5 +140,9 @@ public class RoomService implements RoomApi {
         Room saved = repository.save(room);
 
         return mapper.toResponse(saved);
+    }
+    private RoomSummary toSummary(Room room) {
+        return new RoomSummary(room.getId(), room.getCapacity(), room.getLocation(),
+                room.getAvailability() != RoomAvailability.UNAVAILABLE);
     }
 }
