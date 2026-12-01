@@ -22,6 +22,7 @@ import java.util.UUID;
  * @param createdAt   Date and time when the reservation was created.
  * @param requesterName Name of the user who requested the reservation (filled in the review lists, otherwise {@code null}).
  * @param requesterRole Role label of the user who requested the reservation (filled in the review lists, otherwise {@code null}).
+ * @param rejectionReason Justification provided when the reservation was rejected (filled when rejected, otherwise {@code null}).
  * @since v1.0
  * @author Murilo Heitor Joly
  */
@@ -118,6 +119,13 @@ public record ReservationResponse(
                 example = "SENAI",
                 nullable = true
         )
-        String requesterRole
+        String requesterRole,
+
+        @Schema(
+                description = "Justification provided when the reservation was rejected",
+                example = "Conflito com evento interno da WEG",
+                nullable = true
+        )
+        String rejectionReason
 ) {
 }

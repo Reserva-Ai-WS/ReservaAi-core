@@ -4,6 +4,8 @@ import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,11 +16,14 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ReservationEntityTest {
 
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+
     private Reservation reservation(ReservationStatus status) {
         return Reservation.builder()
                 .requesterId(UUID.randomUUID())
                 .roomId(UUID.randomUUID())
                 .status(status)
+                .endAt(ZonedDateTime.now(ZONE).plusDays(1))
                 .quantity(1)
                 .build();
     }
@@ -91,5 +96,38 @@ class ReservationEntityTest {
 
         assertThrows(IllegalStateException.class, reservation::cancel);
         assertEquals(ReservationStatus.COMPLETED, reservation.getStatus());
+    }
+
+    @Test
+    @DisplayName("Should not cancel a reservation from a past day")
+    void shouldNotCancelReservationFromPastDay() {
+
+        Reservation reservation = Reservation.builder()
+                .requesterId(UUID.randomUUID())
+                .roomId(UUID.randomUUID())
+                .status(ReservationStatus.APPROVED)
+                .endAt(ZonedDateTime.now(ZONE).minusDays(1))
+                .quantity(1)
+                .build();
+
+        assertThrows(IllegalStateException.class, reservation::cancel);
+        assertEquals(ReservationStatus.APPROVED, reservation.getStatus());
+    }
+
+    @Test
+    @DisplayName("Should cancel a reservation scheduled for today")
+    void shouldCancelReservationScheduledForToday() {
+
+        Reservation reservation = Reservation.builder()
+                .requesterId(UUID.randomUUID())
+                .roomId(UUID.randomUUID())
+                .status(ReservationStatus.APPROVED)
+                .endAt(ZonedDateTime.now(ZONE).withHour(12).withMinute(0))
+                .quantity(1)
+                .build();
+
+        reservation.cancel();
+
+        assertEquals(ReservationStatus.CANCELLED, reservation.getStatus());
     }
 }

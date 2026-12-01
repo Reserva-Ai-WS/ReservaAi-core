@@ -179,6 +179,29 @@ class ReservationCancellationTest {
         assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
     }
 
+    @Test
+    @DisplayName("Should answer 409 Conflict when the room reservation is from a past day")
+    void shouldFailWhenReservationIsFromPastDay() throws Exception {
+
+        ZonedDateTime pastStart = ZonedDateTime.now(ZONE).minusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        Reservation reservation = reservationRepository.save(Reservation.builder()
+                .requesterId(owner.getId())
+                .status(ReservationStatus.APPROVED)
+                .roomId(roomId)
+                .quantity(1)
+                .startAt(pastStart)
+                .endAt(pastStart.plusHours(2))
+                .purpose("Aula passada")
+                .build());
+
+        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.https").value(409));
+
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
+    }
+
     /**
      * Persists a room reservation requested by the given user.
      */

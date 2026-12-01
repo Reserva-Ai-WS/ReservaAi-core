@@ -4,11 +4,13 @@ import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
 import br.com.reservaai.core.identity.enums.Role;
+import br.com.reservaai.core.reservations.enums.Decision;
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.dto.AvailableDevicesResponse;
 import br.com.reservaai.core.reservations.internal.dto.AvailableRoomResponse;
 import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
+import br.com.reservaai.core.reservations.internal.entity.ReservationDecision;
 import br.com.reservaai.core.reservations.internal.mapper.ReservationMapper;
 import br.com.reservaai.core.reservations.internal.repository.ReservationDecisionRepository;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
@@ -312,13 +314,49 @@ class ReservationQueryTest {
                 .thenReturn(Optional.of(new UserSummary(userId, "Ana Docente", "ana@senai.com.br", Role.SENAI)));
         when(repository.findByRequesterIdOrderByStartAtDesc(userId)).thenReturn(reservations);
         when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
-        when(mapper.toResponseList(reservations, Map.of(roomId, "Sala A"))).thenReturn(responses);
+        when(mapper.toResponseList(reservations, Map.of(roomId, "Sala A"), Map.of(), Map.of())).thenReturn(responses);
 
         List<ReservationResponse> result = service.myReservations("ana@senai.com.br");
 
         assertSame(responses, result);
 
         verify(repository).findByRequesterIdOrderByStartAtDesc(userId);
+        verifyNoInteractions(decisionRepository);
+    }
+
+    @Test
+    @DisplayName("Should include rejection reasons for rejected reservations of the logged user")
+    void shouldIncludeRejectionReasonsInMyReservations() {
+
+        UUID userId = UUID.randomUUID();
+        UUID roomId = UUID.randomUUID();
+        UUID rejectedId = UUID.randomUUID();
+        Reservation rejected = Reservation.builder()
+                .id(rejectedId).roomId(roomId).status(ReservationStatus.REJECTED).build();
+        List<Reservation> reservations = List.of(rejected);
+        List<ReservationResponse> responses = List.of(mock(ReservationResponse.class));
+
+        when(userApi.findByEmailOrRegistration("ana@senai.com.br"))
+                .thenReturn(Optional.of(new UserSummary(userId, "Ana Docente", "ana@senai.com.br", Role.SENAI)));
+        when(repository.findByRequesterIdOrderByStartAtDesc(userId)).thenReturn(reservations);
+        when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
+        when(decisionRepository.findAllByReservation_IdInAndDecision(List.of(rejectedId), Decision.REJECTED))
+                .thenReturn(List.of(ReservationDecision.builder()
+                        .reservation(rejected)
+                        .decision(Decision.REJECTED)
+                        .rejectionReason("Sala em manutenção")
+                        .build()));
+        when(mapper.toResponseList(
+                reservations,
+                Map.of(roomId, "Sala A"),
+                Map.of(),
+                Map.of(rejectedId, "Sala em manutenção")
+        )).thenReturn(responses);
+
+        List<ReservationResponse> result = service.myReservations("ana@senai.com.br");
+
+        assertSame(responses, result);
+        verify(decisionRepository).findAllByReservation_IdInAndDecision(List.of(rejectedId), Decision.REJECTED);
     }
 
     @Test

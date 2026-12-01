@@ -312,11 +312,7 @@ public class ReservationService {
             throw new ForbiddenException("Esta reserva pertence a outro usuário e não pode ser cancelada.");
         }
 
-        try {
-            reservation.cancel();
-        } catch (IllegalStateException exception) {
-            throw new ConflictException(exception.getMessage());
-        }
+        cancelReservation(reservation);
 
         Reservation cancelled = repository.save(reservation);
         String requesterName = owner ? user.name()
@@ -369,7 +365,7 @@ public class ReservationService {
             throw new ConflictException("Apenas reservas aprovadas podem ser canceladas por este endpoint.");
         }
 
-        reservation.setStatus(ReservationStatus.CANCELLED);
+        cancelReservation(reservation);
         Reservation cancelled = repository.save(reservation);
 
         String requesterName = userApi.findById(cancelled.getRequesterId())
@@ -424,11 +420,7 @@ public class ReservationService {
             throw new ForbiddenException("Esta reserva pertence a outro usuário e não pode ser cancelada.");
         }
 
-        try {
-            reservation.cancel();
-        } catch (IllegalStateException exception) {
-            throw new ConflictException(exception.getMessage());
-        }
+        cancelReservation(reservation);
 
         Reservation cancelled = repository.save(reservation);
         events.publishEvent(new ReservationCancelledEvent(
@@ -440,6 +432,17 @@ public class ReservationService {
         ));
 
         return mapper.toResponse(cancelled, "");
+    }
+
+    /**
+     * Cancels the reservation and translates domain rule violations into HTTP 409 Conflict.
+     */
+    private void cancelReservation(Reservation reservation) {
+        try {
+            reservation.cancel();
+        } catch (IllegalStateException exception) {
+            throw new ConflictException(exception.getMessage());
+        }
     }
 
     /**
@@ -652,7 +655,31 @@ public class ReservationService {
     public List<ReservationResponse> myReservations(String username) {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
 
-        return mapper.toResponseList(repository.findByRequesterIdOrderByStartAtDesc(user.id()), roomNames());
+        List<Reservation> reservations = repository.findByRequesterIdOrderByStartAtDesc(user.id());
+        return mapper.toResponseList(reservations, roomNames(), Map.of(), rejectionReasons(reservations));
+    }
+
+    /**
+     * Loads the rejection justification for every rejected reservation in a single query.
+     *
+     * @param reservations reservations to inspect
+     * @return map of reservation id to rejection reason
+     */
+    private Map<UUID, String> rejectionReasons(List<Reservation> reservations) {
+        List<UUID> rejectedIds = reservations.stream()
+                .filter(r -> r.getStatus() == ReservationStatus.REJECTED)
+                .map(Reservation::getId)
+                .toList();
+        if (rejectedIds.isEmpty()) {
+            return Map.of();
+        }
+        return decisionRepository.findAllByReservation_IdInAndDecision(rejectedIds, Decision.REJECTED).stream()
+                .filter(d -> d.getRejectionReason() != null)
+                .collect(Collectors.toMap(
+                        d -> d.getReservation().getId(),
+                        ReservationDecision::getRejectionReason,
+                        (first, second) -> second
+                ));
     }
 
     /**

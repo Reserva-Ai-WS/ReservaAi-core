@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -615,6 +616,37 @@ class ReservationApprovalFlowTest {
 
         assertThat(findStatus(reservation.getId()))
                 .isEqualTo(ReservationStatus.PENDING_WEG);
+    }
+
+    @Test
+    void shouldReturnRejectionReasonInMyReservationsAfterRejection() throws Exception {
+        Reservation reservation = saveReservation(ReservationStatus.PENDING_WEG);
+
+        saveDecision(
+                reservation,
+                ApprovalStage.MANAGEMENT,
+                Decision.APPROVED,
+                senaiEmployee.getId()
+        );
+
+        mockMvc.perform(
+                        patch(ENDPOINT.formatted(reservation.getId()))
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {"stage": "WEG", "decision": "REJECTED", "rejectionReason": "Conflito com evento interno"}
+                                        """)
+                )
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                        get("/api/v1/reserves/my-reservations")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenOf(requester))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$[0].status").value("REJECTED"))
+                .andExpect(jsonPath("$[0].rejectionReason").value("Conflito com evento interno"));
     }
 
     private Reservation saveReservation(ReservationStatus status) {

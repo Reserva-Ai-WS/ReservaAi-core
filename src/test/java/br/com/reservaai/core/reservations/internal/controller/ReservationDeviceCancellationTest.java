@@ -204,6 +204,29 @@ class ReservationDeviceCancellationTest {
         assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
     }
 
+    @Test
+    @DisplayName("Should answer 409 Conflict when the device reservation is from a past day")
+    void shouldFailWhenDeviceReservationIsFromPastDay() throws Exception {
+
+        ZonedDateTime pastStart = ZonedDateTime.now(ZONE).minusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        Reservation reservation = reservationRepository.save(Reservation.builder()
+                .requesterId(owner.getId())
+                .status(ReservationStatus.APPROVED)
+                .deviceCategory(CATEGORY)
+                .quantity(2)
+                .startAt(pastStart)
+                .endAt(pastStart.plusHours(2))
+                .purpose("Uso passado")
+                .build());
+
+        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.https").value(409));
+
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
+    }
+
     /**
      * Persists a device reservation of the NOTEBOOK category requested by the given user.
      */
