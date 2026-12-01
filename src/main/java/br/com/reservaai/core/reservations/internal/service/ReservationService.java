@@ -18,6 +18,7 @@ import br.com.reservaai.core.reservations.internal.repository.ReservationDecisio
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomSummary;
+import br.com.reservaai.core.shared.RequestOrigin;
 import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
@@ -246,10 +247,11 @@ public class ReservationService {
 
         if (reservation.getStatus() == ReservationStatus.APPROVED) {
             events.publishEvent(new ReservationApprovedEvent(
-                    reservation.getId(), reservation.getRequesterId(), resource, startAt, endAt));
+                    reservation.getId(), reservation.getRequesterId(), resource, startAt, endAt, RequestOrigin.current()));
         } else if (reservation.getStatus() == ReservationStatus.REJECTED) {
             events.publishEvent(new ReservationRejectedEvent(
-                    reservation.getId(), reservation.getRequesterId(), resource, startAt, rejectionReason));
+                    reservation.getId(), reservation.getRequesterId(), resource, startAt, rejectionReason,
+                    RequestOrigin.current()));
         }
     }
 
@@ -319,7 +321,8 @@ public class ReservationService {
                 requesterName,
                 cancelled.getStartAt().toLocalDateTime(),
                 cancelled.getId(),
-                cancelled.getRequesterId()
+                cancelled.getRequesterId(),
+                RequestOrigin.current()
         ));
 
         if (cancelled.isRoom()) {
@@ -372,7 +375,8 @@ public class ReservationService {
                 requesterName,
                 cancelled.getStartAt().toLocalDateTime(),
                 cancelled.getId(),
-                cancelled.getRequesterId()
+                cancelled.getRequesterId(),
+                RequestOrigin.current()
         ));
 
         RoomSummary room = roomApi.findById(cancelled.getRoomId())
@@ -427,7 +431,8 @@ public class ReservationService {
                 user.name(),
                 cancelled.getStartAt().toLocalDateTime(),
                 cancelled.getId(),
-                cancelled.getRequesterId()
+                cancelled.getRequesterId(),
+                RequestOrigin.current()
         ));
 
         return mapper.toResponse(cancelled, "");

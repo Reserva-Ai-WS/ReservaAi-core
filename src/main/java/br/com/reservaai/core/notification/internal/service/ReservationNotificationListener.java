@@ -51,7 +51,7 @@ class ReservationNotificationListener {
                 user.email(),
                 "Reserva cancelada",
                 EmailTemplates.reservationCancelled(user.name(), event.reservationDate(), event.reservationId(),
-                        properties.loginUrl())));
+                        properties.loginUrlFor(event.origin()))));
     }
 
     /**
@@ -65,7 +65,7 @@ class ReservationNotificationListener {
                 user.email(),
                 "Reserva aprovada",
                 EmailTemplates.reservationApproved(user.name(), event.resource(), event.startAt(), event.endAt(),
-                        event.reservationId(), properties.loginUrl())));
+                        event.reservationId(), properties.loginUrlFor(event.origin()))));
     }
 
     /**
@@ -79,7 +79,8 @@ class ReservationNotificationListener {
                 user.email(),
                 "Reserva recusada",
                 EmailTemplates.reservationRejected(user.name(), event.resource(), event.startAt(),
-                        event.rejectionReason(), event.reservationId(), properties.loginUrl())));
+                        event.rejectionReason(), event.reservationId(),
+                        properties.loginUrlFor(event.origin()))));
     }
 
     private void withRequester(UUID requesterId, java.util.function.Consumer<UserSummary> action) {

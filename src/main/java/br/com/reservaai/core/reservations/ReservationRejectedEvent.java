@@ -13,9 +13,10 @@ import java.util.UUID;
  * @param resource        the reserved room location or device description.
  * @param startAt         when the reservation would start (America/Sao_Paulo).
  * @param rejectionReason the justification given by the approver; may be {@code null}.
+ * @param origin        front-end address the approver was using; may be {@code null}.
  *
  * @since v1.0
  */
 public record ReservationRejectedEvent(UUID reservationId, UUID requesterId, String resource,
-                                       LocalDateTime startAt, String rejectionReason) {
+                                       LocalDateTime startAt, String rejectionReason, String origin) {
 }

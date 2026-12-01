@@ -49,6 +49,9 @@ app:
     from: ${MAIL_FROM:no-reply@reservaai.local}
     from-name: Reserva Aí
     login-url: ${APP_LOGIN_URL:http://localhost:3000/login}
+    # Endereços do front que os links dos e-mails podem usar (o front informa o dele no cabeçalho X-App-Origin).
+    # Qualquer outro endereço é ignorado e o link usa o login-url acima.
+    allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,https://app.viniciuszick.com.br}
 
 # Spring Security
 jwt:
