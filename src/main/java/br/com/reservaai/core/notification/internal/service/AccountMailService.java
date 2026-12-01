@@ -2,6 +2,7 @@ package br.com.reservaai.core.notification.internal.service;
 
 import br.com.reservaai.core.notification.internal.config.MailProperties;
 import br.com.reservaai.core.shared.AccountMailSender;
+import br.com.reservaai.core.shared.RequestOrigin;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -12,6 +13,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * <p>
  * When called inside a transaction, the e-mail is only sent after the commit, so a rollback
  * never produces an e-mail for something that did not happen.
+ * </p>
+ * <p>
+ * The button link follows the front-end the person is using (header {@code X-App-Origin}),
+ * read here, in the request thread, and only when it is on the allowed list.
  * </p>
  *
  * @since v1.0
@@ -25,18 +30,20 @@ class AccountMailService implements AccountMailSender {
 
     @Override
     public void sendAccountCreated(String name, String email, String registration, String provisionalPassword) {
+        String loginUrl = properties.loginUrlFor(RequestOrigin.current());
         afterCommit(() -> emailService.send(
                 email,
                 "Bem-vindo ao Reserva Aí",
-                EmailTemplates.accountCreated(name, registration, email, provisionalPassword, properties.loginUrl())));
+                EmailTemplates.accountCreated(name, registration, email, provisionalPassword, loginUrl)));
     }
 
     @Override
     public void sendPasswordReset(String name, String email) {
+        String loginUrl = properties.loginUrlFor(RequestOrigin.current());
         afterCommit(() -> emailService.send(
                 email,
                 "Sua senha foi redefinida",
-                EmailTemplates.passwordReset(name, properties.loginUrl())));
+                EmailTemplates.passwordReset(name, loginUrl)));
     }
 
     @Override

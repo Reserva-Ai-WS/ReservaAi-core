@@ -13,9 +13,10 @@ import java.util.UUID;
  * @param resource      the reserved room location or device description.
  * @param startAt       when the reservation starts (America/Sao_Paulo).
  * @param endAt         when the reservation ends (America/Sao_Paulo).
+ * @param origin        front-end address the approver was using; may be {@code null}.
  *
  * @since v1.0
  */
 public record ReservationApprovedEvent(UUID reservationId, UUID requesterId, String resource,
-                                       LocalDateTime startAt, LocalDateTime endAt) {
+                                       LocalDateTime startAt, LocalDateTime endAt, String origin) {
 }
