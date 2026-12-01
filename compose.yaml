@@ -1,6 +1,13 @@
 # Reserva Aí — sobe banco, back-end e front-end com um comando:
 #   docker compose up -d
 # Depois abra http://localhost:3000
+#
+# Portas no seu computador (mude se alguma estiver ocupada):
+#   FRONT_PORT (padrão 3000), API_PORT (padrão 8081) e DB_PORT (padrão 5433)
+#   Ex.: FRONT_PORT=3001 docker compose up -d
+#   Ou use iniciar.ps1 / iniciar.sh, que escolhem portas livres sozinhos.
+# Entre os containers as portas são sempre as mesmas (db:5432, backend:8081),
+# então nada no código precisa mudar.
 name: reservaai
 
 services:
@@ -14,6 +21,8 @@ services:
       TZ: America/Sao_Paulo
     volumes:
       - dbdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"   # só para desenvolvimento (rodar o back pelo Maven)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U reservaai -d reservaai"]
       interval: 5s
@@ -35,9 +44,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-por-um-texto-longo-e-aleatorio}
       JWT_ISSUER: reserva-ai-api
       MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
-      APP_LOGIN_URL: http://localhost:3000/login
+      APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login
     ports:
-      - "8081:8081"   # Swagger: http://localhost:8081/swagger-ui.html
+      - "${API_PORT:-8081}:8081"   # Swagger: http://localhost:<API_PORT>/swagger-ui.html
 
   frontend:
     image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-frontend:${TAG:-latest}
@@ -47,7 +56,7 @@ services:
     environment:
       API_URL: http://backend:8081/api/v1
     ports:
-      - "3000:3000"
+      - "${FRONT_PORT:-3000}:3000"
 
 volumes:
   dbdata:
