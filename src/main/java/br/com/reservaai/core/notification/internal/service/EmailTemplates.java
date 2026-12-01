@@ -62,6 +62,14 @@ final class EmailTemplates {
     private EmailTemplates() {
     }
 
+    static String reservationPreApprovedBySenai(String name, String resource,
+                                                UUID reservationId, String loginUrl) {
+        return ticket(Tone.NEUTRAL, "Pre-Aprovada", "Reserva Pré-Aprovada", name,
+                "Sua reserva foi Pré-Aprovada pela equipe SENAI.",
+                grid("Recurso", resource),
+                "", code(reservationId), "Ver minhas reservas", loginUrl);
+    }
+
     static String reservationApproved(String name, String resource, LocalDateTime startAt, LocalDateTime endAt,
                                       UUID reservationId, String loginUrl) {
         return ticket(Tone.SUCCESS, "Aprovada", "Reserva aprovada", name,

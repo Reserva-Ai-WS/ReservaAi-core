@@ -3,10 +3,7 @@ package br.com.reservaai.core.notification.internal.service;
 import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.identity.UserSummary;
 import br.com.reservaai.core.notification.internal.config.MailProperties;
-import br.com.reservaai.core.reservations.ReservationApprovedEvent;
-import br.com.reservaai.core.reservations.ReservationCancelledEvent;
-import br.com.reservaai.core.reservations.ReservationCreatedEvent;
-import br.com.reservaai.core.reservations.ReservationRejectedEvent;
+import br.com.reservaai.core.reservations.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.modulith.ApplicationModuleListener;
@@ -52,6 +49,15 @@ class ReservationNotificationListener {
                 "Reserva cancelada",
                 EmailTemplates.reservationCancelled(user.name(), event.reservationDate(), event.reservationId(),
                         properties.loginUrlFor(event.origin()))));
+    }
+
+    @ApplicationModuleListener
+    void on(ReservationPreApprovedBySenai event) {
+        withRequester(event.requesterId(), user -> emailService.send(
+                user.email(),
+                "Reserva Pré-Aprovada",
+                EmailTemplates.reservationPreApprovedBySenai(user.name(), event.resource(), event.reservationId(),
+                        event.loginUrl())));
     }
 
     /**

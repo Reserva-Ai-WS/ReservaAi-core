@@ -1,5 +1,6 @@
 package br.com.reservaai.core.reservations.internal.service;
 
+import br.com.reservaai.core.reservations.ReservationPreApprovedBySenai;
 import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
@@ -248,6 +249,9 @@ public class ReservationService {
         if (reservation.getStatus() == ReservationStatus.APPROVED) {
             events.publishEvent(new ReservationApprovedEvent(
                     reservation.getId(), reservation.getRequesterId(), resource, startAt, endAt, RequestOrigin.current()));
+        } else if (reservation.getStatus() == ReservationStatus.PENDING_WEG) {
+            events.publishEvent(new ReservationPreApprovedBySenai(reservation.getId(), reservation.getRequesterId(),
+                    resource, RequestOrigin.current()));
         } else if (reservation.getStatus() == ReservationStatus.REJECTED) {
             events.publishEvent(new ReservationRejectedEvent(
                     reservation.getId(), reservation.getRequesterId(), resource, startAt, rejectionReason,
