@@ -135,9 +135,45 @@ public class RoomController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Updates the availability status of an existing room.
+     *
+     * @param id      the unique identifier of the room to update
+     * @param request the payload containing the new availability status
+     * @return the updated room with HTTP status 200
+     */
+    @Operation(
+            summary = "Update room availability",
+            description = "Updates whether a room is available or unavailable for reservations."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Room availability successfully updated"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request data"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User is not authorized to change room availability"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Room not found"
+            )
+    })
     @PatchMapping("/{id}/availability")
-    public ResponseEntity<RoomResponse> alterAvailability(@PathVariable UUID id,
-                                                          @RequestBody RoomAvailabilityAlterationRequest request) {
+    public ResponseEntity<RoomResponse> alterAvailability(
+            @Parameter(
+                    description = "Unique identifier of the room to update",
+                    example = "550e8400-e29b-41d4-a716-446655440000",
+                    required = true
+            )
+            @PathVariable UUID id,
+            @RequestBody @Valid RoomAvailabilityAlterationRequest request
+    ) {
         return ResponseEntity.ok(service.alterAvailability(id, request));
     }
 }
