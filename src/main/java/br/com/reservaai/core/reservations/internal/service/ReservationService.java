@@ -121,19 +121,16 @@ public class ReservationService {
         Reservation entity = mapper.toEntity(user.id(), request);
         if (entity.isRoom()) {
             entity.setStatus(initialStatus(userApi.findByRole(username)));
+            entity.setRoomName(roomApi.findById(entity.getRoomId())
+                    .map(RoomSummary::location)
+                    .orElseThrow(() -> new NotFoundException("Sala não encontrada!")));
         } else {
             entity.setStatus(ReservationStatus.APPROVED);
         }
 
         Reservation saved = repository.save(entity);
 
-        if (saved.isRoom()) {
-            RoomSummary room = roomApi.findById(saved.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
-
-            return mapper.toResponse(saved, room.location());
-        } else {
-            return mapper.toResponse(saved, "");
-        }
+        return mapper.toResponse(saved, saved.isRoom() ? saved.getRoomName() : "");
     }
 
     /**
@@ -319,16 +316,14 @@ public class ReservationService {
                 : userApi.findById(cancelled.getRequesterId()).map(UserSummary::name).orElse(user.name());
         events.publishEvent(new ReservationCancelledEvent(
                 requesterName,
-                cancelled.getStartAt().toLocalDateTime(),
+                cancelled.getStartAt().withZoneSameInstant(ZONE).toLocalDateTime(),
                 cancelled.getId(),
                 cancelled.getRequesterId(),
                 RequestOrigin.current()
         ));
 
         if (cancelled.isRoom()) {
-            RoomSummary room = roomApi.findById(cancelled.getRoomId()).orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
-
-            return mapper.toResponse(cancelled, room.location());
+            return mapper.toResponse(cancelled, roomName(cancelled));
         } else {
             return mapper.toResponse(cancelled, "");
         }
@@ -373,15 +368,13 @@ public class ReservationService {
                 .orElse("Solicitante");
         events.publishEvent(new ReservationCancelledEvent(
                 requesterName,
-                cancelled.getStartAt().toLocalDateTime(),
+                cancelled.getStartAt().withZoneSameInstant(ZONE).toLocalDateTime(),
                 cancelled.getId(),
                 cancelled.getRequesterId(),
                 RequestOrigin.current()
         ));
 
-        RoomSummary room = roomApi.findById(cancelled.getRoomId())
-                .orElseThrow(() -> new NotFoundException("Sala não encontrada!"));
-        return mapper.toResponse(cancelled, room.location());
+        return mapper.toResponse(cancelled, roomName(cancelled));
     }
 
     /**
@@ -425,7 +418,7 @@ public class ReservationService {
         Reservation cancelled = repository.save(reservation);
         events.publishEvent(new ReservationCancelledEvent(
                 user.name(),
-                cancelled.getStartAt().toLocalDateTime(),
+                cancelled.getStartAt().withZoneSameInstant(ZONE).toLocalDateTime(),
                 cancelled.getId(),
                 cancelled.getRequesterId(),
                 RequestOrigin.current()
@@ -545,12 +538,12 @@ public class ReservationService {
         if (category == null || category.isBlank()) {
             throw bad("deviceCategory is required");
         }
-        String trimmed = category.trim();
+        String normalized = category.trim().toUpperCase(Locale.ROOT);
         if (startAt == null || endAt == null) {
-            return new AvailableDevicesResponse((int) deviceApi.countByDeviceCategories(trimmed));
+            return new AvailableDevicesResponse((int) deviceApi.countByDeviceCategories(normalized));
         }
         validatePeriod(startAt, endAt);
-        return new AvailableDevicesResponse(freeUnits(trimmed, startAt, endAt));
+        return new AvailableDevicesResponse(freeUnits(normalized, startAt, endAt));
     }
 
     /**
@@ -574,7 +567,12 @@ public class ReservationService {
         return reservations.stream()
                 .map(reservation -> {
                     if (reservation.isRoom()) {
-                        String roomLocation = roomNames.getOrDefault(reservation.getRoomId(), "Sala não encontrada");
+                        String roomLocation = roomNames.get(reservation.getRoomId());
+                        if (roomLocation == null) {
+                            roomLocation = reservation.getRoomName() != null
+                                    ? reservation.getRoomName()
+                                    : "Sala não encontrada";
+                        }
                         return mapper.toResponse(reservation, roomLocation);
                     }
                     return mapper.toResponse(reservation, "");
@@ -614,8 +612,9 @@ public class ReservationService {
      * @return the number of free devices, never less than zero
      */
     private int freeUnits(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
-        long total = deviceApi.countByDeviceCategories(category);
-        long reserved = repository.sumReservedQuantity(category, ReservationStatus.BLOCKING, startAt, endAt);
+        String normalized = category.trim().toUpperCase(Locale.ROOT);
+        long total = deviceApi.countByDeviceCategories(normalized);
+        long reserved = repository.sumReservedQuantity(normalized, ReservationStatus.BLOCKING, startAt, endAt);
         return (int) Math.max(0, total - reserved);
     }
 
@@ -758,6 +757,22 @@ public class ReservationService {
     private Map<UUID, String> roomNames() {
         return roomApi.findAll().stream()
                 .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+    }
+
+    /**
+     * Resolves the name of the room of a reservation, preferring the current room data and
+     * falling back to the snapshot taken when the reservation was created, so reservations of
+     * removed rooms keep their name.
+     *
+     * @param reservation the room reservation
+     * @return the current room location, the snapshot name, or a fallback label when neither exists
+     */
+    private String roomName(Reservation reservation) {
+        return roomApi.findById(reservation.getRoomId())
+                .map(RoomSummary::location)
+                .orElseGet(() -> reservation.getRoomName() != null
+                        ? reservation.getRoomName()
+                        : "Sala não encontrada");
     }
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 

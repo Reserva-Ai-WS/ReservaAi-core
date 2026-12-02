@@ -174,6 +174,27 @@ class AccountFlowRulesTest {
         assertTrue(passwordEncoder.matches(RESET_NEW_PASSWORD, updated.getPasswordHash()));
     }
 
+    @Test
+    @DisplayName("RN-18: login ignores the case of the e-mail")
+    void loginIgnoresEmailCase() throws Exception {
+        saveUser("João Caixa", "Joao@WEG.net", "95001", Role.WEG, "SenhaJoao1");
+
+        login("joao@weg.net", "SenhaJoao1").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("RN-19: password reset finds the account ignoring the case of the e-mail")
+    void resetPasswordIgnoresEmailCase() throws Exception {
+        saveUser("João Caixa", "Joao@WEG.net", "95001", Role.WEG, "SenhaJoao1");
+
+        resetPassword(adminToken, """
+                {"email":"joao@weg.net","newPassword":"NovaSenha@456"}
+                """).andExpect(status().isOk());
+
+        User updated = userRepository.findByEmail("joao@weg.net").orElseThrow();
+        assertTrue(passwordEncoder.matches(RESET_NEW_PASSWORD, updated.getPasswordHash()));
+    }
+
     private User saveUser(String name, String email, String registration, Role role, String password) {
         return userRepository.save(User.builder()
                 .name(name)

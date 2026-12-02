@@ -80,7 +80,8 @@ class RoomAvailabilityApiTest {
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(room.getId().toString()))
-                .andExpect(jsonPath("$.location").value(room.getLocation()));
+                .andExpect(jsonPath("$.location").value(room.getLocation()))
+                .andExpect(jsonPath("$.availability").value("UNAVAILABLE"));
 
         Room updated = roomRepository.findById(room.getId()).orElseThrow();
         assertEquals(RoomAvailability.UNAVAILABLE, updated.getAvailability());
