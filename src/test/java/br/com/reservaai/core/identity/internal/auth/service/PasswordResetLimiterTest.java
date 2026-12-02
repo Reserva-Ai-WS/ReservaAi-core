@@ -30,7 +30,8 @@ class PasswordResetLimiterTest {
     @BeforeEach
     void setUp() {
         clock = new MutableClock();
-        limiter = new PasswordResetLimiter(3, 5, Duration.ofMinutes(15), clock);
+        limiter = new PasswordResetLimiter(
+                3, 5, Duration.ofMinutes(15), new InMemoryAttemptWindowStore(clock));
     }
 
     @Test

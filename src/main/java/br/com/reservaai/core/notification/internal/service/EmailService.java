@@ -45,8 +45,7 @@ class EmailService {
     void send(String to, String subject, String htmlBody) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (!properties.enabled() || sender == null) {
-            log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' para {} não enviado. Corpo:\n{}",
-                    subject, to, htmlBody);
+            log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' não enviado.", subject);
             return;
         }
         try {
@@ -58,9 +57,9 @@ class EmailService {
             helper.setText(htmlBody, true);
             helper.addInline(EmailTemplates.LOGO_CID, new ClassPathResource("email/logo.png"), "image/png");
             sender.send(message);
-            log.info("E-mail '{}' enviado para {}.", subject, to);
+            log.info("E-mail '{}' enviado.", subject);
         } catch (Exception exception) {
-            log.error("Falha ao enviar o e-mail '{}' para {}.", subject, to, exception);
+            log.error("Falha ao enviar o e-mail '{}'.", subject, exception);
         }
     }
 }

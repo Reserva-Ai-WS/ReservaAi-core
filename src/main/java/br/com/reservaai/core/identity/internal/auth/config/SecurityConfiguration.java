@@ -106,7 +106,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/devices", "/api/v1/devices/**").hasAnyRole("WEG", "MANAGEMENT")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/reserves/pending").hasAnyRole("WEG", "MANAGEMENT")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/reserves/rooms/*/approved").hasRole("WEG")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/reserves/rooms/*/approved").hasRole("WEG")
                         .requestMatchers("/api/v1/reserves", "/api/v1/reserves/**").hasAnyRole("WEG", "MANAGEMENT", "SENAI")
 
                         .anyRequest().authenticated())

@@ -32,13 +32,13 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Integration tests of the administrative cancellation of approved room
- * reservations (US-17): {@code PATCH /api/v1/reserves/rooms/{id}/approved}.
+ * reservations (US-17): {@code DELETE /api/v1/reserves/rooms/{id}/approved}.
  * <p>
  * They run the whole stack (security filter chain, JWT filter, controller,
  * service and JPA repository) against the in-memory database of the "test" profile.
@@ -115,7 +115,7 @@ class ApprovedRoomReservationCancellationTest {
 
         Reservation reservation = saveRoomReservation(requester, ReservationStatus.APPROVED);
 
-        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
@@ -141,7 +141,7 @@ class ApprovedRoomReservationCancellationTest {
 
         Reservation reservation = saveRoomReservation(requester, ReservationStatus.APPROVED);
 
-        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId())))
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId())))
                 .andExpect(status().isUnauthorized());
 
         assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
@@ -154,11 +154,11 @@ class ApprovedRoomReservationCancellationTest {
         Reservation senaiReservation = saveRoomReservation(requester, ReservationStatus.APPROVED);
         Reservation managerReservation = saveRoomReservation(requester, ReservationStatus.APPROVED);
 
-        mockMvc.perform(patch(ENDPOINT.formatted(senaiReservation.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(senaiReservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + senaiToken))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(patch(ENDPOINT.formatted(managerReservation.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(managerReservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
                 .andExpect(status().isForbidden());
 
@@ -170,7 +170,7 @@ class ApprovedRoomReservationCancellationTest {
     @DisplayName("Should answer 404 Not Found when the reservation does not exist")
     void shouldFailWhenReservationDoesNotExist() throws Exception {
 
-        mockMvc.perform(patch(ENDPOINT.formatted(UUID.randomUUID()))
+        mockMvc.perform(delete(ENDPOINT.formatted(UUID.randomUUID()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
@@ -184,12 +184,12 @@ class ApprovedRoomReservationCancellationTest {
         Reservation pending = saveRoomReservation(requester, ReservationStatus.PENDING_SENAI);
         Reservation cancelled = saveRoomReservation(requester, ReservationStatus.CANCELLED);
 
-        mockMvc.perform(patch(ENDPOINT.formatted(pending.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(pending.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 
-        mockMvc.perform(patch(ENDPOINT.formatted(cancelled.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(cancelled.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -212,7 +212,7 @@ class ApprovedRoomReservationCancellationTest {
                 .purpose("Atividade com tablets")
                 .build());
 
-        mockMvc.perform(patch(ENDPOINT.formatted(deviceReservation.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(deviceReservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
@@ -235,7 +235,7 @@ class ApprovedRoomReservationCancellationTest {
                 .purpose("Aula passada")
                 .build());
 
-        mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
+        mockMvc.perform(delete(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));

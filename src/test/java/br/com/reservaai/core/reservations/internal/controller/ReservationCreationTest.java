@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -59,6 +61,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReservationCreationTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final Pageable PAGE = PageRequest.of(0, 20);
     private static final String ENDPOINT = "/api/v1/reserves";
     private static final String ROOM_LOCATION = "Laboratório de Robótica";
     private static final String TABLET = "TABLET";
@@ -131,7 +134,7 @@ class ReservationCreationTest {
                 .andExpect(jsonPath("$.quantity").value(1))
                 .andExpect(jsonPath("$.purpose").value("Aula de robótica"));
 
-        List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId());
+        List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE).getContent();
         assertEquals(1, saved.size());
         assertEquals(ReservationStatus.PENDING_SENAI, saved.get(0).getStatus());
         assertEquals(roomId, saved.get(0).getRoomId());
@@ -146,7 +149,7 @@ class ReservationCreationTest {
         create(roomBody(roomId, startAt, endAt, "Aula de robótica"), token)
                 .andExpect(status().isConflict());
 
-        assertEquals(0, reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId()).size());
+        assertEquals(0, reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE).getTotalElements());
     }
 
     @Test
@@ -198,7 +201,7 @@ class ReservationCreationTest {
                 .andExpect(jsonPath("$.roomId").doesNotExist())
                 .andExpect(jsonPath("$.purpose").value("Atividade com tablets"));
 
-        List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId());
+        List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE).getContent();
         assertEquals(1, saved.size());
         assertEquals(TABLET, saved.get(0).getDeviceCategory());
         assertEquals(2, saved.get(0).getQuantity());

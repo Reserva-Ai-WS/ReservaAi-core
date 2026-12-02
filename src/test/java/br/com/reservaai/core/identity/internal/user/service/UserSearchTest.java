@@ -10,6 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -32,84 +36,84 @@ import static org.mockito.Mockito.*;
     @InjectMocks
     private UserService service;
 
+    private final Pageable pageable = PageRequest.of(0, 20);
+
     @Test
     @DisplayName("Should find users by search term")
     void shouldFindUsersBySearchTerm(){
 
         String termo = "Enzo";
 
-        List<User> users = List.of(mock(User.class));
+        Page<User> users = new PageImpl<>(List.of(mock(User.class)));
 
-        List<UserResponse> responses = List.of(mock(UserResponse.class));
+        Page<UserResponse> responses = new PageImpl<>(List.of(mock(UserResponse.class)));
 
         when(repository
                 .findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
-                        termo, termo, termo
+                        termo, termo, termo, pageable
                 )).thenReturn(users);
 
+        when(mapper.toResponsePage(users)).thenReturn(responses);
 
-        when(mapper.toResponseList(users)).thenReturn(responses);
+        Page<UserResponse> responsePage = service.searchUsers(termo, pageable);
 
-        List<UserResponse> responseList = service.searchUsers(termo);
+        assertNotNull(responsePage);
+        assertEquals(1, responsePage.getTotalElements());
+        assertSame(responses, responsePage);
 
-        assertNotNull(responseList);
-        assertEquals(1,responseList.size());
-        assertSame(responses,responseList);
+        verify(repository).findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
+                termo, termo, termo, pageable);
 
-        verify(repository).findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(termo,termo,termo);
-
-        verify(mapper).toResponseList(users);
+        verify(mapper).toResponsePage(users);
     }
 
     @Test
-    @DisplayName("Should return empty list when no user is found")
+    @DisplayName("Should return empty page when no user is found")
     void shouldReturnEmptyListWhenNoUserIsFound(){
 
         String termo = "Inexistente";
 
+        Page<User> users = new PageImpl<>(List.of());
+
         when(repository
                 .findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
-                        termo, termo, termo
-                )).thenReturn(List.of());
+                        termo, termo, termo, pageable
+                )).thenReturn(users);
 
-        when(mapper.toResponseList(List.of())).thenReturn(List.of());
+        when(mapper.toResponsePage(users)).thenReturn(new PageImpl<>(List.of()));
 
-        List<UserResponse> result = service.searchUsers(termo);
+        Page<UserResponse> result = service.searchUsers(termo, pageable);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
 
         verify(repository).findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
-                termo, termo, termo
+                termo, termo, termo, pageable
         );
 
-        verify(mapper).toResponseList(List.of());
+        verify(mapper).toResponsePage(users);
     }
 
     @Test
     @DisplayName("Should list all users when search term is empty")
     void shouldListAllUsersWhenSearchTermIsEmpty() {
 
-        List<User> users = List.of(mock(User.class));
+        Page<User> users = new PageImpl<>(List.of(mock(User.class)));
+        Page<UserResponse> responses = new PageImpl<>(List.of(mock(UserResponse.class)));
 
-        List<UserResponse> responses = List.of(
-                mock(UserResponse.class)
-        );
+        when(repository.findAll(pageable)).thenReturn(users);
+        when(mapper.toResponsePage(users)).thenReturn(responses);
 
-        when(repository.findAll()).thenReturn(users);
-        when(mapper.toResponseList(users)).thenReturn(responses);
+        Page<UserResponse> result = service.searchUsers("", pageable);
 
-        List<UserResponse> result = service.searchUsers("");
+        assertEquals(1, result.getTotalElements());
 
-        assertEquals(1, result.size());
-
-        verify(repository).findAll();
-        verify(mapper).toResponseList(users);
+        verify(repository).findAll(pageable);
+        verify(mapper).toResponsePage(users);
 
         verify(repository, never())
                 .findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
-                        anyString(), anyString(), anyString()
+                        anyString(), anyString(), anyString(), any()
                 );
     }
 }
-

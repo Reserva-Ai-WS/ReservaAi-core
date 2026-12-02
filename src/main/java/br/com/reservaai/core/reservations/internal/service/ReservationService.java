@@ -25,6 +25,8 @@ import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -555,34 +557,33 @@ public class ReservationService {
      * Retrieves all approved reservations (rooms and devices) scheduled from the start of the
      * current month up to twelve months ahead.
      *
-     * @return a list of approved reservations
+     * @param pageable the pagination information
+     * @return a page of approved reservations
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
-    public List<ReservationResponse> viewMonthlyReservations() {
+    public Page<ReservationResponse> viewMonthlyReservations(Pageable pageable) {
         ZonedDateTime start = ZonedDateTime.now(ZONE).withDayOfMonth(1)
                 .toLocalDate().atStartOfDay(ZONE);
 
-        List<Reservation> reservations =
-                repository.findReservationsByStatusBetween(ReservationStatus.APPROVED, start, start.plusMonths(12));
+        Page<Reservation> reservations =
+                repository.findReservationsByStatusBetween(ReservationStatus.APPROVED, start, start.plusMonths(12), pageable);
 
         Map<UUID, String> roomNames = roomApi.findAll().stream()
                 .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
 
-        return reservations.stream()
-                .map(reservation -> {
-                    if (reservation.isRoom()) {
-                        String roomLocation = roomNames.get(reservation.getRoomId());
-                        if (roomLocation == null) {
-                            roomLocation = reservation.getRoomName() != null
-                                    ? reservation.getRoomName()
-                                    : "Sala não encontrada";
-                        }
-                        return mapper.toResponse(reservation, roomLocation);
-                    }
-                    return mapper.toResponse(reservation, "");
-                })
-                .collect(Collectors.toList());
+        return reservations.map(reservation -> {
+            if (reservation.isRoom()) {
+                String roomLocation = roomNames.get(reservation.getRoomId());
+                if (roomLocation == null) {
+                    roomLocation = reservation.getRoomName() != null
+                            ? reservation.getRoomName()
+                            : "Sala não encontrada";
+                }
+                return mapper.toResponse(reservation, roomLocation);
+            }
+            return mapper.toResponse(reservation, "");
+        });
     }
 
     /**
@@ -651,16 +652,17 @@ public class ReservationService {
      * Finds all reservations of the logged-in user, from the newest to the oldest.
      *
      * @param username the user's email or registration number
-     * @return the list of the user's reservations
+     * @param pageable the pagination information
+     * @return a page of the user's reservations
      * @throws UsernameNotFoundException if the user is not found
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
-    public List<ReservationResponse> myReservations(String username) {
+    public Page<ReservationResponse> myReservations(String username, Pageable pageable) {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
-        List<Reservation> reservations = repository.findByRequesterIdOrderByStartAtDesc(user.id());
-        return mapper.toResponseList(reservations, roomNames(), Map.of(), rejectionReasons(reservations));
+        Page<Reservation> reservations = repository.findByRequesterIdOrderByStartAtDesc(user.id(), pageable);
+        return mapper.toResponsePage(reservations, roomNames(), Map.of(), rejectionReasons(reservations.getContent()));
     }
 
     /**
@@ -692,16 +694,11 @@ public class ReservationService {
      *
      * @param username email or registration of the user making the request
      * @return the pending room reservations the user can review
-     * @throws ForbiddenException if the user's role is neither MANAGEMENT nor WEG (HTTP 403)
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> searchPendingReservations(String username) {
         String role = userApi.findByRole(username);
-
-        if (!role.equals("MANAGEMENT") && !role.equals("WEG")) {
-            throw new ForbiddenException("Seu perfil não pode consultar reservas pendentes.");
-        }
 
         if (role.equals("MANAGEMENT")) {
             List<UUID> senaiUsers = userApi.findIdsByRole("SENAI");
@@ -717,24 +714,11 @@ public class ReservationService {
     /**
      * Finds all approved room reservations. Only WEG users can see them.
      *
-     * @param username
-    email or registration of the user making the request
-     * @return
-    the approved room reservations
-     * @throws
-    ForbiddenException if the user's role is not WEG (HTTP 403)
+     * @return the approved room reservations
      */
-    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
+    @PreAuthorize("hasRole('WEG')")
     @Transactional(readOnly = true)
-    public List<ReservationResponse> searchApprovedReservations(String username) {
-        String role = userApi.findByRole(username);
-
-
-        if (!role.equals("WEG")) {
-            throw new ForbiddenException("Seu perfil não pode consultar reservas aprovadas.");
-        }
-
-
+    public List<ReservationResponse> searchApprovedReservations() {
         return withRequesters(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.APPROVED));
     }
 

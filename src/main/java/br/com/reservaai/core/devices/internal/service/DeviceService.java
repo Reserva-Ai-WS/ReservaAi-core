@@ -5,7 +5,8 @@ import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.devices.DeviceRemovalGuard;
 import br.com.reservaai.core.devices.enums.DeviceAvailability;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
-import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
+import br.com.reservaai.core.devices.internal.dto.DeviceAvailabilityRequest;
+import br.com.reservaai.core.devices.internal.dto.DeviceCreationRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
 import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.internal.exceptions.DeviceAlreadyExistsException;
@@ -15,12 +16,9 @@ import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
 import java.util.*;
 
 /**
@@ -93,8 +91,8 @@ public class DeviceService implements DeviceApi {
     /**
      * Checks that the user's role may manage devices of the given category (RN-15/RN-29).
      * <p>
-     * {@code WEG} manages notebooks and headphones, {@code MANAGEMENT} manages tablets
-     * and {@code ADMIN} manages every category. Any other role is refused.
+     * {@code WEG} manages notebooks and headphones and {@code MANAGEMENT} manages tablets.
+     * Any other role is refused.
      *
      * @param username the username of the authenticated user
      * @param category the category of the devices being created or removed
@@ -105,7 +103,6 @@ public class DeviceService implements DeviceApi {
         String role = userApi.findByRole(username);
 
         boolean allowed = switch (role) {
-            case "ADMIN" -> true;
             case "WEG" -> category == DeviceCategories.NOTEBOOK || category == DeviceCategories.HEADPHONE;
             case "MANAGEMENT" -> category == DeviceCategories.TABLET;
             default -> false;
@@ -120,12 +117,12 @@ public class DeviceService implements DeviceApi {
      * Registers a new device if its serial number is not already registered.
      *
      * @param request the data required to create the device
-     * @return a response containing the created device and its resource URI
+     * @return the created devices mapped to response DTOs
      * @throws DeviceAlreadyExistsException if a device with the given serial number already exists
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
-    public ResponseEntity<List<DeviceResponse>> create(DeviceRequest request) {
+    public List<DeviceResponse> create(DeviceCreationRequest request) {
         if (new HashSet<>(request.serialNumbers()).size() != request.serialNumbers().size()) {
             throw new DeviceAlreadyExistsException("A lista contém códigos de série repetidos!");
         }
@@ -142,12 +139,7 @@ public class DeviceService implements DeviceApi {
 
         List<Device> saved = repository.saveAll(mapper.toEntities(request));
 
-        URI uri = ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .build()
-                .toUri();
-
-        return ResponseEntity.created(uri).body(saved.stream().map(mapper::toResponse).toList());
+        return saved.stream().map(mapper::toResponse).toList();
     }
     /**
      * Retrieves all registered devices.
@@ -176,14 +168,9 @@ public class DeviceService implements DeviceApi {
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
-    public List<DeviceResponse> changeAvailability(String username, DeviceRequest request)
+    public List<DeviceResponse> changeAvailability(String username, DeviceAvailabilityRequest request)
     {
         String role = userApi.findByRole(username);
-
-        if (!role.equals("MANAGEMENT") && !role.equals("WEG"))
-        {
-            throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade do dispositivo");
-        }
 
         List<Device> devices = repository.findAllBySerialNumberIn(request.serialNumbers());
 
@@ -242,18 +229,19 @@ public class DeviceService implements DeviceApi {
     /**
      * Removes devices matching the provided serial numbers and device category.
      *
-     * @param request the data containing the serial numbers and device category of the devices to remove
+     * @param deviceCategory the category of the devices to remove
+     * @param serialNumbers the serial numbers of the devices to remove
      * @throws NotFoundException if one or more serial numbers do not match existing devices in the specified category
      * @throws org.springframework.web.server.ResponseStatusException HTTP 400 if active reservations depend on the devices
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
-    public void remove(DeviceRequest request) {
-        List<Device> devices = repository.findAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
+    public void remove(DeviceCategories deviceCategory, Collection<String> serialNumbers) {
+        List<Device> devices = repository.findAllBySerialNumberInAndDeviceCategories(serialNumbers, deviceCategory);
 
         List<String> serialNumbersFound = devices.stream().map(Device::getSerialNumber).toList();
 
-        Set<String> missingSerialNumbers = new HashSet<>(request.serialNumbers());
+        Set<String> missingSerialNumbers = new HashSet<>(serialNumbers);
         serialNumbersFound.forEach(missingSerialNumbers::remove);
 
         if (!missingSerialNumbers.isEmpty()) {
@@ -264,10 +252,10 @@ public class DeviceService implements DeviceApi {
                 .filter(device -> device.getDeviceAvailability() == DeviceAvailability.AVAILABLE)
                 .count();
         long remaining = repository.countByDeviceCategoriesAndDeviceAvailability(
-                request.deviceCategory(), DeviceAvailability.AVAILABLE) - removedAvailable;
-        removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(request.deviceCategory().name(), remaining));
+                deviceCategory, DeviceAvailability.AVAILABLE) - removedAvailable;
+        removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(deviceCategory.name(), remaining));
 
-        repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
+        repository.deleteAllBySerialNumberInAndDeviceCategories(serialNumbers, deviceCategory);
     }
 
     private List<DeviceRemovalGuard> guards() {

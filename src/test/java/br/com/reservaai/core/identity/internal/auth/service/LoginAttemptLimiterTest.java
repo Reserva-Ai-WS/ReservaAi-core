@@ -28,7 +28,8 @@ class LoginAttemptLimiterTest {
     @BeforeEach
     void setUp() {
         clock = new MutableClock();
-        limiter = new LoginAttemptLimiter(3, 5, Duration.ofMinutes(15), clock);
+        limiter = new LoginAttemptLimiter(
+                3, 5, Duration.ofMinutes(15), new InMemoryAttemptWindowStore(clock));
     }
 
     @Test

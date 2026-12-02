@@ -16,6 +16,8 @@ import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -170,46 +172,49 @@ public class UserService implements UserApi {
      * When the term is {@code null} or blank, all users are returned.
      *
      * @param termo the text to look for, ignoring case
-     * @return the list of {@link UserResponse} DTOs that match the term
+     * @param pageable the pagination information
+     * @return a page of {@link UserResponse} DTOs that match the term
      */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
-    public List<UserResponse> searchUsers(String termo){
+    public Page<UserResponse> searchUsers(String termo, Pageable pageable){
 
         if (termo == null || termo.isBlank()){
-            return listUsers();
+            return listUsers(pageable);
         }
 
         String busca = termo.trim();
 
-        List<User> users = repository.findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(busca,busca,busca);
+        Page<User> users = repository.findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
+                busca, busca, busca, pageable);
 
-        return mapper.toResponseList(users);
+        return mapper.toResponsePage(users);
     }
 
     /**
      * Retrieves all users registered in the database and maps them to response DTOs.
      *
-     * @return List of {@link UserResponse} DTOs representing all system users.
+     * @param pageable the pagination information
+     * @return Page of {@link UserResponse} DTOs representing all system users.
      */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
-    public List<UserResponse> listUsers(){
-        List<User> usuarios = repository.findAll();
+    public Page<UserResponse> listUsers(Pageable pageable){
+        Page<User> usuarios = repository.findAll(pageable);
 
-        return mapper.toResponseList(usuarios);
+        return mapper.toResponsePage(usuarios);
     }
 
     /**
-     * Removes a user from the system by their email.
+     * Removes a user from the system by their unique identifier.
      *
-     * @param email Email of the user to remove.
-     * @throws NotFoundException If no user is found with the given email (HTTP 404).
+     * @param id the unique identifier of the user to remove.
+     * @throws NotFoundException If no user is found with the given id (HTTP 404).
      */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public void removeUser(String email){
-        User usuario = repository.findByEmail(email)
+    public void removeUser(UUID id){
+        User usuario = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("O usuário que iria ser deletado não foi encontrado"));
 
         events.publishEvent(new UserRemovedEvent(usuario.getId()));
@@ -219,23 +224,23 @@ public class UserService implements UserApi {
     /**
      * Removes a user on behalf of another one, refusing self-removal (RN-49).
      *
-     * @param email          Email of the user to remove.
+     * @param id             the unique identifier of the user to remove.
      * @param actingUsername the e-mail or registration number of the authenticated user
      * @throws ForbiddenException if the authenticated user is trying to remove their own account (HTTP 403)
-     * @throws NotFoundException  If no user is found with the given email (HTTP 404).
+     * @throws NotFoundException  If no user is found with the given id (HTTP 404).
      */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public void removeUser(String email, String actingUsername){
+    public void removeUser(UUID id, String actingUsername){
         boolean self = actingUsername != null && repository.findByEmailOrRegistration(actingUsername, actingUsername)
-                .map(user -> user.getEmail().equalsIgnoreCase(email))
+                .map(user -> user.getId().equals(id))
                 .orElse(false);
 
         if (self) {
             throw new ForbiddenException("Você não pode excluir a própria conta.");
         }
 
-        removeUser(email);
+        removeUser(id);
     }
 
     /**

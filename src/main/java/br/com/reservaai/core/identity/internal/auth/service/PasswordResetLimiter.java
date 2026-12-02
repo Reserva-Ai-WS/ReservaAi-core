@@ -5,13 +5,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
 /**
  * Limits password reset requests ("forgot my password") per account identifier,
  * per IP address, and per resolved account e-mail to prevent inbox flooding.
+ * <p>
+ * The counters are kept in the shared store, so the limits survive restarts and work across
+ * instances.
+ * </p>
+ *
+ * @since v1.0
  */
 @Component
 public class PasswordResetLimiter {
@@ -19,19 +24,25 @@ public class PasswordResetLimiter {
     private final AttemptWindowStore store;
     private final int maxPerAccount;
     private final int maxPerIp;
+    private final Duration lockTime;
 
     @Autowired
     public PasswordResetLimiter(
             @Value("${security.password-reset.max-requests-per-account:3}") int maxPerAccount,
             @Value("${security.password-reset.max-requests-per-ip:10}") int maxPerIp,
-            @Value("${security.password-reset.lock-minutes:15}") long lockMinutes) {
-        this(maxPerAccount, maxPerIp, Duration.ofMinutes(lockMinutes), Clock.systemUTC());
-    }
-
-    PasswordResetLimiter(int maxPerAccount, int maxPerIp, Duration lockTime, Clock clock) {
+            @Value("${security.password-reset.lock-minutes:15}") long lockMinutes,
+            AttemptWindowStore store) {
         this.maxPerAccount = maxPerAccount;
         this.maxPerIp = maxPerIp;
-        this.store = new AttemptWindowStore(lockTime, clock);
+        this.lockTime = Duration.ofMinutes(lockMinutes);
+        this.store = store;
+    }
+
+    PasswordResetLimiter(int maxPerAccount, int maxPerIp, Duration lockTime, AttemptWindowStore store) {
+        this.maxPerAccount = maxPerAccount;
+        this.maxPerIp = maxPerIp;
+        this.lockTime = lockTime;
+        this.store = store;
     }
 
     /**
@@ -55,8 +66,8 @@ public class PasswordResetLimiter {
                     wait);
         }
 
-        store.record(accountKey, maxPerAccount, now);
-        store.record(ipKey, maxPerIp, now);
+        store.record(accountKey, maxPerAccount, now, lockTime);
+        store.record(ipKey, maxPerIp, now, lockTime);
     }
 
     /**
@@ -67,7 +78,7 @@ public class PasswordResetLimiter {
      * @return {@code true} if an e-mail may still be sent in the current window
      */
     public boolean tryConsumeEmail(String email) {
-        return store.tryConsume(AttemptWindowStore.emailKey(email), maxPerAccount, store.now());
+        return store.tryConsume(AttemptWindowStore.emailKey(email), maxPerAccount, store.now(), lockTime);
     }
 
     /**

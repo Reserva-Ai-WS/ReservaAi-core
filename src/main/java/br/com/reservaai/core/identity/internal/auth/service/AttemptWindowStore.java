@@ -1,99 +1,68 @@
 package br.com.reservaai.core.identity.internal.auth.service;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * In-memory fixed-window counter store shared by authentication rate limiters.
+ * Fixed-window counter store shared by the authentication rate limiters.
+ * <p>
+ * Implementations must persist the counters so the limits survive restarts and work across
+ * instances.
+ * </p>
+ *
+ * @since v1.0
  */
-final class AttemptWindowStore {
+interface AttemptWindowStore {
 
-    private static final int MAX_KEYS = 50_000;
+    /**
+     * Returns the current instant according to the store's clock.
+     *
+     * @return the current instant
+     */
+    Instant now();
 
-    private static final class Counter {
-        int count;
-        Instant windowEnd;
-        Instant blockedUntil;
-    }
+    /**
+     * Returns how many seconds remain until the key is unblocked.
+     *
+     * @param key the counter key
+     * @param now the current instant
+     * @return the remaining seconds, or {@code 0} when the key is not blocked
+     */
+    long remainingSeconds(String key, Instant now);
 
-    private final Map<String, Counter> counters = new ConcurrentHashMap<>();
-    private final Duration lockTime;
-    private final Clock clock;
+    /**
+     * Counts one attempt for the key, starting a new window when the current one has finished.
+     *
+     * @param key    the counter key
+     * @param max    attempts allowed before the key is blocked
+     * @param now    the current instant
+     * @param window the duration of the window and of the block
+     */
+    void record(String key, int max, Instant now, Duration window);
 
-    AttemptWindowStore(Duration lockTime, Clock clock) {
-        this.lockTime = lockTime;
-        this.clock = clock;
-    }
+    /**
+     * Counts one attempt for the key and tells whether it is allowed.
+     *
+     * @param key    the counter key
+     * @param max    attempts allowed before the key is blocked
+     * @param now    the current instant
+     * @param window the duration of the window and of the block
+     * @return {@code true} when the attempt is allowed
+     */
+    boolean tryConsume(String key, int max, Instant now, Duration window);
 
-    Instant now() {
-        return clock.instant();
-    }
+    /**
+     * Removes the counter of the key.
+     *
+     * @param key the counter key
+     */
+    void remove(String key);
 
-    long remainingSeconds(String key, Instant now) {
-        Counter c = counters.get(key);
-        if (c == null || c.blockedUntil == null || !c.blockedUntil.isAfter(now)) {
-            return 0;
-        }
-        return Math.max(1, Duration.between(now, c.blockedUntil).toSeconds());
-    }
-
-    void record(String key, int max, Instant now) {
-        evictIfNeeded(now);
-        counters.compute(key, (k, c) -> {
-            if (c == null || expired(c, now)) {
-                c = new Counter();
-                c.windowEnd = now.plus(lockTime);
-            }
-            if (c.blockedUntil == null && ++c.count >= max) {
-                c.blockedUntil = now.plus(lockTime);
-            }
-            return c;
-        });
-    }
-
-    boolean tryConsume(String key, int max, Instant now) {
-        evictIfNeeded(now);
-        AtomicBoolean allowed = new AtomicBoolean(false);
-        counters.compute(key, (k, c) -> {
-            if (c != null && c.blockedUntil != null && c.blockedUntil.isAfter(now)) {
-                return c;
-            }
-            if (c == null || expired(c, now)) {
-                c = new Counter();
-                c.windowEnd = now.plus(lockTime);
-            }
-            if (++c.count >= max) {
-                c.blockedUntil = now.plus(lockTime);
-            }
-            allowed.set(true);
-            return c;
-        });
-        return allowed.get();
-    }
-
-    void remove(String key) {
-        counters.remove(key);
-    }
-
-    void clear() {
-        counters.clear();
-    }
-
-    private void evictIfNeeded(Instant now) {
-        if (counters.size() > MAX_KEYS) {
-            counters.entrySet().removeIf(e -> expired(e.getValue(), now));
-        }
-    }
-
-    private boolean expired(Counter c, Instant now) {
-        Instant end = c.blockedUntil != null ? c.blockedUntil : c.windowEnd;
-        return end != null && !end.isAfter(now);
-    }
+    /**
+     * Removes every counter (intended for test isolation).
+     */
+    void clear();
 
     static long minutes(long seconds) {
         return Math.max(1, (seconds + 59) / 60);

@@ -2,6 +2,8 @@ package br.com.reservaai.core.reservations.internal.repository;
 
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -96,9 +98,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
      * Finds all reservations made by a user, ordered from the newest to the oldest start date.
      *
      * @param requesterId the ID of the user who made the reservations
-     * @return the list of the user's reservations
+     * @param pageable    the pagination information
+     * @return the page of the user's reservations
      */
-    List<Reservation> findByRequesterIdOrderByStartAtDesc(UUID requesterId);
+    Page<Reservation> findByRequesterIdOrderByStartAtDesc(UUID requesterId, Pageable pageable);
 
     /**
      * Retrieves reservations (rooms and devices) with the specified status whose start date
@@ -107,7 +110,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
      * @param status the reservation status used to filter the results
      * @param from the inclusive start of the date and time range
      * @param to the exclusive end of the date and time range
-     * @return a list of reservations matching the specified criteria
+     * @param pageable the pagination information
+     * @return a page of reservations matching the specified criteria
      */
     @Query("""
         select r from Reservation r
@@ -115,10 +119,11 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
           and r.startAt >= :from
           and r.startAt < :to
         """)
-    List<Reservation> findReservationsByStatusBetween(
+    Page<Reservation> findReservationsByStatusBetween(
             @Param("status") ReservationStatus status,
             @Param("from") ZonedDateTime from,
-            @Param("to") ZonedDateTime to
+            @Param("to") ZonedDateTime to,
+            Pageable pageable
     );
 
     /**

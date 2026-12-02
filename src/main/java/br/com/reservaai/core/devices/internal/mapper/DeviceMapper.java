@@ -1,6 +1,6 @@
 package br.com.reservaai.core.devices.internal.mapper;
 
-import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
+import br.com.reservaai.core.devices.internal.dto.DeviceCreationRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
 import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
@@ -24,7 +24,7 @@ public class DeviceMapper {
      * @param request the request with the device category and the serial numbers
      * @return the list of device entities built from the request
      */
-    public List<Device> toEntities(DeviceRequest request) {
+    public List<Device> toEntities(DeviceCreationRequest request) {
         return request.serialNumbers().stream()
                 .map(serial -> toEntity(request.deviceCategory(), serial))
                 .toList();

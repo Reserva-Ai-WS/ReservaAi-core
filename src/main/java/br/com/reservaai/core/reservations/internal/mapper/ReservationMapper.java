@@ -9,6 +9,7 @@ import br.com.reservaai.core.reservations.internal.dto.ReservationRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationResponse;
 import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.entity.ReservationDecision;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 import java.time.ZoneId;
@@ -149,20 +150,39 @@ public class ReservationMapper {
                                                     Map<UUID, UserSummary> requesters,
                                                     Map<UUID, String> rejectionReasons) {
         return reservations.stream()
-                .map(r -> {
-                    UserSummary requester = r.getRequesterId() == null ? null : requesters.get(r.getRequesterId());
-                    String rejectionReason = r.getId() == null ? null : rejectionReasons.get(r.getId());
-                    String roomName = r.getRoomId() == null ? null
-                            : roomNames.getOrDefault(r.getRoomId(),
-                                    r.getRoomName() != null ? r.getRoomName() : "Sala não encontrada");
-                    return toResponse(
-                            r,
-                            roomName,
-                            requester == null ? null : requester.name(),
-                            requester == null ? null : requester.roleName(),
-                            rejectionReason);
-                })
+                .map(r -> mapOne(r, roomNames, requesters, rejectionReasons))
                 .toList();
+    }
+
+    /**
+     * Converts a page of {@link Reservation} entities into a page of {@link ReservationResponse} DTOs,
+     * keeping the pagination metadata.
+     *
+     * @param reservations     Page of {@link Reservation} entities.
+     * @param roomNames        Room names by room id; may be empty.
+     * @param requesters       Requesters by user id; may be empty.
+     * @param rejectionReasons Rejection reasons by reservation id; may be empty.
+     * @return Page of mapped {@link ReservationResponse} DTOs.
+     */
+    public Page<ReservationResponse> toResponsePage(Page<Reservation> reservations, Map<UUID, String> roomNames,
+                                                    Map<UUID, UserSummary> requesters,
+                                                    Map<UUID, String> rejectionReasons) {
+        return reservations.map(r -> mapOne(r, roomNames, requesters, rejectionReasons));
+    }
+
+    private ReservationResponse mapOne(Reservation reservation, Map<UUID, String> roomNames,
+                                       Map<UUID, UserSummary> requesters, Map<UUID, String> rejectionReasons) {
+        UserSummary requester = reservation.getRequesterId() == null ? null : requesters.get(reservation.getRequesterId());
+        String rejectionReason = reservation.getId() == null ? null : rejectionReasons.get(reservation.getId());
+        String roomName = reservation.getRoomId() == null ? null
+                : roomNames.getOrDefault(reservation.getRoomId(),
+                        reservation.getRoomName() != null ? reservation.getRoomName() : "Sala não encontrada");
+        return toResponse(
+                reservation,
+                roomName,
+                requester == null ? null : requester.name(),
+                requester == null ? null : requester.roleName(),
+                rejectionReason);
     }
 
     /**

@@ -10,13 +10,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -67,20 +70,22 @@ public class UserController {
     }
 
     /**
-     * Retrieves all registered users.
+     * Retrieves registered users, page by page.
      *
-     * @return the list of registered users
+     * @param pageable the pagination information
+     * @return a page of registered users
      */
     @Operation(
             summary = "List all users",
-            description = "Retrieves all registered users from the platform."
+            description = "Retrieves registered users from the platform, page by page."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Users successfully retrieved")
     })
     @GetMapping
-    public ResponseEntity<List<UserResponse>> listUsers() {
-        return ResponseEntity.ok(service.listUsers());
+    public ResponseEntity<Page<UserResponse>> listUsers(
+            @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+        return ResponseEntity.ok(service.listUsers(pageable));
     }
 
     /**
@@ -116,7 +121,7 @@ public class UserController {
     /**
      * Removes a user from the system by their unique identifier.
      *
-     * @param email the unique identifier of the user to remove
+     * @param id the unique identifier of the user to remove
      * @return an HTTP 204 No Content response
      */
     @Operation(
@@ -128,28 +133,29 @@ public class UserController {
             @ApiResponse(responseCode = "403", description = "Administrators cannot remove their own account"),
             @ApiResponse(responseCode = "404", description = "User not found")
     })
-    @DeleteMapping("/{email}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeUser(
             Authentication authentication,
             @Parameter(
-                    description = "E-mail of the user to be removed",
-                    example = "maria.silva@weg.net",
+                    description = "UUID of the user to be removed",
+                    example = "123e4567-e89b-12d3-a456-426614174000",
                     required = true
             )
-            @PathVariable String email) {
-        service.removeUser(email, authentication.getName());
+            @PathVariable UUID id) {
+        service.removeUser(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 
     /**
-     * Searches users by name, registration number or e-mail.
+     * Searches users by name, registration number or e-mail, page by page.
      *
-     * @param termo the text to look for; when empty, all users are returned
-     * @return the list of users that match the term
+     * @param termo    the text to look for; when empty, all users are returned
+     * @param pageable the pagination information
+     * @return a page of users that match the term
      */
     @Operation(
             summary = "Search for users",
-            description = "It allows you to search for users by name, registration number, or email address. " +
+            description = "It allows you to search for users by name, registration number, or email address, page by page. " +
                     "If no term is specified, it returns all users."
     )
     @ApiResponses(value = {
@@ -159,12 +165,13 @@ public class UserController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping("/busca")
-    public ResponseEntity<List<UserResponse>> searchUsers(
+    public ResponseEntity<Page<UserResponse>> searchUsers(
             @Parameter(
                     description = "Text to look for in the name, registration number or e-mail. When empty, all users are returned",
                     example = "maria"
             )
-            @RequestParam(required = false) String termo){
-        return ResponseEntity.ok(service.searchUsers(termo));
+            @RequestParam(required = false) String termo,
+            @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable){
+        return ResponseEntity.ok(service.searchUsers(termo, pageable));
     }
 }

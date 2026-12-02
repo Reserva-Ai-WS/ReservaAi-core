@@ -17,7 +17,7 @@ spring:
     hibernate:
       ddl-auto: update
     properties:
-      hibernate:
+      hibernate:'
         jdbc:
           batch_size: 10
           time_zone: America/Sao_Paulo

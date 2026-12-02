@@ -67,6 +67,7 @@ public class AuthService {
      * @param token the JWT sent in the request
      */
     @PreAuthorize("isAuthenticated()")
+    @Transactional
     public void logout(String token) {
         DecodedJWT decoded = jwtTokenService.verify(token);
         blacklist.revoke(decoded.getId(), decoded.getExpiresAtAsInstant());
@@ -121,7 +122,7 @@ public class AuthService {
      * @param username the e-mail or the registration of the account
      */
     @PreAuthorize("permitAll()")
-    @Transactional(readOnly = true)
+    @Transactional
     public void requestPasswordReset(String username) {
         userRepository.findByEmailOrRegistration(username.trim(), username.trim())
                 .filter(user -> resetLimiter.tryConsumeEmail(user.getEmail()))
@@ -137,6 +138,7 @@ public class AuthService {
      * @throws org.springframework.web.server.ResponseStatusException 400 if the code is wrong or expired
      */
     @PreAuthorize("permitAll()")
+    @Transactional
     public void verifyResetCode(String username, String code) {
         var user = findForReset(username);
         if (user == null || !resetCodes.verify(user.getEmail(), code)) {

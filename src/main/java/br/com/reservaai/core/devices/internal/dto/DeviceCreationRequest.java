@@ -19,7 +19,7 @@ import java.util.LinkedList;
  * @author Enzo Venturi
  */
 @Schema(description = "Request payload for registering devices")
-public record DeviceRequest(
+public record DeviceCreationRequest(
 
         @NotNull(message = "Categoria do dispositivo não pode ser nula!")
         @Schema(
@@ -41,23 +41,6 @@ public record DeviceRequest(
         ) @Pattern(
                 regexp = "\\d{5}",
                 message = "O número de série deve ter exatamente 5 números!"
-        ) String> serialNumbers,
-
-        @Schema(
-                description = "Desired availability when changing devices: true = available, false = unavailable. "
-                        + "When omitted, the current availability is toggled.",
-                example = "false"
-        )
-        Boolean available
+        ) String> serialNumbers
 ) {
-
-    /**
-     * Creates a request without an explicit availability.
-     *
-     * @param deviceCategory the category of the devices
-     * @param serialNumbers  the serial numbers of the devices
-     */
-    public DeviceRequest(DeviceCategories deviceCategory, LinkedList<String> serialNumbers) {
-        this(deviceCategory, serialNumbers, null);
-    }
 }

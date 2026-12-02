@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Integration tests of the user removal rules RN-16 (an ADMIN cannot delete
  * their own account) and RN-17 (removing a user also removes their reservations
- * and decisions), exercised through {@code DELETE /api/v1/users/{email}}.
+ * and decisions), exercised through {@code DELETE /api/v1/users/{id}}.
  * <p>
  * The whole stack is used (security filter chain, JWT filter, controller,
  * service, the synchronous {@code UserRemovedEvent} listener and JPA
@@ -57,8 +59,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class UserRemovalRulesTest {
 
-    private static final String ENDPOINT = "/api/v1/users/{email}";
+    private static final String ENDPOINT = "/api/v1/users/{id}";
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final Pageable PAGE = PageRequest.of(0, 20);
 
     @Autowired
     private MockMvc mockMvc;
@@ -108,7 +111,7 @@ class UserRemovalRulesTest {
     @Test
     @DisplayName("RN-16: an ADMIN deleting their own account answers 403 and keeps the user")
     void deletingOwnAccountIsForbidden() throws Exception {
-        remove(admin.getEmail())
+        remove(admin.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"))
@@ -120,7 +123,7 @@ class UserRemovalRulesTest {
     @Test
     @DisplayName("RN-16: an ADMIN deleting a different user answers 204")
     void deletingDifferentUserSucceeds() throws Exception {
-        remove(target.getEmail()).andExpect(status().isNoContent());
+        remove(target.getId()).andExpect(status().isNoContent());
 
         assertTrue(userRepository.findByEmail(target.getEmail()).isEmpty());
         assertTrue(userRepository.findByEmail(admin.getEmail()).isPresent());
@@ -159,10 +162,10 @@ class UserRemovalRulesTest {
                 .purpose("Reserva que deve permanecer")
                 .build());
 
-        assertFalse(reservationRepository.findByRequesterIdOrderByStartAtDesc(target.getId()).isEmpty());
+        assertTrue(reservationRepository.findByRequesterIdOrderByStartAtDesc(target.getId(), PAGE).hasContent());
         assertFalse(decisionRepository.findAllByReservation_Id(reservation.getId()).isEmpty());
 
-        remove(target.getEmail()).andExpect(status().isNoContent());
+        remove(target.getId()).andExpect(status().isNoContent());
 
         // Flush the pending deletes first, then drop the stale persistence context
         // left by the bulk @Modifying queries issued by the listener.
@@ -170,17 +173,17 @@ class UserRemovalRulesTest {
         entityManager.clear();
 
         assertTrue(userRepository.findByEmail(target.getEmail()).isEmpty());
-        assertTrue(reservationRepository.findByRequesterIdOrderByStartAtDesc(target.getId()).isEmpty());
+        assertTrue(reservationRepository.findByRequesterIdOrderByStartAtDesc(target.getId(), PAGE).isEmpty());
         assertTrue(reservationRepository.findById(reservation.getId()).isEmpty());
         assertTrue(decisionRepository.findById(decision.getId()).isEmpty());
         assertTrue(decisionRepository.findAllByReservation_Id(reservation.getId()).isEmpty());
 
-        assertEquals(1, reservationRepository.findByRequesterIdOrderByStartAtDesc(admin.getId()).size());
+        assertEquals(1, reservationRepository.findByRequesterIdOrderByStartAtDesc(admin.getId(), PAGE).getTotalElements());
         assertTrue(reservationRepository.findById(keptReservation.getId()).isPresent());
     }
 
-    private ResultActions remove(String email) throws Exception {
-        return mockMvc.perform(delete(ENDPOINT, email)
+    private ResultActions remove(UUID id) throws Exception {
+        return mockMvc.perform(delete(ENDPOINT, id)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken));
     }
 }

@@ -1,6 +1,8 @@
 package br.com.reservaai.core.devices.internal.controller;
 
-import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
+import br.com.reservaai.core.devices.enums.DeviceCategories;
+import br.com.reservaai.core.devices.internal.dto.DeviceAvailabilityRequest;
+import br.com.reservaai.core.devices.internal.dto.DeviceCreationRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
 import br.com.reservaai.core.devices.internal.service.DeviceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,7 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 /**
@@ -37,7 +41,7 @@ public class DeviceController {
      * Creates a new device.
      *
      * @param request the validated data required to create the device
-     * @return a {@link ResponseEntity} containing the created device response
+     * @return a {@link ResponseEntity} containing the created devices and the location of the first one
      */
     @Operation(
             summary = "Create a device",
@@ -53,9 +57,16 @@ public class DeviceController {
     @PostMapping
     public ResponseEntity<List<DeviceResponse>> create(Authentication authentication,
             @RequestBody @Valid @Parameter(
-            description = "Device data required for creation", required = true) DeviceRequest request) {
+            description = "Device data required for creation", required = true) DeviceCreationRequest request) {
         service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
-        return service.create(request);
+
+        List<DeviceResponse> created = service.create(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.getFirst().id())
+                .toUri();
+
+        return ResponseEntity.created(location).body(created);
     }
 
     /**
@@ -83,7 +94,7 @@ public class DeviceController {
             Authentication authentication,
             @RequestBody @Valid @Parameter(
                     description = "Serial numbers of the devices whose availability should be changed",
-                    required = true) DeviceRequest request)
+                    required = true) DeviceAvailabilityRequest request)
     {
         String username = authentication.getName();
         return ResponseEntity.ok(service.changeAvailability(username, request));
@@ -111,7 +122,8 @@ public class DeviceController {
     /**
      * Removes devices matching the provided serial numbers and device category.
      *
-     * @param request the data containing the serial numbers and device category of the devices to remove
+     * @param deviceCategory the category of the devices to remove
+     * @param serialNumbers the serial numbers of the devices to remove
      * @return a {@link ResponseEntity} with HTTP 204 No Content if the devices are successfully removed
      * @throws br.com.reservaai.core.shared.exceptions.NotFoundException if one or more serial numbers do not match existing devices in the specified category
      */
@@ -123,10 +135,13 @@ public class DeviceController {
             @ApiResponse(responseCode = "404", description = "One or more devices were not found")
     })
     @DeleteMapping()
-    public ResponseEntity<Void> remove(Authentication authentication, @RequestBody @Valid @Parameter
-            (description = "Serial numbers and category of the devices to remove", required = true) DeviceRequest request) {
-        service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
-        service.remove(request);
+    public ResponseEntity<Void> remove(Authentication authentication,
+            @RequestParam @Parameter(description = "Category of the devices to remove", required = true)
+            DeviceCategories deviceCategory,
+            @RequestParam @Parameter(description = "Serial numbers of the devices to remove", required = true)
+            List<String> serialNumbers) {
+        service.assertCanManageCategory(authentication.getName(), deviceCategory);
+        service.remove(deviceCategory, serialNumbers);
 
         return ResponseEntity.noContent().build();
     }

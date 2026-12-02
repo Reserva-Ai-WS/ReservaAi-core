@@ -10,6 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import java.util.List;
@@ -32,53 +36,59 @@ class UserListingTest {
     @InjectMocks
     private UserService service;
 
+    private final Pageable pageable = PageRequest.of(0, 20);
+
     @Test
     @DisplayName("Should return all users mapped to responses")
     void shouldListAllUsers() {
 
         List<User> users = List.of(mock(User.class), mock(User.class));
-        List<UserResponse> responses = List.of(
+        Page<User> userPage = new PageImpl<>(users);
+        Page<UserResponse> responses = new PageImpl<>(List.of(
                 mock(UserResponse.class),
                 mock(UserResponse.class)
-        );
+        ));
 
-        when(repository.findAll()).thenReturn(users);
-        when(mapper.toResponseList(users)).thenReturn(responses);
+        when(repository.findAll(pageable)).thenReturn(userPage);
+        when(mapper.toResponsePage(userPage)).thenReturn(responses);
 
-        List<UserResponse> result = service.listUsers();
+        Page<UserResponse> result = service.listUsers(pageable);
 
-        assertEquals(2, result.size());
+        assertEquals(2, result.getTotalElements());
         assertSame(responses, result);
 
-        verify(repository).findAll();
-        verify(mapper).toResponseList(users);
+        verify(repository).findAll(pageable);
+        verify(mapper).toResponsePage(userPage);
     }
 
     @Test
-    @DisplayName("Should return empty list when there are no users")
+    @DisplayName("Should return empty page when there are no users")
     void shouldReturnEmptyListWhenThereAreNoUsers() {
 
-        when(repository.findAll()).thenReturn(List.of());
-        when(mapper.toResponseList(List.of())).thenReturn(List.of());
+        Page<User> userPage = new PageImpl<>(List.of());
+        Page<UserResponse> responses = new PageImpl<>(List.of());
 
-        List<UserResponse> result = service.listUsers();
+        when(repository.findAll(pageable)).thenReturn(userPage);
+        when(mapper.toResponsePage(userPage)).thenReturn(responses);
+
+        Page<UserResponse> result = service.listUsers(pageable);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
 
-        verify(repository).findAll();
-        verify(mapper).toResponseList(List.of());
+        verify(repository).findAll(pageable);
+        verify(mapper).toResponsePage(userPage);
     }
 
     @Test
     @DisplayName("Should propagate exception when the repository fails")
     void shouldPropagateExceptionWhenRepositoryFails() {
 
-        when(repository.findAll()).thenThrow(new IllegalStateException("erro no banco"));
+        when(repository.findAll(pageable)).thenThrow(new IllegalStateException("erro no banco"));
 
-        assertThrows(IllegalStateException.class, () -> service.listUsers());
+        assertThrows(IllegalStateException.class, () -> service.listUsers(pageable));
 
-        verify(repository).findAll();
-        verify(mapper, never()).toResponseList(anyList());
+        verify(repository).findAll(pageable);
+        verify(mapper, never()).toResponsePage(any());
     }
 }

@@ -2,7 +2,7 @@ package br.com.reservaai.core.devices.internal.service;
 
 import br.com.reservaai.core.devices.enums.DeviceAvailability;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
-import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
+import br.com.reservaai.core.devices.internal.dto.DeviceAvailabilityRequest;
 import br.com.reservaai.core.devices.internal.dto.DeviceResponse;
 import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
@@ -46,15 +46,15 @@ class DeviceAvailabilityTest {
     private static final String USERNAME = "user@reservaai.com";
 
     private LinkedList<String> serialNumbers;
-    private DeviceRequest request;
+    private DeviceAvailabilityRequest request;
 
     @BeforeEach
     void setUp() {
         serialNumbers = new LinkedList<>(List.of("SN001"));
 
-        request = new DeviceRequest(
-                DeviceCategories.TABLET,
-                serialNumbers
+        request = new DeviceAvailabilityRequest(
+                serialNumbers,
+                null
         );
     }
 
@@ -64,29 +64,6 @@ class DeviceAvailabilityTest {
                 .serialNumber("SN001")
                 .deviceAvailability(availability)
                 .build();
-    }
-
-    @Test
-    @DisplayName("Should throw ForbiddenException when the role is not allowed")
-    void shouldThrowForbiddenWhenRoleIsNotAllowed() {
-        // Arrange
-        when(userApi.findByRole(USERNAME)).thenReturn("STUDENT");
-
-        // Act
-        ForbiddenException exception = assertThrows(
-                ForbiddenException.class,
-                () -> service.changeAvailability(USERNAME, request)
-        );
-
-        // Assert
-        assertEquals(
-                "Seu perfil não pode alterar a disponibilidade do dispositivo",
-                exception.getMessage()
-        );
-
-        verify(userApi).findByRole(USERNAME);
-        verify(repository, never()).findAllBySerialNumberIn(anyCollection());
-        verify(repository, never()).saveAll(anyList());
     }
 
     @Test

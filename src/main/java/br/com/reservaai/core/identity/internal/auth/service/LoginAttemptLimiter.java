@@ -5,14 +5,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
 /**
  * Limits the wrong-password attempts at the login (brute force protection).
  * <p>
- * Two counters are kept, both in memory:
+ * Two counters are kept, both in the shared store:
  * </p>
  * <ul>
  *   <li><b>per account</b>: after {@code maxPerAccount} failures the account stops accepting login attempts
@@ -24,10 +23,6 @@ import java.time.Instant;
  * A failure is only counted inside a window of {@code lockMinutes}; a successful login clears the account
  * counter. While blocked, even the right password is refused with HTTP 429.
  * </p>
- * <p>
- * Limits: the counters live in this instance only (they are lost when the server restarts and are not shared
- * between several instances).
- * </p>
  *
  * @since v1.0
  */
@@ -37,6 +32,7 @@ public class LoginAttemptLimiter {
     private final AttemptWindowStore store;
     private final int maxPerAccount;
     private final int maxPerIp;
+    private final Duration lockTime;
 
     /**
      * Creates the limiter with the limits read from the configuration.
@@ -44,19 +40,25 @@ public class LoginAttemptLimiter {
      * @param maxPerAccount wrong attempts allowed per account before it is locked
      * @param maxPerIp      wrong attempts allowed per IP address before it is blocked
      * @param lockMinutes   minutes of the counting window and of the block
+     * @param store         the shared attempt-window store
      */
     @Autowired
     public LoginAttemptLimiter(
             @Value("${security.login.max-attempts-per-account:5}") int maxPerAccount,
             @Value("${security.login.max-attempts-per-ip:20}") int maxPerIp,
-            @Value("${security.login.lock-minutes:15}") long lockMinutes) {
-        this(maxPerAccount, maxPerIp, Duration.ofMinutes(lockMinutes), Clock.systemUTC());
-    }
-
-    LoginAttemptLimiter(int maxPerAccount, int maxPerIp, Duration lockTime, Clock clock) {
+            @Value("${security.login.lock-minutes:15}") long lockMinutes,
+            AttemptWindowStore store) {
         this.maxPerAccount = maxPerAccount;
         this.maxPerIp = maxPerIp;
-        this.store = new AttemptWindowStore(lockTime, clock);
+        this.lockTime = Duration.ofMinutes(lockMinutes);
+        this.store = store;
+    }
+
+    LoginAttemptLimiter(int maxPerAccount, int maxPerIp, Duration lockTime, AttemptWindowStore store) {
+        this.maxPerAccount = maxPerAccount;
+        this.maxPerIp = maxPerIp;
+        this.lockTime = lockTime;
+        this.store = store;
     }
 
     /**
@@ -86,8 +88,8 @@ public class LoginAttemptLimiter {
      */
     public void recordFailure(String ip, String username) {
         Instant now = store.now();
-        store.record(AttemptWindowStore.accountKey(username), maxPerAccount, now);
-        store.record(AttemptWindowStore.ipKey(ip), maxPerIp, now);
+        store.record(AttemptWindowStore.accountKey(username), maxPerAccount, now, lockTime);
+        store.record(AttemptWindowStore.ipKey(ip), maxPerIp, now, lockTime);
     }
 
     /**

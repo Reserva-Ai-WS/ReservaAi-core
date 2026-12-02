@@ -3,6 +3,7 @@ package br.com.reservaai.core.identity.internal.user.mapper;
 import br.com.reservaai.core.identity.internal.user.dto.UserRequest;
 import br.com.reservaai.core.identity.internal.user.dto.UserResponse;
 import br.com.reservaai.core.identity.internal.user.entity.User;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -65,5 +66,16 @@ public class UserMapper {
         return users.stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    /**
+     * Converts a page of {@link User} entities into a page of {@link UserResponse} DTOs,
+     * keeping the pagination metadata.
+     *
+     * @param users Page of {@link User} entities.
+     * @return Page of mapped {@link UserResponse} DTOs.
+     */
+    public Page<UserResponse> toResponsePage(Page<User> users) {
+        return users.map(this::toResponse);
     }
 }

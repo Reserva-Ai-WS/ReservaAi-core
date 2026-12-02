@@ -13,6 +13,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -141,13 +145,14 @@ public class ReservationController {
     }
 
     /**
-     * Retrieves all approved reservations (rooms and devices) from the current month onward.
+     * Retrieves the approved reservations (rooms and devices) scheduled from the current month onward.
      *
-     * @return a list of approved reservations
+     * @param pageable the pagination information
+     * @return a page of approved reservations
      */
     @Operation(
             summary = "View monthly reservations",
-            description = "Retrieves all approved reservations (rooms and devices) scheduled from the current month onward."
+            description = "Retrieves the approved reservations (rooms and devices) scheduled from the current month onward, page by page."
     )
     @ApiResponses(value = {
             @ApiResponse(
@@ -156,19 +161,21 @@ public class ReservationController {
             )
     })
     @GetMapping("/monthly")
-    public ResponseEntity<List<ReservationResponse>> viewMonthlyReservations() {
-        return ResponseEntity.ok(service.viewMonthlyReservations());
+    public ResponseEntity<Page<ReservationResponse>> viewMonthlyReservations(
+            @PageableDefault(size = 20, sort = "startAt", direction = Sort.Direction.ASC) Pageable pageable) {
+        return ResponseEntity.ok(service.viewMonthlyReservations(pageable));
     }
 
     /**
-     * Returns all reservations of the logged-in user.
+     * Returns the reservations of the logged-in user, page by page.
      *
      * @param authentication the data of the logged-in user
-     * @return the list of the user's reservations with HTTP status 200 (OK)
+     * @param pageable       the pagination information
+     * @return a page of the user's reservations with HTTP status 200 (OK)
      */
     @Operation(
             summary = "List my reservations",
-            description = "Returns all reservations of the logged-in user, from the newest to the oldest."
+            description = "Returns the reservations of the logged-in user, from the newest to the oldest, page by page."
     )
     @ApiResponses({
             @ApiResponse(
@@ -185,9 +192,11 @@ public class ReservationController {
             )
     })
     @GetMapping("/my-reservations")
-    public ResponseEntity<List<ReservationResponse>> myReservations(Authentication authentication) {
+    public ResponseEntity<Page<ReservationResponse>> myReservations(
+            Authentication authentication,
+            @PageableDefault(size = 20, sort = "startAt", direction = Sort.Direction.DESC) Pageable pageable) {
         String username = authentication.getName();
-        return ResponseEntity.ok(service.myReservations(username));
+        return ResponseEntity.ok(service.myReservations(username, pageable));
     }
 
     /**
@@ -268,9 +277,8 @@ public class ReservationController {
             )
     })
     @GetMapping("/approved")
-    public ResponseEntity<List<ReservationResponse>> searchApprovedReservations(Authentication authentication) {
-        String username = authentication.getName();
-        return ResponseEntity.ok(service.searchApprovedReservations(username));
+    public ResponseEntity<List<ReservationResponse>> searchApprovedReservations() {
+        return ResponseEntity.ok(service.searchApprovedReservations());
     }
 
     /**
@@ -293,7 +301,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found"),
             @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
     })
-    @PatchMapping("/rooms/{id}")
+    @DeleteMapping("/rooms/{id}")
     public ResponseEntity<ReservationResponse> cancelReservations(
             @Parameter(
                     description = "Unique identifier of the room reservation to be cancelled",
@@ -327,7 +335,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found or not a room reservation"),
             @ApiResponse(responseCode = "409", description = "The reservation is not APPROVED")
     })
-    @PatchMapping("/rooms/{id}/approved")
+    @DeleteMapping("/rooms/{id}/approved")
     public ResponseEntity<ReservationResponse> cancelApprovedRoomReservation(
             @Parameter(
                     description = "Unique identifier of the approved room reservation to be cancelled",
@@ -359,7 +367,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found or not a device reservation"),
             @ApiResponse(responseCode = "409", description = "The reservation can no longer be cancelled")
     })
-    @PatchMapping("/devices/{id}")
+    @DeleteMapping("/devices/{id}")
     public ResponseEntity<ReservationResponse> cancelDeviceReservations(
             @Parameter(
                     description = "Unique identifier of the device reservation to be cancelled",
@@ -397,7 +405,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found"),
             @ApiResponse(responseCode = "409", description = "Reservation is not awaiting a decision, or the SENAI approval is missing")
     })
-    @PatchMapping("/room/{id}/approval")
+    @PatchMapping("/rooms/{id}/approval")
     public ResponseEntity<ReservationDecisionResponse> approveRoomReservationWeg(
             Authentication authentication,
             @Parameter(

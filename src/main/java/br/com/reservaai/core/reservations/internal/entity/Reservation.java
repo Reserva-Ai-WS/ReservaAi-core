@@ -74,13 +74,13 @@ public class Reservation {
     /** Fills the creation timestamp (America/Sao_Paulo) before the reservation is first persisted. */
     @PrePersist
     void onCreate() {
-        createdAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
+        createdAt = ZonedDateTime.now(ZONE);
     }
 
     /** Fills the update timestamp (America/Sao_Paulo) before the reservation is updated. */
     @PreUpdate
     void onUpdate() {
-        updatedAt = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));;
+        updatedAt = ZonedDateTime.now(ZONE);
     }
 
     /**
@@ -110,17 +110,5 @@ public class Reservation {
         }
 
         this.status = ReservationStatus.CANCELLED;
-    }
-
-    /**
-     * Makes sure the reservation is in the expected status.
-     *
-     * @param expected the status the reservation must have
-     * @throws IllegalStateException if the current status is different from the expected one
-     */
-    private void requireStatus(ReservationStatus expected) {
-        if (status != expected) {
-            throw new IllegalStateException("A reserva deveria estar " + expected + ", mas está " + status);
-        }
     }
 }

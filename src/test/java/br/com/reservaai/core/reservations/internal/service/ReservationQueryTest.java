@@ -16,7 +16,6 @@ import br.com.reservaai.core.reservations.internal.repository.ReservationDecisio
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomSummary;
-import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +24,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.server.ResponseStatusException;
@@ -56,6 +59,7 @@ import static org.mockito.Mockito.*;
 class ReservationQueryTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final Pageable PAGE = PageRequest.of(0, 20);
 
     @Mock
     private ReservationRepository repository;
@@ -262,15 +266,16 @@ class ReservationQueryTest {
         ReservationResponse deviceResponse = mock(ReservationResponse.class);
 
         when(repository.findReservationsByStatusBetween(
-                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
-                .thenReturn(List.of(roomReservation, deviceReservation));
+                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class), eq(PAGE)))
+                .thenReturn(new PageImpl<>(List.of(roomReservation, deviceReservation), PAGE, 2));
         when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala de Conectividade")));
         when(mapper.toResponse(roomReservation, "Sala de Conectividade")).thenReturn(roomResponse);
         when(mapper.toResponse(deviceReservation, "")).thenReturn(deviceResponse);
 
-        List<ReservationResponse> result = service.viewMonthlyReservations();
+        Page<ReservationResponse> result = service.viewMonthlyReservations(PAGE);
 
-        assertEquals(List.of(roomResponse, deviceResponse), result);
+        assertEquals(List.of(roomResponse, deviceResponse), result.getContent());
+        assertEquals(2, result.getTotalElements());
     }
 
     @Test
@@ -281,11 +286,11 @@ class ReservationQueryTest {
         ArgumentCaptor<ZonedDateTime> to = ArgumentCaptor.forClass(ZonedDateTime.class);
 
         when(repository.findReservationsByStatusBetween(
-                eq(ReservationStatus.APPROVED), from.capture(), to.capture()))
-                .thenReturn(List.of());
+                eq(ReservationStatus.APPROVED), from.capture(), to.capture(), eq(PAGE)))
+                .thenReturn(new PageImpl<>(List.of(), PAGE, 0));
         when(roomApi.findAll()).thenReturn(List.of());
 
-        assertTrue(service.viewMonthlyReservations().isEmpty());
+        assertTrue(service.viewMonthlyReservations(PAGE).isEmpty());
 
         assertEquals(1, from.getValue().getDayOfMonth());
         assertEquals(LocalTime.MIDNIGHT, from.getValue().toLocalTime());
@@ -303,12 +308,12 @@ class ReservationQueryTest {
         ReservationResponse response = mock(ReservationResponse.class);
 
         when(repository.findReservationsByStatusBetween(
-                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
-                .thenReturn(List.of(reservation));
+                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class), eq(PAGE)))
+                .thenReturn(new PageImpl<>(List.of(reservation), PAGE, 1));
         when(roomApi.findAll()).thenReturn(List.of());
         when(mapper.toResponse(reservation, "Sala não encontrada")).thenReturn(response);
 
-        assertEquals(List.of(response), service.viewMonthlyReservations());
+        assertEquals(List.of(response), service.viewMonthlyReservations(PAGE).getContent());
     }
 
     @Test
@@ -321,12 +326,12 @@ class ReservationQueryTest {
         ReservationResponse response = mock(ReservationResponse.class);
 
         when(repository.findReservationsByStatusBetween(
-                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
-                .thenReturn(List.of(reservation));
+                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class), eq(PAGE)))
+                .thenReturn(new PageImpl<>(List.of(reservation), PAGE, 1));
         when(roomApi.findAll()).thenReturn(List.of());
         when(mapper.toResponse(reservation, "Sala Removida")).thenReturn(response);
 
-        assertEquals(List.of(response), service.viewMonthlyReservations());
+        assertEquals(List.of(response), service.viewMonthlyReservations(PAGE).getContent());
     }
 
     // ------------------------------------------------------------------
@@ -340,19 +345,20 @@ class ReservationQueryTest {
         UUID userId = UUID.randomUUID();
         UUID roomId = UUID.randomUUID();
         List<Reservation> reservations = List.of(Reservation.builder().id(UUID.randomUUID()).roomId(roomId).build());
-        List<ReservationResponse> responses = List.of(mock(ReservationResponse.class));
+        Page<Reservation> reservationPage = new PageImpl<>(reservations, PAGE, 1);
+        Page<ReservationResponse> responses = new PageImpl<>(List.of(mock(ReservationResponse.class)), PAGE, 1);
 
         when(userApi.findByEmailOrRegistration("ana@senai.com.br"))
                 .thenReturn(Optional.of(new UserSummary(userId, "Ana Docente", "ana@senai.com.br", Role.SENAI)));
-        when(repository.findByRequesterIdOrderByStartAtDesc(userId)).thenReturn(reservations);
+        when(repository.findByRequesterIdOrderByStartAtDesc(userId, PAGE)).thenReturn(reservationPage);
         when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
-        when(mapper.toResponseList(reservations, Map.of(roomId, "Sala A"), Map.of(), Map.of())).thenReturn(responses);
+        when(mapper.toResponsePage(reservationPage, Map.of(roomId, "Sala A"), Map.of(), Map.of())).thenReturn(responses);
 
-        List<ReservationResponse> result = service.myReservations("ana@senai.com.br");
+        Page<ReservationResponse> result = service.myReservations("ana@senai.com.br", PAGE);
 
         assertSame(responses, result);
 
-        verify(repository).findByRequesterIdOrderByStartAtDesc(userId);
+        verify(repository).findByRequesterIdOrderByStartAtDesc(userId, PAGE);
         verifyNoInteractions(decisionRepository);
     }
 
@@ -365,12 +371,12 @@ class ReservationQueryTest {
         UUID rejectedId = UUID.randomUUID();
         Reservation rejected = Reservation.builder()
                 .id(rejectedId).roomId(roomId).status(ReservationStatus.REJECTED).build();
-        List<Reservation> reservations = List.of(rejected);
-        List<ReservationResponse> responses = List.of(mock(ReservationResponse.class));
+        Page<Reservation> reservationPage = new PageImpl<>(List.of(rejected), PAGE, 1);
+        Page<ReservationResponse> responses = new PageImpl<>(List.of(mock(ReservationResponse.class)), PAGE, 1);
 
         when(userApi.findByEmailOrRegistration("ana@senai.com.br"))
                 .thenReturn(Optional.of(new UserSummary(userId, "Ana Docente", "ana@senai.com.br", Role.SENAI)));
-        when(repository.findByRequesterIdOrderByStartAtDesc(userId)).thenReturn(reservations);
+        when(repository.findByRequesterIdOrderByStartAtDesc(userId, PAGE)).thenReturn(reservationPage);
         when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
         when(decisionRepository.findAllByReservation_IdInAndDecision(List.of(rejectedId), Decision.REJECTED))
                 .thenReturn(List.of(ReservationDecision.builder()
@@ -378,14 +384,14 @@ class ReservationQueryTest {
                         .decision(Decision.REJECTED)
                         .rejectionReason("Sala em manutenção")
                         .build()));
-        when(mapper.toResponseList(
-                reservations,
+        when(mapper.toResponsePage(
+                reservationPage,
                 Map.of(roomId, "Sala A"),
                 Map.of(),
                 Map.of(rejectedId, "Sala em manutenção")
         )).thenReturn(responses);
 
-        List<ReservationResponse> result = service.myReservations("ana@senai.com.br");
+        Page<ReservationResponse> result = service.myReservations("ana@senai.com.br", PAGE);
 
         assertSame(responses, result);
         verify(decisionRepository).findAllByReservation_IdInAndDecision(List.of(rejectedId), Decision.REJECTED);
@@ -397,9 +403,9 @@ class ReservationQueryTest {
 
         when(userApi.findByEmailOrRegistration("ninguem@senai.com.br")).thenReturn(Optional.empty());
 
-        assertThrows(UsernameNotFoundException.class, () -> service.myReservations("ninguem@senai.com.br"));
+        assertThrows(UsernameNotFoundException.class, () -> service.myReservations("ninguem@senai.com.br", PAGE));
 
-        verify(repository, never()).findByRequesterIdOrderByStartAtDesc(any(UUID.class));
+        verify(repository, never()).findByRequesterIdOrderByStartAtDesc(any(UUID.class), any(Pageable.class));
     }
 
     // ------------------------------------------------------------------
@@ -463,19 +469,4 @@ class ReservationQueryTest {
         verify(userApi, never()).findIdsByRole(any(String.class));
     }
 
-    @Test
-    @DisplayName("Should throw ForbiddenException when the role cannot see pending reservations")
-    void shouldThrowForbiddenWhenRoleCannotSeePendingReservations() {
-
-        when(userApi.findByRole("senai@reservaai.local")).thenReturn("SENAI");
-
-        ForbiddenException exception = assertThrows(
-                ForbiddenException.class,
-                () -> service.searchPendingReservations("senai@reservaai.local")
-        );
-
-        assertEquals("Seu perfil não pode consultar reservas pendentes.", exception.getMessage());
-
-        verifyNoInteractions(repository, roomApi, mapper);
-    }
 }

@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Integration tests of the reservation business rules enforced by
  * {@code ReservationService} through {@code POST /api/v1/reserves} and
- * {@code PATCH /api/v1/reserves/room/{id}/approval}.
+ * {@code PATCH /api/v1/reserves/rooms/{id}/approval}.
  * <p>
  * The whole stack is exercised (security filter chain, JWT filter, controller,
  * service and JPA repositories) against the in-memory database of the "test" profile.
@@ -66,8 +68,9 @@ class ReservationBusinessRulesTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+    private static final Pageable PAGE = PageRequest.of(0, 20);
     private static final String CREATE_ENDPOINT = "/api/v1/reserves";
-    private static final String APPROVAL_ENDPOINT = "/api/v1/reserves/room/%s/approval";
+    private static final String APPROVAL_ENDPOINT = "/api/v1/reserves/rooms/%s/approval";
     private static final String PURPOSE = "Reunião de testes";
     private static final String INVALID_CATEGORY = "NOTEBOOKS";
     private static final String REJECT_BODY = """
@@ -287,8 +290,8 @@ class ReservationBusinessRulesTest {
                 .andExpect(jsonPath("$.status").value(ReservationStatus.PENDING_WEG.name()));
 
         UUID reservationId = reservationRepository
-                .findByRequesterIdOrderByStartAtDesc(requester.getId())
-                .getFirst()
+                .findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE)
+                .getContent().getFirst()
                 .getId();
 
         approve(reservationId, APPROVE_BODY, tokenOf(wegEmployee))
@@ -316,8 +319,8 @@ class ReservationBusinessRulesTest {
                 .andExpect(status().isCreated());
 
         UUID reservationId = reservationRepository
-                .findByRequesterIdOrderByStartAtDesc(requester.getId())
-                .getFirst()
+                .findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE)
+                .getContent().getFirst()
                 .getId();
 
         approve(reservationId, APPROVE_BODY, tokenOf(manager))
@@ -340,8 +343,8 @@ class ReservationBusinessRulesTest {
                 .andExpect(status().isCreated());
 
         UUID reservationId = reservationRepository
-                .findByRequesterIdOrderByStartAtDesc(requester.getId())
-                .getFirst()
+                .findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE)
+                .getContent().getFirst()
                 .getId();
 
         approve(reservationId, """
@@ -366,7 +369,7 @@ class ReservationBusinessRulesTest {
                 .andExpect(jsonPath("$.status").value(expected.name()))
                 .andExpect(jsonPath("$.requesterId").value(requester.getId().toString()));
 
-        List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId());
+        List<Reservation> saved = reservationRepository.findByRequesterIdOrderByStartAtDesc(requester.getId(), PAGE).getContent();
         assertEquals(1, saved.size());
         assertEquals(expected, saved.getFirst().getStatus());
     }

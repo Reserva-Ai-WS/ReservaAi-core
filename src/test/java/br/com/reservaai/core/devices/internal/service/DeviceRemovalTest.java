@@ -1,6 +1,5 @@
 package br.com.reservaai.core.devices.internal.service;
 
-import br.com.reservaai.core.devices.internal.dto.DeviceRequest;
 import br.com.reservaai.core.devices.internal.entity.Device;
 import br.com.reservaai.core.devices.enums.DeviceCategories;
 import br.com.reservaai.core.devices.internal.mapper.DeviceMapper;
@@ -40,8 +39,6 @@ public class DeviceRemovalTest {
     @InjectMocks
     private DeviceService service;
 
-    private DeviceRequest request;
-
     private final DeviceCategories category = DeviceCategories.HEADPHONE;
 
     @Test
@@ -52,8 +49,6 @@ public class DeviceRemovalTest {
 
         serialNumbers.add("SN001");
         serialNumbers.add("SN002");
-
-        DeviceRequest request = new DeviceRequest(category, serialNumbers);
 
         Device device1 = mock(Device.class);
         Device device2 = mock(Device.class);
@@ -66,7 +61,7 @@ public class DeviceRemovalTest {
         )).thenReturn(List.of(device1, device2));
 
         // Act
-        service.remove(request);
+        service.remove(category, serialNumbers);
 
         // Assert
         verify(repository).findAllBySerialNumberInAndDeviceCategories(
@@ -86,8 +81,6 @@ public class DeviceRemovalTest {
         serialNumbers.add("SN001");
         serialNumbers.add("SN002");
 
-        DeviceRequest request = new DeviceRequest(category, serialNumbers);
-
         Device device = mock(Device.class);
         when(device.getSerialNumber()).thenReturn("SN001");
 
@@ -98,7 +91,7 @@ public class DeviceRemovalTest {
         // Act & Assert
         NotFoundException exception = assertThrows(
                 NotFoundException.class,
-                () -> service.remove(request)
+                () -> service.remove(category, serialNumbers)
         );
 
         assertTrue(exception.getMessage().contains("SN002"));
@@ -118,8 +111,6 @@ public class DeviceRemovalTest {
         serialNumbers.add("SN999");
         serialNumbers.add("SN998");
 
-        DeviceRequest request = new DeviceRequest(category, serialNumbers);
-
         when(repository.findAllBySerialNumberInAndDeviceCategories(
                 serialNumbers, category
         )).thenReturn(List.of());
@@ -127,7 +118,7 @@ public class DeviceRemovalTest {
         // Act & Assert
         NotFoundException exception = assertThrows(
                 NotFoundException.class,
-                () -> service.remove(request)
+                () -> service.remove(category, serialNumbers)
         );
 
         assertTrue(exception.getMessage().contains("SN999"));

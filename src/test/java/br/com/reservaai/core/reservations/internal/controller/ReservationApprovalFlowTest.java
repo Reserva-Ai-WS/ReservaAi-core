@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReservationApprovalFlowTest {
 
     private static final String ENDPOINT =
-            "/api/v1/reserves/room/%s/approval";
+            "/api/v1/reserves/rooms/%s/approval";
 
     private static final String APPROVE_BODY = """
             {"stage": "WEG", "decision": "APPROVED"}
@@ -644,9 +644,9 @@ class ReservationApprovalFlowTest {
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenOf(requester))
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(reservation.getId().toString()))
-                .andExpect(jsonPath("$[0].status").value("REJECTED"))
-                .andExpect(jsonPath("$[0].rejectionReason").value("Conflito com evento interno"));
+                .andExpect(jsonPath("$.content[0].id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$.content[0].status").value("REJECTED"))
+                .andExpect(jsonPath("$.content[0].rejectionReason").value("Conflito com evento interno"));
     }
 
     private Reservation saveReservation(ReservationStatus status) {

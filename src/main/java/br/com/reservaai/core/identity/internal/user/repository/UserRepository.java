@@ -2,6 +2,8 @@ package br.com.reservaai.core.identity.internal.user.repository;
 
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -66,9 +68,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @param nome the term to look for in the name
      * @param registration the term to look for in the registration number
      * @param email the term to look for in the e-mail
-     * @return the users that match at least one of the terms
+     * @param pageable the pagination information
+     * @return a page of users that match at least one of the terms
      */
-    List<User> findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(String nome, String registration, String email);
+    Page<User> findByNameContainingIgnoreCaseOrRegistrationContainingIgnoreCaseOrEmailContainingIgnoreCase(
+            String nome, String registration, String email, Pageable pageable);
 
     /**
      * Finds the IDs of all users that have the given role.

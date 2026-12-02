@@ -110,9 +110,9 @@ class DeviceRulesApiTest {
                 ZonedDateTime.now(ZONE).minusHours(1),
                 ZonedDateTime.now(ZONE).plusHours(2));
 
-        String json = body("TABLET", null, firstSerial, secondSerial);
+        String url = deleteUrl("TABLET", firstSerial, secondSerial);
 
-        perform(delete(ENDPOINT), managementToken, json)
+        perform(delete(url), managementToken, null)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"));
@@ -123,7 +123,7 @@ class DeviceRulesApiTest {
         reservation.setStatus(ReservationStatus.CANCELLED);
         reservationRepository.saveAndFlush(reservation);
 
-        perform(delete(ENDPOINT), managementToken, json)
+        perform(delete(url), managementToken, null)
                 .andExpect(status().isNoContent());
 
         assertFalse(deviceRepository.existsDeviceBySerialNumber(firstSerial));
@@ -143,7 +143,7 @@ class DeviceRulesApiTest {
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
-        perform(delete(ENDPOINT), wegToken, body("TABLET", null, "51002", "51003"))
+        perform(delete(deleteUrl("TABLET", "51002", "51003")), wegToken, null)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -159,7 +159,7 @@ class DeviceRulesApiTest {
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
-        perform(delete(ENDPOINT), managementToken, body("NOTEBOOK", null, "51005", "51006"))
+        perform(delete(deleteUrl("NOTEBOOK", "51005", "51006")), managementToken, null)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -176,12 +176,12 @@ class DeviceRulesApiTest {
         saveAvailableDevices(DeviceCategories.NOTEBOOK, notebookSerial);
 
         // WEG cannot change a TABLET, even when the request says NOTEBOOK
-        perform(patch(ENDPOINT), wegToken, body("NOTEBOOK", null, tabletSerial))
+        perform(patch(ENDPOINT), wegToken, availabilityBody(null, tabletSerial))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
         // MANAGEMENT cannot change a NOTEBOOK, even when the request says TABLET
-        perform(patch(ENDPOINT), managementToken, body("TABLET", null, notebookSerial))
+        perform(patch(ENDPOINT), managementToken, availabilityBody(null, notebookSerial))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -200,7 +200,7 @@ class DeviceRulesApiTest {
         String serial = "30001";
         saveAvailableDevices(DeviceCategories.TABLET, serial);
 
-        perform(patch(ENDPOINT), managementToken, body("TABLET", true, serial))
+        perform(patch(ENDPOINT), managementToken, availabilityBody(true, serial))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].available").value(true))
                 .andExpect(jsonPath("$[0].serialNumber").value(serial));
@@ -215,7 +215,7 @@ class DeviceRulesApiTest {
         String serial = "30002";
         saveDevice(DeviceCategories.NOTEBOOK, serial, DeviceAvailability.UNAVAILABLE);
 
-        perform(patch(ENDPOINT), wegToken, body("NOTEBOOK", false, serial))
+        perform(patch(ENDPOINT), wegToken, availabilityBody(false, serial))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].available").value(false));
 
@@ -231,11 +231,11 @@ class DeviceRulesApiTest {
         saveAvailableDevices(DeviceCategories.TABLET, tabletSerial);
         saveAvailableDevices(DeviceCategories.HEADPHONE, headphoneSerial);
 
-        perform(patch(ENDPOINT), managementToken, body("TABLET", null, tabletSerial))
+        perform(patch(ENDPOINT), managementToken, availabilityBody(null, tabletSerial))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].available").value(false));
 
-        perform(patch(ENDPOINT), wegToken, body("HEADPHONE", null, headphoneSerial))
+        perform(patch(ENDPOINT), wegToken, availabilityBody(null, headphoneSerial))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].available").value(false));
 
@@ -252,12 +252,12 @@ class DeviceRulesApiTest {
         saveAvailableDevices(DeviceCategories.TABLET, tabletSerial);
         saveAvailableDevices(DeviceCategories.NOTEBOOK, notebookSerial);
 
-        perform(patch(ENDPOINT), managementToken, body("NOTEBOOK", null, tabletSerial))
+        perform(patch(ENDPOINT), managementToken, availabilityBody(null, tabletSerial))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].deviceCategory").value("TABLET"))
                 .andExpect(jsonPath("$[0].available").value(false));
 
-        perform(patch(ENDPOINT), wegToken, body("TABLET", null, notebookSerial))
+        perform(patch(ENDPOINT), wegToken, availabilityBody(null, notebookSerial))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].deviceCategory").value("NOTEBOOK"))
                 .andExpect(jsonPath("$[0].available").value(false));
@@ -310,20 +310,17 @@ class DeviceRulesApiTest {
 
     private ResultActions perform(MockHttpServletRequestBuilder request,
                                   String bearerToken, String json) throws Exception {
-        return mockMvc.perform(request
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json));
+        MockHttpServletRequestBuilder authenticated = request
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken);
+
+        if (json != null) {
+            authenticated.contentType(MediaType.APPLICATION_JSON).content(json);
+        }
+
+        return mockMvc.perform(authenticated);
     }
 
     private String body(String category, Boolean available, String... serialNumbers) {
-        StringBuilder serialsJson = new StringBuilder();
-        for (int i = 0; i < serialNumbers.length; i++) {
-            if (i > 0) {
-                serialsJson.append(", ");
-            }
-            serialsJson.append('"').append(serialNumbers[i]).append('"');
-        }
         String availableField = available == null ? "" : ", \"available\": " + available;
 
         return """
@@ -331,7 +328,32 @@ class DeviceRulesApiTest {
                   "deviceCategory": "%s",
                   "serialNumbers": [%s]%s
                 }
-                """.formatted(category, serialsJson, availableField);
+                """.formatted(category, serialsJson(serialNumbers), availableField);
+    }
+
+    private String availabilityBody(Boolean available, String... serialNumbers) {
+        String availableField = available == null ? "" : ", \"available\": " + available;
+
+        return """
+                {
+                  "serialNumbers": [%s]%s
+                }
+                """.formatted(serialsJson(serialNumbers), availableField);
+    }
+
+    private String serialsJson(String... serialNumbers) {
+        StringBuilder serialsJson = new StringBuilder();
+        for (int i = 0; i < serialNumbers.length; i++) {
+            if (i > 0) {
+                serialsJson.append(", ");
+            }
+            serialsJson.append('"').append(serialNumbers[i]).append('"');
+        }
+        return serialsJson.toString();
+    }
+
+    private String deleteUrl(String category, String... serialNumbers) {
+        return ENDPOINT + "?deviceCategory=" + category + "&serialNumbers=" + String.join(",", serialNumbers);
     }
 
     private void saveAvailableDevices(DeviceCategories category, String... serialNumbers) {

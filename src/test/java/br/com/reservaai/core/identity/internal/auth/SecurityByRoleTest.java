@@ -83,7 +83,7 @@ class SecurityByRoleTest {
     @DisplayName("Users: only ADMIN")
     void usersAreAdminOnly() throws Exception {
         assertMatrix(HttpMethod.GET, "/api/v1/users", ADMIN_ONLY);
-        assertMatrix(HttpMethod.DELETE, "/api/v1/users/ninguem@matriz.test", ADMIN_ONLY);
+        assertMatrix(HttpMethod.DELETE, "/api/v1/users/" + UUID.randomUUID(), ADMIN_ONLY);
     }
 
     @Test
@@ -109,7 +109,9 @@ class SecurityByRoleTest {
         assertMatrix(HttpMethod.POST, "/api/v1/reserves", RESERVATION_ROLES);
         assertMatrix(HttpMethod.GET, "/api/v1/reserves/my-reservations", RESERVATION_ROLES);
         assertMatrix(HttpMethod.GET, "/api/v1/reserves/monthly", RESERVATION_ROLES);
-        assertMatrix(HttpMethod.PATCH, "/api/v1/reserves/rooms/" + UUID.randomUUID(), RESERVATION_ROLES);
+        assertMatrix(HttpMethod.DELETE, "/api/v1/reserves/rooms/" + UUID.randomUUID(), RESERVATION_ROLES);
+        assertMatrix(HttpMethod.DELETE, "/api/v1/reserves/devices/" + UUID.randomUUID(), RESERVATION_ROLES);
+        assertMatrix(HttpMethod.DELETE, "/api/v1/reserves/rooms/" + UUID.randomUUID() + "/approved", WEG_ONLY);
         assertMatrix(HttpMethod.GET, "/api/v1/reserves/pending", WEG_AND_MANAGEMENT);
     }
 
