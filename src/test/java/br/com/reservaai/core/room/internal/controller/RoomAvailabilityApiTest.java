@@ -94,7 +94,7 @@ class RoomAvailabilityApiTest {
                 {"availability": null}
                 """)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("availability: A disponibilidade é obrigatória"));
 
         Room unchanged = roomRepository.findById(room.getId()).orElseThrow();
@@ -107,7 +107,7 @@ class RoomAvailabilityApiTest {
 
         performPatch(room.getId(), wegToken, "{}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("availability: A disponibilidade é obrigatória"));
     }
 
@@ -129,7 +129,7 @@ class RoomAvailabilityApiTest {
                 {"availability": "UNAVAILABLE"}
                 """)
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404));
+                .andExpect(jsonPath("$.status").value(404));
     }
 
     private ResultActions performPatch(UUID id, String token, String json) throws Exception {

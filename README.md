@@ -33,12 +33,26 @@ O sistema é dividido em dois repositórios:
    mkdir reservaai
    cd reservaai
    curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/develop/compose.yaml
+   ```
+
+   No Linux ou macOS, use `curl` no lugar de `curl.exe`.
+
+2. Na mesma pasta, crie um arquivo `.env` com uma chave para assinar os logins. Para ter os usuários de teste da seção 2, acrescente o perfil `local`:
+
+   ```bash
+   JWT_SECRET=troque-por-um-texto-longo-e-aleatorio
+   SPRING_PROFILES_ACTIVE=docker,local
+   ```
+
+   Sem o `JWT_SECRET`, o `docker compose` para com erro. Quem já clonou o ReservaAi-core pode copiar o `.env.example` para `.env`.
+
+3. Suba os containers:
+
+   ```bash
    docker compose up -d
    ```
 
-   No Linux ou macOS, use `curl` no lugar de `curl.exe`. Quem já clonou o ReservaAi-core pode rodar `docker compose up -d` direto na pasta dele.
-
-2. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra **http://localhost:3000**.
+4. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra **http://localhost:3000**.
 
 | Serviço | Endereço no seu computador |
 |---|---|
@@ -78,7 +92,7 @@ As imagens são publicadas automaticamente no Docker Hub (`viniciuszick08/reserv
 
 ## 2. Usuários de teste
 
-O perfil `local` (ativo no Docker) cria estes usuários automaticamente, todos com a senha **`Senha@123`** e sem troca de senha obrigatória. O login aceita o e-mail ou a matrícula.
+O perfil `local` (ligado com `SPRING_PROFILES_ACTIVE=docker,local` no `.env`) cria estes usuários automaticamente, todos com a senha **`Senha@123`** e sem troca de senha obrigatória. O login aceita o e-mail ou a matrícula.
 
 | Perfil | E-mail | Matrícula |
 |---|---|---|

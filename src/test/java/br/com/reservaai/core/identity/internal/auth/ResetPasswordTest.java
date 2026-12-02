@@ -18,10 +18,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -60,6 +62,7 @@ class ResetPasswordTest {
 
     private User user;
     private String token;
+    private String userToken;
 
     @BeforeEach
     void setUp() {
@@ -72,11 +75,21 @@ class ResetPasswordTest {
                 .createdAt(LocalDateTime.now())
                 .build());
 
-        token = tokenOf(user);
+        User admin = userRepository.save(User.builder()
+                .name("Administrador")
+                .email("admin@senai.com.br")
+                .registration("REG-ADM")
+                .passwordHash(passwordEncoder.encode("senhaAdmin123"))
+                .role(Role.ADMIN)
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        token = tokenOf(admin);
+        userToken = tokenOf(user);
     }
 
     @Test
-    @DisplayName("Should reset the password with 200 OK and encode it with BCrypt")
+    @DisplayName("Should let an administrator reset the password with 200 OK and encode it with BCrypt")
     void shouldResetPassword() throws Exception {
         String oldPasswordHash = user.getPasswordHash();
 
@@ -90,6 +103,37 @@ class ResetPasswordTest {
         assertNotEquals(oldPasswordHash, updated.getPasswordHash());
         assertTrue(passwordEncoder.matches("novaSenha@456", updated.getPasswordHash()));
         assertTrue(passwordEncoder.matches("senhaAntiga123", oldPasswordHash));
+        assertNotNull(updated.getPasswordChangedAt());
+    }
+
+    @Test
+    @DisplayName("Should answer 403 Forbidden when a non-administrator tries to reset the own password")
+    void shouldForbidNonAdministrator() throws Exception {
+
+        reset(userToken, """
+                {"email": "ana@senai.com.br", "newPassword": "novaSenha@456"}
+                """)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.error").value("Acesso negado!"));
+
+        User unchanged = userRepository.findByEmail("ana@senai.com.br").orElseThrow();
+        assertEquals(user.getPasswordHash(), unchanged.getPasswordHash());
+    }
+
+    @Test
+    @DisplayName("Should refuse a token issued before the last password change with 401 Unauthorized")
+    void shouldRefuseTokenIssuedBeforePasswordChange() throws Exception {
+
+        user.setPasswordChangedAt(Instant.now().plusSeconds(60));
+        userRepository.saveAndFlush(user);
+
+        reset(userToken, """
+                {"email": "ana@senai.com.br", "newPassword": "novaSenha@456"}
+                """)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Sua senha foi alterada. Faça login novamente."));
     }
 
     @Test
@@ -100,7 +144,7 @@ class ResetPasswordTest {
                 {"email": "inexistente@senai.com.br", "newPassword": "novaSenha@456"}
                 """)
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404))
+                .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Recurso não encontrado!"))
                 .andExpect(jsonPath("$.message").value("Nenhum usuário encontrado com o e-mail informado!"))
                 .andExpect(jsonPath("$.path").value(ENDPOINT));
@@ -114,7 +158,7 @@ class ResetPasswordTest {
                 {"newPassword": "novaSenha@456"}
                 """)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"));
     }
 
@@ -156,8 +200,12 @@ class ResetPasswordTest {
     }
 
     private ResultActions reset(String json) throws Exception {
+        return reset(token, json);
+    }
+
+    private ResultActions reset(String bearerToken, String json) throws Exception {
         return mockMvc.perform(post(ENDPOINT)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
     }

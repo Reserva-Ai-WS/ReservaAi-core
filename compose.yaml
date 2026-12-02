@@ -36,17 +36,17 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: docker,local   # "local" cria os usuários de teste
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}   # use docker,local no .env para criar os usuários de teste
       DB_HOST: db
       DB_NAME: reservaai
       DB_USERNAME: reservaai
       DB_PASSWORD: reservaai
-      JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-por-um-texto-longo-e-aleatorio}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env}
       JWT_ISSUER: reserva-ai-api
       MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
       APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login
     ports:
-      - "${API_PORT:-8081}:8081"   # Swagger: http://localhost:<API_PORT>/swagger-ui.html
+      - "127.0.0.1:${API_PORT:-8081}:8081"   # Swagger: http://localhost:<API_PORT>/swagger-ui.html
 
   frontend:
     image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-frontend:${TAG:-latest}

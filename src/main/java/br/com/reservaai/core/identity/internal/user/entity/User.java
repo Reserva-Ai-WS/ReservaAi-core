@@ -4,6 +4,7 @@ import br.com.reservaai.core.identity.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 /**
@@ -40,6 +41,14 @@ public class User {
 
     @Column(name = "password_hash",nullable = false)
     private String passwordHash;
+
+    /**
+     * When the password was last changed (first access, recovery or reset by an administrator).
+     * Tokens issued before this moment are refused, so a password change ends the older sessions.
+     * Null while the password was never changed.
+     */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role",nullable = false)

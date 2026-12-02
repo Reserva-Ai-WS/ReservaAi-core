@@ -3,6 +3,7 @@ package br.com.reservaai.core.identity.internal.auth.filter;
 import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.auth.service.TokenBlacklist;
+import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
 import br.com.reservaai.core.shared.ErrorResponses;
 import com.auth0.jwt.exceptions.JWTVerificationException;
@@ -20,6 +21,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Filter that reads the JWT token from each request
@@ -64,9 +67,18 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 String subject = decoded.getSubject();
-                userRepository.findByEmailOrRegistration(subject, subject).ifPresent(user -> {
-                    UserDetailsImpl userDetails = new UserDetailsImpl(user);
-                    Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                var user = userRepository.findByEmailOrRegistration(subject, subject);
+
+                if (user.isPresent() && emitidoAntesDaTrocaDeSenha(decoded, user.get())) {
+                    ErrorResponses.write(response, HttpStatus.UNAUTHORIZED, "Não autorizado!",
+                            "Sua senha foi alterada. Faça login novamente.", request.getRequestURI());
+                    return;
+                }
+
+                user.ifPresent(found -> {
+                    UserDetailsImpl userDetails = new UserDetailsImpl(found);
+                    Authentication authentication = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 });
             } catch (JWTVerificationException e) {
@@ -91,5 +103,21 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
             return authorizationHeader.substring(7).trim();
         }
         return null;
+    }
+
+    /**
+     * Tells whether the token was issued before the user's last password change.
+     * The comparison is made in whole seconds, because the JWT stores its issue date without
+     * milliseconds; without it, the token issued right after the change would also be refused.
+     *
+     * @param decoded the verified token
+     * @param user    the owner of the token
+     * @return {@code true} if the token is older than the last password change and must be refused
+     */
+    private boolean emitidoAntesDaTrocaDeSenha(DecodedJWT decoded, User user) {
+        Instant trocadaEm = user.getPasswordChangedAt();
+        Instant emitidoEm = decoded.getIssuedAtAsInstant();
+        return trocadaEm != null && emitidoEm != null
+                && emitidoEm.isBefore(trocadaEm.truncatedTo(ChronoUnit.SECONDS));
     }
 }

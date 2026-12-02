@@ -305,6 +305,54 @@ class ReservationBusinessRulesTest {
         assertEquals(Decision.APPROVED, decisions.getFirst().getDecision());
     }
 
+    @Test
+    @DisplayName("Should record the real approval stage and ignore the stage sent by the client")
+    void shouldIgnoreStageSentByClient() throws Exception {
+
+        User requester = saveUser(Role.SENAI);
+        User manager = saveUser(Role.MANAGEMENT);
+
+        create(roomBody(roomId, startAt, endAt), tokenOf(requester))
+                .andExpect(status().isCreated());
+
+        UUID reservationId = reservationRepository
+                .findByRequesterIdOrderByStartAtDesc(requester.getId())
+                .getFirst()
+                .getId();
+
+        approve(reservationId, APPROVE_BODY, tokenOf(manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value(ApprovalStage.MANAGEMENT.name()));
+
+        assertEquals(ReservationStatus.PENDING_WEG, findStatus(reservationId));
+        assertEquals(ApprovalStage.MANAGEMENT,
+                decisionRepository.findAllByReservation_Id(reservationId).getFirst().getStage());
+    }
+
+    @Test
+    @DisplayName("Should accept a decision without the stage field")
+    void shouldAcceptDecisionWithoutStage() throws Exception {
+
+        User requester = saveUser(Role.MANAGEMENT);
+        User wegEmployee = saveUser(Role.WEG);
+
+        create(roomBody(roomId, startAt, endAt), tokenOf(requester))
+                .andExpect(status().isCreated());
+
+        UUID reservationId = reservationRepository
+                .findByRequesterIdOrderByStartAtDesc(requester.getId())
+                .getFirst()
+                .getId();
+
+        approve(reservationId, """
+                {"decision": "APPROVED"}
+                """, tokenOf(wegEmployee))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value(ApprovalStage.WEG.name()));
+
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservationId));
+    }
+
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------

@@ -99,7 +99,7 @@ class RoomRegistrationApiTest {
 
         register(body(30, location))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409))
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflito!"))
                 .andExpect(jsonPath("$.message").value("Já existe uma sala cadastrada nesse local."));
 
@@ -118,11 +118,11 @@ class RoomRegistrationApiTest {
 
         register(body(30, "  " + location.toUpperCase() + "  "))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         register(body(40, " " + location.toLowerCase() + " "))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         assertEquals(1, roomRepository.findAll().stream()
                 .filter(room -> room.getLocation().trim().equalsIgnoreCase(location))

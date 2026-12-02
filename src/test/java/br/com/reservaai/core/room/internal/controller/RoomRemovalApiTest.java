@@ -93,7 +93,7 @@ class RoomRemovalApiTest {
 
         remove(roomId)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"));
 
         assertTrue(roomRepository.existsById(roomId), "The room with an active reservation must not be deleted");

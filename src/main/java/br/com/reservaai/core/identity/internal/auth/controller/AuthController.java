@@ -46,7 +46,7 @@ public class AuthController {
      * Whether the client address comes from the {@code X-Forwarded-For} header (set by the front-end server
      * that calls this API). Turn it off if this API is reachable directly by clients.
      */
-    @Value("${security.login.trust-forwarded-for:true}")
+    @Value("${security.login.trust-forwarded-for:false}")
     private boolean trustForwardedFor;
 
     /**

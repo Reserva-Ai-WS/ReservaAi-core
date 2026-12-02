@@ -171,6 +171,10 @@ public class ReservationService {
         UserSummary decidedBy = userApi.findByEmailOrRegistration(username).orElseThrow(() ->
                 new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
+        ApprovalStage stage = reservation.getStatus() == ReservationStatus.PENDING_WEG
+                ? ApprovalStage.WEG
+                : ApprovalStage.MANAGEMENT;
+
         switch (reservation.getStatus()) {
             case PENDING_SENAI -> {
                 if (!Objects.equals(userApi.findByRole(username), ApprovalStage.MANAGEMENT.toString())) {
@@ -203,7 +207,8 @@ public class ReservationService {
             );
         }
 
-        ReservationDecision reservationDecision = decisionRepository.save(mapper.toDecisionEntity(request, decidedBy.id(), reservation));
+        ReservationDecision reservationDecision = decisionRepository.save(
+                mapper.toDecisionEntity(request, stage, decidedBy.id(), reservation));
 
         repository.save(reservation);
 

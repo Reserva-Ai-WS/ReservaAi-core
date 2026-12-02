@@ -114,7 +114,7 @@ class DeviceRulesApiTest {
 
         perform(delete(ENDPOINT), managementToken, json)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"));
 
         assertTrue(deviceRepository.existsDeviceBySerialNumber(firstSerial));
@@ -140,12 +140,12 @@ class DeviceRulesApiTest {
 
         perform(post(ENDPOINT), wegToken, body("TABLET", null, "51001"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
         perform(delete(ENDPOINT), wegToken, body("TABLET", null, "51002", "51003"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403));
+                .andExpect(jsonPath("$.status").value(403));
 
         assertFalse(deviceRepository.existsDeviceBySerialNumber("51001"));
     }
@@ -156,12 +156,12 @@ class DeviceRulesApiTest {
 
         perform(post(ENDPOINT), managementToken, body("NOTEBOOK", null, "51004"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
         perform(delete(ENDPOINT), managementToken, body("NOTEBOOK", null, "51005", "51006"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403));
+                .andExpect(jsonPath("$.status").value(403));
 
         assertFalse(deviceRepository.existsDeviceBySerialNumber("51004"));
     }
@@ -178,12 +178,12 @@ class DeviceRulesApiTest {
         // WEG cannot change a TABLET, even when the request says NOTEBOOK
         perform(patch(ENDPOINT), wegToken, body("NOTEBOOK", null, tabletSerial))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403));
+                .andExpect(jsonPath("$.status").value(403));
 
         // MANAGEMENT cannot change a NOTEBOOK, even when the request says TABLET
         perform(patch(ENDPOINT), managementToken, body("TABLET", null, notebookSerial))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403));
+                .andExpect(jsonPath("$.status").value(403));
 
         assertEquals(DeviceAvailability.AVAILABLE, findDevice(tabletSerial).getDeviceAvailability());
         assertEquals(DeviceAvailability.AVAILABLE, findDevice(notebookSerial).getDeviceAvailability());
@@ -276,16 +276,16 @@ class DeviceRulesApiTest {
 
         perform(post(ENDPOINT), managementToken, body("TABLET", null, "1234"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"));
 
         perform(post(ENDPOINT), managementToken, body("TABLET", null, "abcde"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400));
+                .andExpect(jsonPath("$.status").value(400));
 
         perform(post(ENDPOINT), managementToken, body("TABLET", null, "123456"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400));
+                .andExpect(jsonPath("$.status").value(400));
 
         assertFalse(deviceRepository.existsDeviceBySerialNumber("1234"));
         assertFalse(deviceRepository.existsDeviceBySerialNumber("abcde"));
@@ -298,7 +298,7 @@ class DeviceRulesApiTest {
 
         perform(post(ENDPOINT), managementToken, body("TABLET", null, "40001", "40001"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409))
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflito!"));
 
         assertFalse(deviceRepository.existsDeviceBySerialNumber("40001"));

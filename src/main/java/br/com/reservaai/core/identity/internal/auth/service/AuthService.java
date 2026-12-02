@@ -17,6 +17,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+
 /**
  * Service responsible for the user login.
  *
@@ -103,6 +105,7 @@ public class AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(dto.newPassword()));
+        user.setPasswordChangedAt(Instant.now());
         user.setMustChangePassword(false);
         userRepository.save(user);
 
@@ -156,6 +159,7 @@ public class AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(dto.newPassword()));
+        user.setPasswordChangedAt(Instant.now());
         user.setMustChangePassword(false);
         userRepository.save(user);
         resetCodes.consume(user.getEmail());
@@ -173,30 +177,16 @@ public class AuthService {
     }
 
     /**
-     * Resets the password on behalf of an authenticated user.
+     * Resets the password of any user. Only administrators can call it: the other profiles
+     * change their own password through the "forgot password" flow, which confirms the e-mail with a code.
      *
      * @param resetPasswordDto the reset data (email and new password)
-     * @param actingUsername   the e-mail or registration of the authenticated user
+     * @param actingUsername   the e-mail or registration of the administrator, kept for the controller signature
      * @throws NotFoundException if no user is registered with the informed email
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void resetPassword(ResetPasswordDto resetPasswordDto, String actingUsername) {
-        var target = userRepository.findByEmail(resetPasswordDto.email())
-                .orElseThrow(() -> new NotFoundException(
-                        "Nenhum usuário encontrado com o e-mail informado!"));
-
-        boolean self = target.getEmail().equalsIgnoreCase(actingUsername)
-                || (target.getRegistration() != null && target.getRegistration().equals(actingUsername));
-        boolean admin = userRepository.findRoleByEmailOrRegistration(actingUsername)
-                .map(role -> role == br.com.reservaai.core.identity.enums.Role.ADMIN)
-                .orElse(false);
-
-        if (!self && !admin) {
-            throw new br.com.reservaai.core.shared.exceptions.ForbiddenException(
-                    "Você só pode redefinir a sua própria senha.");
-        }
-
         resetPassword(resetPasswordDto);
     }
 
@@ -214,6 +204,7 @@ public class AuthService {
                         "Nenhum usuário encontrado com o e-mail informado!"));
 
         user.setPasswordHash(passwordEncoder.encode(resetPasswordDto.newPassword()));
+        user.setPasswordChangedAt(Instant.now());
         userRepository.save(user);
 
         accountMail.sendPasswordReset(user.getName(), user.getEmail());

@@ -6,3 +6,16 @@ spring:
     username: ${DB_USERNAME:reservaai}
     password: ${DB_PASSWORD:reservaai}
     driver-class-name: org.postgresql.Driver
+
+# Swagger liberado só no ambiente local
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+# A API só recebe chamadas do front (porta fechada para a rede no compose.yaml),
+# então o IP enviado pelo front no X-Forwarded-For é confiável
+security:
+  login:
+    trust-forwarded-for: true
