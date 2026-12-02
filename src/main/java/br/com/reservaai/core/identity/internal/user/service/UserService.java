@@ -241,17 +241,26 @@ public class UserService implements UserApi {
     /**
      * Updates an existing user's data by their unique identifier.
      *
-     * @param id      the unique identifier (UUID) of the user to update
-     * @param request the request payload containing the updated user data
+     * @param id             the unique identifier (UUID) of the user to update
+     * @param request        the request payload containing the updated user data
+     * @param actingUsername the e-mail or registration of the authenticated user
      * @return the updated {@link UserResponse}
-     * @throws NotFoundException if no user is found with the given ID (HTTP 404)
-     * @throws ConflictException if the e-mail or registration already belongs to another user (HTTP 409)
+     * @throws NotFoundException  if no user is found with the given ID (HTTP 404)
+     * @throws ForbiddenException if the authenticated user is trying to update their own account (HTTP 403)
+     * @throws ConflictException  if the e-mail or registration already belongs to another user (HTTP 409)
      */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public UserResponse alterUserData(UUID id, UserRequest request) {
+    public UserResponse alterUserData(UUID id, UserRequest request, String actingUsername) {
         User user = repository.findById(id).orElseThrow(() ->
                 new NotFoundException("Usuário não foi encontrado!"));
+
+        boolean self = actingUsername != null
+                && ((user.getEmail() != null && user.getEmail().equalsIgnoreCase(actingUsername))
+                || (user.getRegistration() != null && user.getRegistration().equals(actingUsername)));
+        if (self) {
+            throw new ForbiddenException("Você não pode editar a própria conta.");
+        }
 
         String email = request.email().trim();
         String registration = request.registration().trim();

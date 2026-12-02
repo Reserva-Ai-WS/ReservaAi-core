@@ -6,6 +6,7 @@ import br.com.reservaai.core.identity.internal.user.dto.UserResponse;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.mapper.UserMapper;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -65,7 +66,7 @@ public class UserEditTest {
         when(repository.save(existingUser)).thenReturn(existingUser);
         when(mapper.toResponse(existingUser)).thenReturn(response);
 
-        UserResponse result = service.alterUserData(userId, request);
+        UserResponse result = service.alterUserData(userId, request, "admin@senai.br");
 
         assertSame(response, result);
 
@@ -93,12 +94,32 @@ public class UserEditTest {
         when(repository.save(existingUser)).thenReturn(savedUser);
         when(mapper.toResponse(savedUser)).thenReturn(response);
 
-        UserResponse result = service.alterUserData(userId, request);
+        UserResponse result = service.alterUserData(userId, request, "admin@senai.br");
 
         assertSame(response, result);
 
         verify(mapper).toResponse(savedUser);
         verify(mapper, never()).toResponse(existingUser);
+    }
+
+    @Test
+    @DisplayName("Should throw ForbiddenException and not save when an admin edits their own account")
+    void shouldThrowForbiddenWhenEditingOwnAccount() {
+        User existingUser = new User();
+        existingUser.setEmail("admin@senai.br");
+        existingUser.setRegistration("11111");
+
+        when(repository.findById(userId)).thenReturn(Optional.of(existingUser));
+
+        ForbiddenException exception = assertThrows(
+                ForbiddenException.class,
+                () -> service.alterUserData(userId, request, "admin@senai.br")
+        );
+
+        assertEquals("Você não pode editar a própria conta.", exception.getMessage());
+
+        verify(repository, never()).save(any(User.class));
+        verify(mapper, never()).toResponse(any(User.class));
     }
 
     @Test
@@ -108,7 +129,7 @@ public class UserEditTest {
 
         NotFoundException exception = assertThrows(
                 NotFoundException.class,
-                () -> service.alterUserData(userId, request)
+                () -> service.alterUserData(userId, request, "admin@senai.br")
         );
 
         assertEquals("Usuário não foi encontrado!", exception.getMessage());
@@ -128,7 +149,7 @@ public class UserEditTest {
 
         assertThrows(
                 DataIntegrityViolationException.class,
-                () -> service.alterUserData(userId, request)
+                () -> service.alterUserData(userId, request, "admin@senai.br")
         );
 
         verify(repository).save(existingUser);
