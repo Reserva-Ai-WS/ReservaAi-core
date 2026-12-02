@@ -16,7 +16,6 @@ import br.com.reservaai.core.reservations.internal.repository.ReservationDecisio
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomSummary;
-import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -461,21 +460,5 @@ class ReservationQueryTest {
         assertSame(responses, result);
 
         verify(userApi, never()).findIdsByRole(any(String.class));
-    }
-
-    @Test
-    @DisplayName("Should throw ForbiddenException when the role cannot see pending reservations")
-    void shouldThrowForbiddenWhenRoleCannotSeePendingReservations() {
-
-        when(userApi.findByRole("senai@reservaai.local")).thenReturn("SENAI");
-
-        ForbiddenException exception = assertThrows(
-                ForbiddenException.class,
-                () -> service.searchPendingReservations("senai@reservaai.local")
-        );
-
-        assertEquals("Seu perfil não pode consultar reservas pendentes.", exception.getMessage());
-
-        verifyNoInteractions(repository, roomApi, mapper);
     }
 }

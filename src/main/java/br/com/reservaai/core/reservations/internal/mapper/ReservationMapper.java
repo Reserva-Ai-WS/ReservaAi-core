@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -54,7 +55,7 @@ public class ReservationMapper {
                 .requesterId(requesterId)
                 .status(ReservationStatus.PENDING_SENAI)
                 .roomId(room ? request.roomId() : null)
-                .deviceCategory(room ? null : request.deviceCategory().trim().toUpperCase())
+                .deviceCategory(room ? null : request.deviceCategory().trim().toUpperCase(Locale.ROOT))
                 .quantity(room ? 1 : request.quantity())
                 .startAt(request.startAt())
                 .endAt(request.endAt())

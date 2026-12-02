@@ -15,12 +15,9 @@ import br.com.reservaai.core.identity.UserApi;
 import br.com.reservaai.core.shared.exceptions.ForbiddenException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
 import java.util.*;
 
 /**
@@ -93,8 +90,8 @@ public class DeviceService implements DeviceApi {
     /**
      * Checks that the user's role may manage devices of the given category (RN-15/RN-29).
      * <p>
-     * {@code WEG} manages notebooks and headphones, {@code MANAGEMENT} manages tablets
-     * and {@code ADMIN} manages every category. Any other role is refused.
+     * {@code WEG} manages notebooks and headphones and {@code MANAGEMENT} manages tablets.
+     * Any other role is refused.
      *
      * @param username the username of the authenticated user
      * @param category the category of the devices being created or removed
@@ -102,16 +99,7 @@ public class DeviceService implements DeviceApi {
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     public void assertCanManageCategory(String username, DeviceCategories category) {
-        String role = userApi.findByRole(username);
-
-        boolean allowed = switch (role) {
-            case "ADMIN" -> true;
-            case "WEG" -> category == DeviceCategories.NOTEBOOK || category == DeviceCategories.HEADPHONE;
-            case "MANAGEMENT" -> category == DeviceCategories.TABLET;
-            default -> false;
-        };
-
-        if (!allowed) {
+        if (!canManage(userApi.findByRole(username), category)) {
             throw new ForbiddenException("Seu perfil não pode gerenciar dispositivos dessa categoria");
         }
     }
@@ -120,12 +108,12 @@ public class DeviceService implements DeviceApi {
      * Registers a new device if its serial number is not already registered.
      *
      * @param request the data required to create the device
-     * @return a response containing the created device and its resource URI
+     * @return the created devices mapped to response DTOs
      * @throws DeviceAlreadyExistsException if a device with the given serial number already exists
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
-    public ResponseEntity<List<DeviceResponse>> create(DeviceRequest request) {
+    public List<DeviceResponse> create(DeviceRequest request) {
         if (new HashSet<>(request.serialNumbers()).size() != request.serialNumbers().size()) {
             throw new DeviceAlreadyExistsException("A lista contém códigos de série repetidos!");
         }
@@ -142,13 +130,9 @@ public class DeviceService implements DeviceApi {
 
         List<Device> saved = repository.saveAll(mapper.toEntities(request));
 
-        URI uri = ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .build()
-                .toUri();
-
-        return ResponseEntity.created(uri).body(saved.stream().map(mapper::toResponse).toList());
+        return saved.stream().map(mapper::toResponse).toList();
     }
+
     /**
      * Retrieves all registered devices.
      *
@@ -164,26 +148,20 @@ public class DeviceService implements DeviceApi {
     /**
      * Toggles the availability of the devices matching the provided serial numbers.
      * <p>
-     * Only users with the {@code MANAGEMENT} or {@code WEG} role can change availability.
-     * Each role has restricted categories: {@code MANAGEMENT} cannot change notebooks or
-     * headphones, and {@code WEG} cannot change tablets.
+     * Only users with the {@code MANAGEMENT} or {@code WEG} role can change availability
+     * (checked by method security). Each role has restricted categories: {@code MANAGEMENT}
+     * cannot change notebooks or headphones, and {@code WEG} cannot change tablets.
      *
      * @param username the username of the authenticated user performing the change
      * @param request the data containing the serial numbers of the devices to update
      * @return the updated devices mapped to response DTOs
-     * @throws ForbiddenException if the user's role is not allowed to change the availability,
-     *                            either in general or for one of the requested device categories
+     * @throws ForbiddenException if the user's role cannot change one of the requested device categories
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional
     public List<DeviceResponse> changeAvailability(String username, DeviceRequest request)
     {
         String role = userApi.findByRole(username);
-
-        if (!role.equals("MANAGEMENT") && !role.equals("WEG"))
-        {
-            throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade do dispositivo");
-        }
 
         List<Device> devices = repository.findAllBySerialNumberIn(request.serialNumbers());
 
@@ -199,14 +177,7 @@ public class DeviceService implements DeviceApi {
 
         for (Device device : devices)
         {
-            boolean managementBlocked = role.equals("MANAGEMENT")
-                    && (device.getDeviceCategories() == DeviceCategories.NOTEBOOK
-                    || device.getDeviceCategories() == DeviceCategories.HEADPHONE);
-
-            boolean wegBlocked = role.equals("WEG")
-                    && device.getDeviceCategories() == DeviceCategories.TABLET;
-
-            if (managementBlocked || wegBlocked)
+            if (device.getDeviceCategories() != null && !canManage(role, device.getDeviceCategories()))
             {
                 throw new ForbiddenException("Seu perfil não pode alterar a disponibilidade desse dispositivo");
             }
@@ -268,6 +239,22 @@ public class DeviceService implements DeviceApi {
         removalGuards.forEach(guard -> guard.ensureStockCanBeReduced(request.deviceCategory().name(), remaining));
 
         repository.deleteAllBySerialNumberInAndDeviceCategories(request.serialNumbers(), request.deviceCategory());
+    }
+
+    /**
+     * Tells whether a role may manage devices of a category: {@code WEG} manages notebooks and
+     * headphones and {@code MANAGEMENT} manages tablets.
+     *
+     * @param role     the role name of the user
+     * @param category the device category
+     * @return {@code true} if the role may manage the category
+     */
+    private static boolean canManage(String role, DeviceCategories category) {
+        return switch (role) {
+            case "WEG" -> category == DeviceCategories.NOTEBOOK || category == DeviceCategories.HEADPHONE;
+            case "MANAGEMENT" -> category == DeviceCategories.TABLET;
+            default -> false;
+        };
     }
 
     private List<DeviceRemovalGuard> guards() {

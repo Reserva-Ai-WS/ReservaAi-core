@@ -19,3 +19,8 @@ springdoc:
 security:
   login:
     trust-forwarded-for: true
+
+# Sem SMTP no ambiente local, o corpo dos e-mails aparece no log para testar senhas e códigos
+app:
+  mail:
+    log-body: true

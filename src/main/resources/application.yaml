@@ -15,7 +15,7 @@ spring:
       maximum-pool-size: 10
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         jdbc:
@@ -51,6 +51,8 @@ app:
     # Endereços do front que os links dos e-mails podem usar (o front informa o dele no cabeçalho X-App-Origin).
     # Qualquer outro endereço é ignorado e o link usa o login-url acima.
     allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,https://app.viniciuszick.com.br}
+    # Com o envio desligado, grava o corpo do e-mail no log (senhas e códigos). Só para desenvolvimento local.
+    log-body: ${MAIL_LOG_BODY:false}
 
 # Swagger desligado em produção; o perfil "docker" liga de volta
 springdoc:
