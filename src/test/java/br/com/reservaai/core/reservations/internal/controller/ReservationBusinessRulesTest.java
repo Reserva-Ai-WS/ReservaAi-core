@@ -139,7 +139,7 @@ class ReservationBusinessRulesTest {
         create(roomBody(roomId, start, end), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("A reserva deve começar e terminar no mesmo dia"));
+                        .value("A reserva deve começar e terminar no mesmo dia."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -155,7 +155,7 @@ class ReservationBusinessRulesTest {
         create(roomBody(roomId, start, end), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("Reservations must be between 07:30 and 21:45"));
+                        .value("As reservas devem ser entre 07:30 e 21:45."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -171,7 +171,7 @@ class ReservationBusinessRulesTest {
         create(roomBody(roomId, start, end), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("Reservations must be between 07:30 and 21:45"));
+                        .value("As reservas devem ser entre 07:30 e 21:45."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -211,7 +211,7 @@ class ReservationBusinessRulesTest {
         create(deviceBody(INVALID_CATEGORY, 1, startAt, endAt), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("deviceCategory is not a valid device category"));
+                        .value("A categoria de dispositivo informada não existe."));
 
         assertEquals(0, reservationRepository.count());
     }

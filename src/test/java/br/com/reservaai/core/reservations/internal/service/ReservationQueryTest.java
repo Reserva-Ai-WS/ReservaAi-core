@@ -133,7 +133,7 @@ class ReservationQueryTest {
         );
 
         assertEquals(422, exception.getStatusCode().value());
-        assertEquals("endAt must be after startAt", exception.getReason());
+        assertEquals("O término deve ser depois do início.", exception.getReason());
 
         verifyNoInteractions(repository, roomApi);
     }
@@ -166,7 +166,7 @@ class ReservationQueryTest {
         );
 
         assertEquals(422, exception.getStatusCode().value());
-        assertEquals("deviceCategory is required", exception.getReason());
+        assertEquals("Informe a categoria do dispositivo.", exception.getReason());
 
         verifyNoInteractions(deviceApi, repository);
     }

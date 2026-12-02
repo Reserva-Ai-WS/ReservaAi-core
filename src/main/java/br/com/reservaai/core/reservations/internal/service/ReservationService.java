@@ -108,7 +108,7 @@ public class ReservationService {
     @Transactional
     public ReservationResponse create(ReservationRequest request, String username) {
 
-        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
         validate(request);
         if (request.roomId() != null && !roomApi.exists(request.roomId())) {
             throw new NotFoundException("Sala não encontrada!");
@@ -169,12 +169,12 @@ public class ReservationService {
         }
 
         UserSummary decidedBy = userApi.findByEmailOrRegistration(username).orElseThrow(() ->
-                new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+                new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
         switch (reservation.getStatus()) {
             case PENDING_SENAI -> {
                 if (!Objects.equals(userApi.findByRole(username), ApprovalStage.MANAGEMENT.toString())) {
-                    throw new ForbiddenException("Apenas o SENAI pode decidir esta reserva.");
+                    throw new ForbiddenException("Apenas o Gerenciador de Solicitações pode decidir esta reserva.");
                 }
 
                 reservation.setStatus(
@@ -298,7 +298,7 @@ public class ReservationService {
     public ReservationResponse cancelReservations(UUID id, String username) {
 
         UserSummary user = userApi.findByEmailOrRegistration(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+                .orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
         Reservation reservation = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Reserva não encontrada: " + id));
@@ -461,29 +461,29 @@ public class ReservationService {
         boolean device = request.deviceCategory() != null && !request.deviceCategory().isBlank();
 
         if (room == device) {
-            throw bad("Inform roomId (room) OR deviceCategory + quantity (device), never both");
+            throw bad("Informe a sala ou a categoria e a quantidade de dispositivos, nunca os dois.");
         }
         if (isWeekend(request.startAt()) || isWeekend(request.endAt())) {
-            throw bad("Reservations are not allowed on weekends");
+            throw bad("Não é possível reservar aos sábados e domingos.");
         }
         if (device && !isKnownCategory(request.deviceCategory())) {
-            throw bad("deviceCategory is not a valid device category");
+            throw bad("A categoria de dispositivo informada não existe.");
         }
         if (!withinBusinessHours(request.startAt()) || !withinBusinessHours(request.endAt())) {
-            throw bad("Reservations must be between 07:30 and 21:45");
+            throw bad("As reservas devem ser entre 07:30 e 21:45.");
         }
         if (device && (request.quantity() == null || request.quantity() < 1)) {
-            throw bad("quantity must be at least 1 for device reservations");
+            throw bad("A quantidade de dispositivos deve ser de pelo menos 1.");
         }
         if (!request.endAt().isAfter(request.startAt())) {
-            throw bad("endAt must be after startAt");
+            throw bad("O término deve ser depois do início.");
         }
         if (!request.startAt().withZoneSameInstant(ZONE).toLocalDate()
                 .equals(request.endAt().withZoneSameInstant(ZONE).toLocalDate())) {
-            throw bad("A reserva deve começar e terminar no mesmo dia");
+            throw bad("A reserva deve começar e terminar no mesmo dia.");
         }
         if (!request.startAt().isAfter(ZonedDateTime.now())) {
-            throw bad("startAt must be in the future");
+            throw bad("O início da reserva deve ser no futuro.");
         }
     }
 
@@ -543,7 +543,7 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public AvailableDevicesResponse availableDevices(String category, ZonedDateTime startAt, ZonedDateTime endAt) {
         if (category == null || category.isBlank()) {
-            throw bad("deviceCategory is required");
+            throw bad("Informe a categoria do dispositivo.");
         }
         String trimmed = category.trim();
         if (startAt == null || endAt == null) {
@@ -629,7 +629,7 @@ public class ReservationService {
      */
     private void validatePeriod(ZonedDateTime startAt, ZonedDateTime endAt) {
         if (startAt == null || endAt == null || !endAt.isAfter(startAt)) {
-            throw bad("endAt must be after startAt");
+            throw bad("O término deve ser depois do início.");
         }
     }
 
@@ -653,7 +653,7 @@ public class ReservationService {
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> myReservations(String username) {
-        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possivél buscar pelo usuário!"));
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
         List<Reservation> reservations = repository.findByRequesterIdOrderByStartAtDesc(user.id());
         return mapper.toResponseList(reservations, roomNames(), Map.of(), rejectionReasons(reservations));
@@ -727,7 +727,7 @@ public class ReservationService {
 
 
         if (!role.equals("WEG")) {
-            throw new ForbiddenException("Seu perfil não pode consultar reservas pendentes.");
+            throw new ForbiddenException("Seu perfil não pode consultar reservas aprovadas.");
         }
 
 

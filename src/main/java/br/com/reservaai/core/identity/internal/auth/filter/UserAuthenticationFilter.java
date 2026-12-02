@@ -4,6 +4,7 @@ import br.com.reservaai.core.identity.internal.auth.UserDetailsImpl;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.auth.service.TokenBlacklist;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.shared.ErrorResponses;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.FilterChain;
@@ -11,6 +12,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -56,7 +58,8 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                 DecodedJWT decoded = jwtTokenService.verify(token);
 
                 if (blacklist.isRevoked(decoded.getId())) {
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Sessão encerrada. Faça login novamente.");
+                    ErrorResponses.write(response, HttpStatus.UNAUTHORIZED, "Não autorizado!",
+                            "Sessão encerrada. Faça login novamente.", request.getRequestURI());
                     return;
                 }
 
@@ -67,7 +70,8 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 });
             } catch (JWTVerificationException e) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token inválido ou expirado.");
+                ErrorResponses.write(response, HttpStatus.UNAUTHORIZED, "Não autorizado!",
+                        "Sua sessão expirou. Faça login novamente.", request.getRequestURI());
                 return;
             }
         }

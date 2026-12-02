@@ -338,7 +338,7 @@ class ReservationApprovalFlowTest {
                                 .content(APPROVE_BODY)
                 )
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404))
+                .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error")
                         .value("Recurso não encontrado!"));
 
