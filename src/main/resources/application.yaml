@@ -15,9 +15,9 @@ spring:
       maximum-pool-size: 10
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
-      hibernate:'
+      hibernate:
         jdbc:
           batch_size: 10
           time_zone: America/Sao_Paulo
