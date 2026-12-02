@@ -69,7 +69,7 @@ public class ReservationMapper {
      * @return {@link ReservationResponse} containing public reservation attributes.
      */
     public ReservationResponse toResponse(Reservation reservation, String roomName){
-        return toResponse(reservation, roomName, null, null);
+        return toResponse(reservation, roomName, null, null, null);
     }
 
     /**
@@ -84,6 +84,23 @@ public class ReservationMapper {
      */
     public ReservationResponse toResponse(Reservation reservation, String roomName,
                                           String requesterName, String requesterRole){
+        return toResponse(reservation, roomName, requesterName, requesterRole, null);
+    }
+
+    /**
+     * Converts a {@link Reservation} entity into a {@link ReservationResponse} DTO that also carries
+     * the requester metadata and the rejection reason when applicable.
+     *
+     * @param reservation     The {@link Reservation} entity to convert.
+     * @param roomName        the name of the room
+     * @param requesterName   the name of the user who made the reservation
+     * @param requesterRole   the role label of the user who made the reservation
+     * @param rejectionReason the justification provided when the reservation was rejected, or {@code null}
+     * @return {@link ReservationResponse} containing public reservation attributes.
+     */
+    public ReservationResponse toResponse(Reservation reservation, String roomName,
+                                          String requesterName, String requesterRole,
+                                          String rejectionReason){
 
         return new ReservationResponse(
                 reservation.getId(),
@@ -98,7 +115,8 @@ public class ReservationMapper {
                 reservation.getPurpose(),
                 local(reservation.getCreatedAt()),
                 requesterName,
-                requesterRole
+                requesterRole,
+                rejectionReason
         );
     }
 
@@ -113,14 +131,32 @@ public class ReservationMapper {
      */
     public List<ReservationResponse> toResponseList(List<Reservation> reservations, Map<UUID, String> roomNames,
                                                     Map<UUID, UserSummary> requesters) {
+        return toResponseList(reservations, roomNames, requesters, Map.of());
+    }
+
+    /**
+     * Converts a list of {@link Reservation} entities into {@link ReservationResponse} DTOs, filling
+     * the room name, requester data, and rejection reasons.
+     *
+     * @param reservations     List of {@link Reservation} entities.
+     * @param roomNames        Room names by room id; may be empty.
+     * @param requesters       Requesters by user id; may be empty.
+     * @param rejectionReasons Rejection reasons by reservation id; may be empty.
+     * @return List of mapped {@link ReservationResponse} DTOs.
+     */
+    public List<ReservationResponse> toResponseList(List<Reservation> reservations, Map<UUID, String> roomNames,
+                                                    Map<UUID, UserSummary> requesters,
+                                                    Map<UUID, String> rejectionReasons) {
         return reservations.stream()
                 .map(r -> {
-                    UserSummary requester = requesters.get(r.getRequesterId());
+                    UserSummary requester = r.getRequesterId() == null ? null : requesters.get(r.getRequesterId());
+                    String rejectionReason = r.getId() == null ? null : rejectionReasons.get(r.getId());
                     return toResponse(
                             r,
                             r.getRoomId() == null ? null : roomNames.get(r.getRoomId()),
                             requester == null ? null : requester.name(),
-                            requester == null ? null : requester.roleName());
+                            requester == null ? null : requester.roleName(),
+                            rejectionReason);
                 })
                 .toList();
     }
@@ -134,9 +170,7 @@ public class ReservationMapper {
      * @return List of mapped {@link ReservationResponse} DTOs.
      */
     public List<ReservationResponse> toResponseList(List<Reservation> reservations, Map<UUID, String> roomNames) {
-        return reservations.stream()
-                .map(r -> toResponse(r, r.getRoomId() == null ? null : roomNames.get(r.getRoomId())))
-                .toList();
+        return toResponseList(reservations, roomNames, Map.of(), Map.of());
     }
 
     public ReservationDecision toDecisionEntity(

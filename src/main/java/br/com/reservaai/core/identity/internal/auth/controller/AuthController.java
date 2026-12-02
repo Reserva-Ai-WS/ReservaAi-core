@@ -9,6 +9,7 @@ import br.com.reservaai.core.identity.internal.auth.dto.ResetPasswordDto;
 import br.com.reservaai.core.identity.internal.auth.service.AuthService;
 import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.auth.service.LoginAttemptLimiter;
+import br.com.reservaai.core.identity.internal.auth.service.PasswordResetLimiter;
 import br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.AuthenticationException;
@@ -39,6 +40,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final LoginAttemptLimiter loginLimiter;
+    private final PasswordResetLimiter passwordResetLimiter;
 
     /**
      * Whether the client address comes from the {@code X-Forwarded-For} header (set by the front-end server
@@ -161,7 +163,8 @@ public class AuthController {
     /**
      * Sends a recovery code by e-mail (step 1 of "forgot my password").
      *
-     * @param dto the e-mail or registration of the account
+     * @param dto     the e-mail or registration of the account
+     * @param request the HTTP request used to resolve the client IP address
      * @return an HTTP 200 response, even when the account does not exist
      */
     @Operation(summary = "Forgot password",
@@ -169,10 +172,12 @@ public class AuthController {
                     + "Always answers 200, so it does not reveal which accounts exist.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Request received"),
-            @ApiResponse(responseCode = "400", description = "Invalid request data")
+            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "429", description = "Too many password reset requests: blocked for a while (Retry-After header)")
     })
     @PostMapping("/forgot-password")
-    public ResponseEntity<Void> forgotPassword(@RequestBody @Valid ForgotPasswordDto dto) {
+    public ResponseEntity<Void> forgotPassword(@RequestBody @Valid ForgotPasswordDto dto, HttpServletRequest request) {
+        passwordResetLimiter.acquire(clientIp(request), dto.username());
         authService.requestPasswordReset(dto.username());
         return ResponseEntity.ok().build();
     }

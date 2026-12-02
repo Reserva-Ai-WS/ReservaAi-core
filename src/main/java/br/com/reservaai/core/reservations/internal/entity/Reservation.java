@@ -4,6 +4,7 @@ import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.UUID;
@@ -61,6 +62,8 @@ public class Reservation {
     @Column(name = "updated_at")
     private ZonedDateTime updatedAt;
 
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+
     /** Fills the creation timestamp (America/Sao_Paulo) before the reservation is first persisted. */
     @PrePersist
     void onCreate() {
@@ -85,7 +88,7 @@ public class Reservation {
     /**
      * Cancels the reservation.
      *
-     * @throws IllegalStateException if the reservation is neither PENDING nor APPROVED
+     * @throws IllegalStateException if the reservation is neither PENDING nor APPROVED, or is from a past day
      */
     public void cancel() {
         boolean cancellable = status == ReservationStatus.PENDING_SENAI
@@ -94,6 +97,11 @@ public class Reservation {
         if (!cancellable) {
             throw new IllegalStateException("Only PENDING or APPROVED reservations can be canceled");
         }
+
+        if (endAt != null && endAt.withZoneSameInstant(ZONE).toLocalDate().isBefore(LocalDate.now(ZONE))) {
+            throw new IllegalStateException("Reservations from past days cannot be canceled");
+        }
+
         this.status = ReservationStatus.CANCELLED;
     }
 

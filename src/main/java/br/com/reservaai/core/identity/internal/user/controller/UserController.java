@@ -86,17 +86,20 @@ public class UserController {
     /**
      * Partially updates an existing user's data in the system by their unique identifier.
      *
-     * @param id      the unique identifier of the user to update
-     * @param request the validated payload containing the user fields to update
+     * @param id             the unique identifier of the user to update
+     * @param request        the validated payload containing the user fields to update
+     * @param authentication the authenticated user, who may not edit their own account
      * @return an HTTP 200 OK response containing the updated {@link UserResponse}
      */
     @Operation(
             summary = "Update user data",
-            description = "Partially updates an existing user's information in the system by their unique identifier."
+            description = "Partially updates an existing user's information in the system by their unique identifier. "
+                    + "Administrators cannot edit their own account."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User data successfully updated"),
             @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "403", description = "Administrators cannot edit their own account"),
             @ApiResponse(responseCode = "404", description = "User not found")
     })
     @PatchMapping("{id}")
@@ -105,8 +108,9 @@ public class UserController {
                                                                   example = "123e4567-e89b-12d3-a456-426614174000",
                                                                   required = true
                                                           ) @PathVariable UUID id,
-                                                      @Valid @RequestBody UserRequest request) {
-        return ResponseEntity.ok(service.alterUserData(id, request));
+                                                      @Valid @RequestBody UserRequest request,
+                                                      Authentication authentication) {
+        return ResponseEntity.ok(service.alterUserData(id, request, authentication.getName()));
     }
 
     /**

@@ -34,6 +34,7 @@ public class AuthService {
     private final TokenBlacklist blacklist;
     private final AccountMailSender accountMail;
     private final PasswordResetCodes resetCodes;
+    private final PasswordResetLimiter resetLimiter;
 
     /**
      * Checks the user's credentials and generates a JWT token.
@@ -119,8 +120,10 @@ public class AuthService {
     @PreAuthorize("permitAll()")
     @Transactional(readOnly = true)
     public void requestPasswordReset(String username) {
-        userRepository.findByEmailOrRegistration(username.trim(), username.trim()).ifPresent(user ->
-                accountMail.sendPasswordResetCode(user.getName(), user.getEmail(), resetCodes.issue(user.getEmail())));
+        userRepository.findByEmailOrRegistration(username.trim(), username.trim())
+                .filter(user -> resetLimiter.tryConsumeEmail(user.getEmail()))
+                .ifPresent(user -> accountMail.sendPasswordResetCode(
+                        user.getName(), user.getEmail(), resetCodes.issue(user.getEmail())));
     }
 
     /**

@@ -3,6 +3,7 @@ package br.com.reservaai.core.identity.internal.auth;
 import br.com.reservaai.core.identity.enums.Role;
 import br.com.reservaai.core.identity.internal.user.entity.User;
 import br.com.reservaai.core.identity.internal.user.repository.UserRepository;
+import br.com.reservaai.core.identity.internal.auth.service.PasswordResetLimiter;
 import br.com.reservaai.core.shared.AccountMailSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,8 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -49,12 +52,16 @@ class ForgotPasswordFlowTest {
     private UserRepository userRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private PasswordResetLimiter passwordResetLimiter;
 
     @MockitoBean
     private AccountMailSender mail;
 
     @BeforeEach
     void setUp() {
+        // The limiter lives in memory for the whole Spring context, so reset it between tests.
+        passwordResetLimiter.clear();
         userRepository.save(User.builder()
                 .name("Maria Esquecida")
                 .email("maria@senai.com.br")
@@ -134,6 +141,19 @@ class ForgotPasswordFlowTest {
         String body = "{\"username\":\"maria@senai.com.br\",\"code\":\"" + code + "\",\"newPassword\":\"SenhaNova123\"}";
         json(RESET, body).andExpect(status().isOk());
         json(RESET, body).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Too many code requests are 429 and stop sending e-mails")
+    void requestsAreRateLimited() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            json(FORGOT, "{\"username\":\"maria@senai.com.br\"}").andExpect(status().isOk());
+        }
+
+        json(FORGOT, "{\"username\":\"maria@senai.com.br\"}")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+        verify(mail, times(3)).sendPasswordResetCode(eq("Maria Esquecida"), eq("maria@senai.com.br"), anyString());
     }
 
     @Test

@@ -100,6 +100,7 @@ class ReservationMapperTest {
         assertEquals(startAt.toInstant(), response.startAt().toInstant());
         assertEquals(9, response.startAt().getHour(), "12:00 UTC is 09:00 in Sao Paulo");
         assertEquals(ZONE, response.endAt().getZone());
+        assertNull(response.rejectionReason());
     }
 
     @Test
@@ -141,6 +142,30 @@ class ReservationMapperTest {
         assertEquals("Sala de Conectividade", responses.get(0).roomName());
         assertNull(responses.get(1).roomName());
         assertEquals("NOTEBOOK", responses.get(1).deviceCategory());
+    }
+
+    @Test
+    @DisplayName("Should populate rejectionReason for rejected reservations when provided")
+    void shouldMapListWithRejectionReasons() {
+
+        UUID roomId = UUID.randomUUID();
+        Reservation rejected = Reservation.builder()
+                .id(UUID.randomUUID()).roomId(roomId).status(ReservationStatus.REJECTED)
+                .quantity(1).startAt(startAt).endAt(endAt).build();
+        Reservation approved = Reservation.builder()
+                .id(UUID.randomUUID()).roomId(roomId).status(ReservationStatus.APPROVED)
+                .quantity(1).startAt(startAt).endAt(endAt).build();
+
+        List<ReservationResponse> responses = mapper.toResponseList(
+                List.of(rejected, approved),
+                Map.of(roomId, "Sala A"),
+                Map.of(),
+                Map.of(rejected.getId(), "Conflito com evento interno")
+        );
+
+        assertEquals(2, responses.size());
+        assertEquals("Conflito com evento interno", responses.get(0).rejectionReason());
+        assertNull(responses.get(1).rejectionReason());
     }
 
     @Test

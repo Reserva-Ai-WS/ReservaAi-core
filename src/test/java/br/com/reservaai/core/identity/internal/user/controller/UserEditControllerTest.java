@@ -132,6 +132,31 @@ class UserEditControllerTest {
     }
 
     @Test
+    void shouldReturnForbiddenWhenAdminEditsOwnAccount() throws Exception {
+        // Act & Assert
+        mockMvc.perform(
+                        patch(ENDPOINT.formatted(adminUser.getId()))
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        "Bearer " + adminToken
+                                )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(UPDATE_BODY)
+                )
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.error").value("Acesso negado!"))
+                .andExpect(jsonPath("$.message").value("Você não pode editar a própria conta."));
+
+        // The admin must keep their role and data
+        User unchangedUser = userRepository.findById(adminUser.getId())
+                .orElseThrow();
+
+        assertThat(unchangedUser.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(unchangedUser.getEmail()).isEqualTo("admin@senai.br");
+    }
+
+    @Test
     void shouldReturnUnauthorizedWhenNoTokenIsProvided() throws Exception {
         // Act & Assert
         mockMvc.perform(
