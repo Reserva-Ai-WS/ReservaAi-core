@@ -51,13 +51,18 @@ class ReservationNotificationListener {
                         properties.loginUrlFor(event.origin()))));
     }
 
+    /**
+     * E-mails the requester that the reservation was pre-approved.
+     *
+     * @param event the event with the pre-approved reservation and its requester
+     */
     @ApplicationModuleListener
     void on(ReservationPreApprovedBySenai event) {
         withRequester(event.requesterId(), user -> emailService.send(
                 user.email(),
                 "Reserva Pré-Aprovada",
                 EmailTemplates.reservationPreApprovedBySenai(user.name(), event.resource(), event.reservationId(),
-                        event.loginUrl())));
+                        properties.loginUrlFor(event.origin()))));
     }
 
     /**
