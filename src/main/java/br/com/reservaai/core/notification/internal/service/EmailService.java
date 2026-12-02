@@ -45,7 +45,8 @@ class EmailService {
     void send(String to, String subject, String htmlBody) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (!properties.enabled() || sender == null) {
-            log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' para {} não enviado.", subject, to);
+            log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' para {} não enviado. Corpo:\n{}",
+                    subject, to, htmlBody);
             return;
         }
         try {

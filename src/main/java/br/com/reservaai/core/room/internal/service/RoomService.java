@@ -4,6 +4,7 @@ import br.com.reservaai.core.room.internal.dto.RoomAvailabilityAlterationRequest
 import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.room.RoomApi;
 import br.com.reservaai.core.room.RoomRemovalGuard;
+import br.com.reservaai.core.room.RoomRemovedEvent;
 import br.com.reservaai.core.room.RoomSummary;
 import br.com.reservaai.core.room.internal.dto.RoomRequest;
 import br.com.reservaai.core.room.internal.dto.RoomResponse;
@@ -14,6 +15,7 @@ import br.com.reservaai.core.room.internal.repository.RoomRepository;
 import br.com.reservaai.core.shared.exceptions.ConflictException;
 import br.com.reservaai.core.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +37,7 @@ public class RoomService implements RoomApi {
     private final RoomRepository repository;
     private final RoomMapper mapper;
     private final List<RoomRemovalGuard> removalGuards;
+    private final ApplicationEventPublisher events;
 
     /**
      * Finds a room by its unique identifier and returns a summarized view of its data.
@@ -127,6 +130,7 @@ public class RoomService implements RoomApi {
         removalGuards.forEach(guard -> guard.ensureRoomCanBeRemoved(id));
 
         repository.delete(room);
+        events.publishEvent(new RoomRemovedEvent(room.getId(), room.getLocation()));
     }
 
     @PreAuthorize("hasRole('WEG')")

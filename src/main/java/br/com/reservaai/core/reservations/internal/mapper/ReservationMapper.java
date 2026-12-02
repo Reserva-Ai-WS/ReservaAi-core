@@ -152,9 +152,12 @@ public class ReservationMapper {
                 .map(r -> {
                     UserSummary requester = r.getRequesterId() == null ? null : requesters.get(r.getRequesterId());
                     String rejectionReason = r.getId() == null ? null : rejectionReasons.get(r.getId());
+                    String roomName = r.getRoomId() == null ? null
+                            : roomNames.getOrDefault(r.getRoomId(),
+                                    r.getRoomName() != null ? r.getRoomName() : "Sala não encontrada");
                     return toResponse(
                             r,
-                            r.getRoomId() == null ? null : roomNames.get(r.getRoomId()),
+                            roomName,
                             requester == null ? null : requester.name(),
                             requester == null ? null : requester.roleName(),
                             rejectionReason);

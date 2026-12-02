@@ -41,6 +41,13 @@ public class Reservation {
     @Column(name = "room_id")
     private UUID roomId;
 
+    /**
+     * Name (location) of the room at the time of the reservation, kept as a snapshot so room
+     * reservations still show a name after the room is removed.
+     */
+    @Column(name = "room_name")
+    private String roomName;
+
     @Column(name = "device_category")
     private String deviceCategory;
 

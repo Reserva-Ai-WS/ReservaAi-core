@@ -18,21 +18,27 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
     /**
-     * Finds a user by e-mail or registration number.
+     * Finds a user by e-mail (ignoring case) or registration number.
      *
      * @param email the e-mail of the user
      * @param registration the registration number of the user
      * @return the matching user, or empty if none matches
      */
-    Optional<User> findByEmailOrRegistration(String email, String registration);
+    @Query("""
+            select u from User u
+            where lower(u.email) = lower(:email) or u.registration = :registration
+            """)
+    Optional<User> findByEmailOrRegistration(@Param("email") String email,
+                                            @Param("registration") String registration);
 
     /**
-     * Finds a user by e-mail.
+     * Finds a user by e-mail, ignoring case.
      *
      * @param email the e-mail of the user
      * @return the matching user, or empty if none matches
      */
-    Optional<User> findByEmail(String email);
+    @Query("select u from User u where lower(u.email) = lower(:email)")
+    Optional<User> findByEmail(@Param("email") String email);
 
     /**
      * Checks whether a user already has the given e-mail, ignoring case.
@@ -81,7 +87,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      */
     @Query("""
         select u.role from User u
-        where u.email = :username or u.registration = :username
+        where lower(u.email) = lower(:username) or u.registration = :username
         """)
     Optional<Role> findRoleByEmailOrRegistration(@Param("username") String username);
 }

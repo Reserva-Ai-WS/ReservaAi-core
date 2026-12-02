@@ -145,6 +145,20 @@ class ReservationMapperTest {
     }
 
     @Test
+    @DisplayName("Should use the room name snapshot when the room is not in the map anymore")
+    void shouldUseRoomNameSnapshotWhenRoomIsNotInTheMap() {
+
+        UUID roomId = UUID.randomUUID();
+        Reservation reservation = Reservation.builder()
+                .id(UUID.randomUUID()).roomId(roomId).roomName("Sala Removida")
+                .status(ReservationStatus.APPROVED).quantity(1).startAt(startAt).endAt(endAt).build();
+
+        List<ReservationResponse> responses = mapper.toResponseList(List.of(reservation), Map.of());
+
+        assertEquals("Sala Removida", responses.get(0).roomName());
+    }
+
+    @Test
     @DisplayName("Should populate rejectionReason for rejected reservations when provided")
     void shouldMapListWithRejectionReasons() {
 
