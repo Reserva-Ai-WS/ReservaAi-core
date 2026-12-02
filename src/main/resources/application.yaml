@@ -25,7 +25,6 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
-
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
@@ -52,6 +51,13 @@ app:
     # Endereços do front que os links dos e-mails podem usar (o front informa o dele no cabeçalho X-App-Origin).
     # Qualquer outro endereço é ignorado e o link usa o login-url acima.
     allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,https://app.viniciuszick.com.br}
+
+# Swagger desligado em produção; o perfil "docker" liga de volta
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 
 # Spring Security
 jwt:

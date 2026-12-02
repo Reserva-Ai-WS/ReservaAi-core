@@ -80,7 +80,8 @@ class RoomAvailabilityApiTest {
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(room.getId().toString()))
-                .andExpect(jsonPath("$.location").value(room.getLocation()));
+                .andExpect(jsonPath("$.location").value(room.getLocation()))
+                .andExpect(jsonPath("$.availability").value("UNAVAILABLE"));
 
         Room updated = roomRepository.findById(room.getId()).orElseThrow();
         assertEquals(RoomAvailability.UNAVAILABLE, updated.getAvailability());
@@ -94,7 +95,7 @@ class RoomAvailabilityApiTest {
                 {"availability": null}
                 """)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("availability: A disponibilidade é obrigatória"));
 
         Room unchanged = roomRepository.findById(room.getId()).orElseThrow();
@@ -107,7 +108,7 @@ class RoomAvailabilityApiTest {
 
         performPatch(room.getId(), wegToken, "{}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("availability: A disponibilidade é obrigatória"));
     }
 
@@ -129,7 +130,7 @@ class RoomAvailabilityApiTest {
                 {"availability": "UNAVAILABLE"}
                 """)
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404));
+                .andExpect(jsonPath("$.status").value(404));
     }
 
     private ResultActions performPatch(UUID id, String token, String json) throws Exception {

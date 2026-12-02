@@ -41,6 +41,13 @@ public class Reservation {
     @Column(name = "room_id")
     private UUID roomId;
 
+    /**
+     * Name (location) of the room at the time of the reservation, kept as a snapshot so room
+     * reservations still show a name after the room is removed.
+     */
+    @Column(name = "room_name")
+    private String roomName;
+
     @Column(name = "device_category")
     private String deviceCategory;
 
@@ -95,11 +102,11 @@ public class Reservation {
                 || status == ReservationStatus.PENDING_WEG
                 || status == ReservationStatus.APPROVED;
         if (!cancellable) {
-            throw new IllegalStateException("Only PENDING or APPROVED reservations can be canceled");
+            throw new IllegalStateException("Só é possível cancelar reservas pendentes ou aprovadas.");
         }
 
         if (endAt != null && endAt.withZoneSameInstant(ZONE).toLocalDate().isBefore(LocalDate.now(ZONE))) {
-            throw new IllegalStateException("Reservations from past days cannot be canceled");
+            throw new IllegalStateException("Não é possível cancelar reservas de dias que já passaram.");
         }
 
         this.status = ReservationStatus.CANCELLED;
@@ -113,7 +120,7 @@ public class Reservation {
      */
     private void requireStatus(ReservationStatus expected) {
         if (status != expected) {
-            throw new IllegalStateException("Reservation must be " + expected + " but is " + status);
+            throw new IllegalStateException("A reserva deveria estar " + expected + ", mas está " + status);
         }
     }
 }

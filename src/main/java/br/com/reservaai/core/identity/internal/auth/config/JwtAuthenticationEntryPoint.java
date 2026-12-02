@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.config;
 
+import br.com.reservaai.core.shared.ErrorResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -35,7 +36,8 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
                          HttpServletResponse response,
                          AuthenticationException authenticationException) throws IOException {
 
-        response.sendError(HttpStatus.UNAUTHORIZED.value(),
-                "Autenticação necessária: informe um token JWT válido no header Authorization.");
+        ErrorResponses.write(response, HttpStatus.UNAUTHORIZED, "Não autorizado!",
+                "Sua sessão expirou ou você não está conectado. Faça login novamente.",
+                request.getRequestURI());
     }
 }

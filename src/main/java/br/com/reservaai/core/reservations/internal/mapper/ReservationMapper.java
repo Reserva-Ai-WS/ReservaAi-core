@@ -1,6 +1,7 @@
 package br.com.reservaai.core.reservations.internal.mapper;
 
 import br.com.reservaai.core.identity.UserSummary;
+import br.com.reservaai.core.reservations.enums.ApprovalStage;
 import br.com.reservaai.core.reservations.enums.ReservationStatus;
 import br.com.reservaai.core.reservations.internal.dto.ReservationDecisionRequest;
 import br.com.reservaai.core.reservations.internal.dto.ReservationDecisionResponse;
@@ -151,9 +152,12 @@ public class ReservationMapper {
                 .map(r -> {
                     UserSummary requester = r.getRequesterId() == null ? null : requesters.get(r.getRequesterId());
                     String rejectionReason = r.getId() == null ? null : rejectionReasons.get(r.getId());
+                    String roomName = r.getRoomId() == null ? null
+                            : roomNames.getOrDefault(r.getRoomId(),
+                                    r.getRoomName() != null ? r.getRoomName() : "Sala não encontrada");
                     return toResponse(
                             r,
-                            r.getRoomId() == null ? null : roomNames.get(r.getRoomId()),
+                            roomName,
                             requester == null ? null : requester.name(),
                             requester == null ? null : requester.roleName(),
                             rejectionReason);
@@ -173,13 +177,43 @@ public class ReservationMapper {
         return toResponseList(reservations, roomNames, Map.of(), Map.of());
     }
 
+    /**
+     * Converts a decision request into a {@link ReservationDecision} entity,
+     * using the stage informed in the request.
+     *
+     * @param request     the decision sent by the approver
+     * @param decidedBy   id of the user who made the decision
+     * @param reservation the reservation being decided
+     * @return the decision entity, not yet persisted
+     */
     public ReservationDecision toDecisionEntity(
             ReservationDecisionRequest request,
             UUID decidedBy,
             Reservation reservation
     ) {
+        return toDecisionEntity(request, request.stage(), decidedBy, reservation);
+    }
+
+    /**
+     * Converts a decision request into a {@link ReservationDecision} entity,
+     * recording the given stage instead of the one sent by the client.
+     * The service calls this method with the stage worked out from the reservation status,
+     * so a client cannot record a decision under another stage.
+     *
+     * @param request     the decision sent by the approver (decision and rejection reason)
+     * @param stage       the approval stage the reservation is actually in
+     * @param decidedBy   id of the user who made the decision
+     * @param reservation the reservation being decided
+     * @return the decision entity, not yet persisted
+     */
+    public ReservationDecision toDecisionEntity(
+            ReservationDecisionRequest request,
+            ApprovalStage stage,
+            UUID decidedBy,
+            Reservation reservation
+    ) {
         return ReservationDecision.builder()
-                .stage(request.stage())
+                .stage(stage)
                 .decision(request.decision())
                 .decidedBy(decidedBy)
                 .reservation(reservation)

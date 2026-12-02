@@ -173,7 +173,7 @@ class ApprovedRoomReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(UUID.randomUUID()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404))
+                .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Recurso não encontrado!"));
     }
 
@@ -187,12 +187,12 @@ class ApprovedRoomReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(pending.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         mockMvc.perform(patch(ENDPOINT.formatted(cancelled.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         assertEquals(ReservationStatus.PENDING_SENAI, findStatus(pending.getId()));
         assertEquals(ReservationStatus.CANCELLED, findStatus(cancelled.getId()));
@@ -215,7 +215,7 @@ class ApprovedRoomReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(deviceReservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404));
+                .andExpect(jsonPath("$.status").value(404));
 
         assertEquals(ReservationStatus.APPROVED, findStatus(deviceReservation.getId()));
     }
@@ -238,7 +238,7 @@ class ApprovedRoomReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + wegToken))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
     }

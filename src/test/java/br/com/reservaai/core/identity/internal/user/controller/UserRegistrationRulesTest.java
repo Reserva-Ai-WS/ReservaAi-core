@@ -101,7 +101,7 @@ class UserRegistrationRulesTest {
                 {"registration":"91003","name":"Outro Usuário","email":"conflito@senai.br","role":"SENAI"}
                 """)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409))
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflito!"))
                 .andExpect(jsonPath("$.message").value("Já existe um usuário com esse e-mail."));
 
@@ -125,7 +125,7 @@ class UserRegistrationRulesTest {
                 {"registration":"91004","name":"Outro Usuário","email":"matricula.nova@senai.br","role":"SENAI"}
                 """)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409))
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflito!"))
                 .andExpect(jsonPath("$.message").value("Já existe um usuário com essa matrícula."));
 
@@ -139,7 +139,7 @@ class UserRegistrationRulesTest {
                 {"registration":"1234","name":"Matrícula Curta","email":"curta@senai.br","role":"SENAI"}
                 """)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"))
                 .andExpect(jsonPath("$.message")
                         .value(containsString("A matrícula deve ter exatamente 5 números")));

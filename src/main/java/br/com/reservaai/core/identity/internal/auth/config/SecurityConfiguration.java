@@ -94,8 +94,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/first-access",
                                 "/api/v1/auth/forgot-password", "/api/v1/auth/forgot-password/verify",
                                 "/api/v1/auth/forgot-password/reset").permitAll()
-                        .requestMatchers("/swagger-ui", "/swagger-ui/", "/swagger-ui/**", "/v3/api-docs/**",
-                                "/swagger-ui.html", "/javadoc/**", "/error").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
 

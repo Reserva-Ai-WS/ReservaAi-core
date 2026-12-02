@@ -110,7 +110,7 @@ class UserRemovalRulesTest {
     void deletingOwnAccountIsForbidden() throws Exception {
         remove(admin.getEmail())
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"))
                 .andExpect(jsonPath("$.message").value("Você não pode excluir a própria conta."));
 

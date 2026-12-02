@@ -145,6 +145,20 @@ class ReservationMapperTest {
     }
 
     @Test
+    @DisplayName("Should use the room name snapshot when the room is not in the map anymore")
+    void shouldUseRoomNameSnapshotWhenRoomIsNotInTheMap() {
+
+        UUID roomId = UUID.randomUUID();
+        Reservation reservation = Reservation.builder()
+                .id(UUID.randomUUID()).roomId(roomId).roomName("Sala Removida")
+                .status(ReservationStatus.APPROVED).quantity(1).startAt(startAt).endAt(endAt).build();
+
+        List<ReservationResponse> responses = mapper.toResponseList(List.of(reservation), Map.of());
+
+        assertEquals("Sala Removida", responses.get(0).roomName());
+    }
+
+    @Test
     @DisplayName("Should populate rejectionReason for rejected reservations when provided")
     void shouldMapListWithRejectionReasons() {
 
@@ -184,5 +198,23 @@ class ReservationMapperTest {
         assertEquals(Decision.APPROVED, decision.getDecision());
         assertEquals(decidedBy, decision.getDecidedBy());
         assertNotNull(decision.getDecidedAt());
+    }
+
+    @Test
+    @DisplayName("Should record the given stage instead of the one sent in the request")
+    void shouldUseGivenStageInsteadOfRequestStage() {
+        UUID decidedBy = UUID.randomUUID();
+        Reservation reservation = Reservation.builder().id(UUID.randomUUID()).build();
+        ReservationDecisionRequest request = new ReservationDecisionRequest(
+                ApprovalStage.WEG, Decision.REJECTED, "Sala em manutenção");
+
+        ReservationDecision decision = mapper.toDecisionEntity(
+                request, ApprovalStage.MANAGEMENT, decidedBy, reservation);
+
+        assertEquals(ApprovalStage.MANAGEMENT, decision.getStage());
+        assertEquals(Decision.REJECTED, decision.getDecision());
+        assertEquals("Sala em manutenção", decision.getRejectionReason());
+        assertEquals(decidedBy, decision.getDecidedBy());
+        assertSame(reservation, decision.getReservation());
     }
 }

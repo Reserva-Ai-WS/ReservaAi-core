@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
@@ -169,14 +170,19 @@ public class GlobalExceptionHandler {
                 ? HttpStatus.UNPROCESSABLE_ENTITY
                 : HttpStatus.BAD_REQUEST;
 
+        List<ErrorResponse.FieldError> fieldErrors = exception.getBindingResult().getFieldErrors().stream()
+                .map(fieldError -> new ErrorResponse.FieldError(fieldError.getField(), fieldError.getDefaultMessage()))
+                .toList();
+
         ErrorResponse error = new ErrorResponse(
                 status.value(),
                 "Requisição inválida!",
-                exception.getBindingResult().getFieldErrors().stream()
-                        .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+                fieldErrors.stream()
+                        .map(fieldError -> fieldError.field() + ": " + fieldError.message())
                         .collect(Collectors.joining("; ")),
                 request.getRequestURI(),
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                fieldErrors
         );
 
         return ResponseEntity.status(status).body(error);
@@ -201,7 +207,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse error = new ErrorResponse(
                 status.value(),
-                "Requisição inválida!",
+                titleFor(status),
                 exception.getReason() != null ? exception.getReason() : status.getReasonPhrase(),
                 request.getRequestURI(),
                 LocalDateTime.now()
@@ -299,5 +305,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", String.valueOf(exception.getRetryAfterSeconds()))
                 .body(error);
+    }
+    /**
+     * Chooses the short title of the error from its HTTP status.
+     *
+     * @param status the HTTP status of the error
+     * @return the title shown in the {@code error} field
+     */
+    private static String titleFor(HttpStatus status) {
+        return switch (status) {
+            case BAD_REQUEST, UNPROCESSABLE_ENTITY -> "Requisição inválida!";
+            case UNAUTHORIZED -> "Não autorizado!";
+            case FORBIDDEN -> "Acesso negado!";
+            case NOT_FOUND -> "Recurso não encontrado!";
+            case CONFLICT -> "Conflito!";
+            default -> status.getReasonPhrase();
+        };
     }
 }

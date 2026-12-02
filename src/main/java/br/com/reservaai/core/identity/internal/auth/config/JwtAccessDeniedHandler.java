@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.config;
 
+import br.com.reservaai.core.shared.ErrorResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -31,7 +32,8 @@ public class JwtAccessDeniedHandler implements AccessDeniedHandler {
                        HttpServletResponse response,
                        AccessDeniedException accessDeniedException) throws IOException {
 
-        response.sendError(HttpStatus.FORBIDDEN.value(),
-                "Seu perfil não tem permissão para acessar este recurso.");
+        ErrorResponses.write(response, HttpStatus.FORBIDDEN, "Acesso negado!",
+                "Seu perfil não tem permissão para acessar este recurso.",
+                request.getRequestURI());
     }
 }

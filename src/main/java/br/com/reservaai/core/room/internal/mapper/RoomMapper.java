@@ -28,7 +28,7 @@ public class RoomMapper {
 
         return Room.builder()
                 .capacity(request.capacity())
-                .location(request.location())
+                .location(request.location().trim())
                 .build();
     }
 
@@ -43,7 +43,8 @@ public class RoomMapper {
         return new RoomResponse(
                 room.getId(),
                 room.getCapacity(),
-                room.getLocation()
+                room.getLocation(),
+                room.getAvailability()
         );
     }
 

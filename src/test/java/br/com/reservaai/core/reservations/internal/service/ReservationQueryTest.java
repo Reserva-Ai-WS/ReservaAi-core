@@ -133,7 +133,7 @@ class ReservationQueryTest {
         );
 
         assertEquals(422, exception.getStatusCode().value());
-        assertEquals("endAt must be after startAt", exception.getReason());
+        assertEquals("O término deve ser depois do início.", exception.getReason());
 
         verifyNoInteractions(repository, roomApi);
     }
@@ -166,7 +166,7 @@ class ReservationQueryTest {
         );
 
         assertEquals(422, exception.getStatusCode().value());
-        assertEquals("deviceCategory is required", exception.getReason());
+        assertEquals("Informe a categoria do dispositivo.", exception.getReason());
 
         verifyNoInteractions(deviceApi, repository);
     }
@@ -203,6 +203,20 @@ class ReservationQueryTest {
         AvailableDevicesResponse result = service.availableDevices("TABLET", startAt, endAt);
 
         assertEquals(3, result.available());
+    }
+
+    @Test
+    @DisplayName("Should normalize a lowercase device category before querying the stock and the reservations")
+    void shouldNormalizeLowercaseDeviceCategory() {
+
+        when(deviceApi.countByDeviceCategories("TABLET")).thenReturn(5L);
+        when(repository.sumReservedQuantity("TABLET", ReservationStatus.BLOCKING, startAt, endAt)).thenReturn(2L);
+
+        AvailableDevicesResponse result = service.availableDevices("tablet", startAt, endAt);
+
+        assertEquals(3, result.available());
+        verify(deviceApi).countByDeviceCategories("TABLET");
+        verify(repository).sumReservedQuantity("TABLET", ReservationStatus.BLOCKING, startAt, endAt);
     }
 
     @Test
@@ -293,6 +307,24 @@ class ReservationQueryTest {
                 .thenReturn(List.of(reservation));
         when(roomApi.findAll()).thenReturn(List.of());
         when(mapper.toResponse(reservation, "Sala não encontrada")).thenReturn(response);
+
+        assertEquals(List.of(response), service.viewMonthlyReservations());
+    }
+
+    @Test
+    @DisplayName("Should use the room name snapshot when the room of the reservation no longer exists")
+    void shouldUseRoomNameSnapshotWhenRoomNoLongerExists() {
+
+        Reservation reservation = Reservation.builder()
+                .id(UUID.randomUUID()).roomId(UUID.randomUUID()).roomName("Sala Removida")
+                .status(ReservationStatus.APPROVED).quantity(1).build();
+        ReservationResponse response = mock(ReservationResponse.class);
+
+        when(repository.findReservationsByStatusBetween(
+                eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
+                .thenReturn(List.of(reservation));
+        when(roomApi.findAll()).thenReturn(List.of());
+        when(mapper.toResponse(reservation, "Sala Removida")).thenReturn(response);
 
         assertEquals(List.of(response), service.viewMonthlyReservations());
     }

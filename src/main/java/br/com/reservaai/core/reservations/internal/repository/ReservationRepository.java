@@ -177,4 +177,14 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     @Modifying
     @Query("delete from Reservation r where r.requesterId = :requesterId")
     void deleteByRequester(@Param("requesterId") UUID requesterId);
+
+    /**
+     * Copies the room name to every reservation of the room, keeping the name after the room is removed.
+     *
+     * @param roomId   the ID of the room
+     * @param roomName the location (name) of the room
+     */
+    @Modifying
+    @Query("update Reservation r set r.roomName = :roomName where r.roomId = :roomId")
+    void snapshotRoomName(@Param("roomId") UUID roomId, @Param("roomName") String roomName);
 }

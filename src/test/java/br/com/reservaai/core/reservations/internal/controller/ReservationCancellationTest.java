@@ -148,7 +148,7 @@ class ReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + intruderToken))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"));
 
         assertEquals(ReservationStatus.PENDING_SENAI, findStatus(reservation.getId()));
@@ -161,7 +161,7 @@ class ReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(UUID.randomUUID()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404))
+                .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Recurso não encontrado!"));
     }
 
@@ -174,7 +174,7 @@ class ReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         assertEquals(ReservationStatus.CANCELLED, findStatus(reservation.getId()));
     }
@@ -197,7 +197,7 @@ class ReservationCancellationTest {
         mockMvc.perform(patch(ENDPOINT.formatted(reservation.getId()))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409));
+                .andExpect(jsonPath("$.status").value(409));
 
         assertEquals(ReservationStatus.APPROVED, findStatus(reservation.getId()));
     }

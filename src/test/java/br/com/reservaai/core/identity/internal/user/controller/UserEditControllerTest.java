@@ -144,7 +144,7 @@ class UserEditControllerTest {
                                 .content(UPDATE_BODY)
                 )
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"))
                 .andExpect(jsonPath("$.message").value("Você não pode editar a própria conta."));
 
@@ -239,7 +239,7 @@ class UserEditControllerTest {
                                 .content(UPDATE_BODY)
                 )
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.https").value(404))
+                .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error")
                         .value("Recurso não encontrado!"));
     }

@@ -139,7 +139,7 @@ class ReservationBusinessRulesTest {
         create(roomBody(roomId, start, end), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("A reserva deve começar e terminar no mesmo dia"));
+                        .value("A reserva deve começar e terminar no mesmo dia."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -155,7 +155,7 @@ class ReservationBusinessRulesTest {
         create(roomBody(roomId, start, end), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("Reservations must be between 07:30 and 21:45"));
+                        .value("As reservas devem ser entre 07:30 e 21:45."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -171,7 +171,7 @@ class ReservationBusinessRulesTest {
         create(roomBody(roomId, start, end), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("Reservations must be between 07:30 and 21:45"));
+                        .value("As reservas devem ser entre 07:30 e 21:45."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -211,7 +211,7 @@ class ReservationBusinessRulesTest {
         create(deviceBody(INVALID_CATEGORY, 1, startAt, endAt), tokenOf(requester))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message")
-                        .value("deviceCategory is not a valid device category"));
+                        .value("A categoria de dispositivo informada não existe."));
 
         assertEquals(0, reservationRepository.count());
     }
@@ -303,6 +303,54 @@ class ReservationBusinessRulesTest {
         assertEquals(1, decisions.size());
         assertEquals(ApprovalStage.WEG, decisions.getFirst().getStage());
         assertEquals(Decision.APPROVED, decisions.getFirst().getDecision());
+    }
+
+    @Test
+    @DisplayName("Should record the real approval stage and ignore the stage sent by the client")
+    void shouldIgnoreStageSentByClient() throws Exception {
+
+        User requester = saveUser(Role.SENAI);
+        User manager = saveUser(Role.MANAGEMENT);
+
+        create(roomBody(roomId, startAt, endAt), tokenOf(requester))
+                .andExpect(status().isCreated());
+
+        UUID reservationId = reservationRepository
+                .findByRequesterIdOrderByStartAtDesc(requester.getId())
+                .getFirst()
+                .getId();
+
+        approve(reservationId, APPROVE_BODY, tokenOf(manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value(ApprovalStage.MANAGEMENT.name()));
+
+        assertEquals(ReservationStatus.PENDING_WEG, findStatus(reservationId));
+        assertEquals(ApprovalStage.MANAGEMENT,
+                decisionRepository.findAllByReservation_Id(reservationId).getFirst().getStage());
+    }
+
+    @Test
+    @DisplayName("Should accept a decision without the stage field")
+    void shouldAcceptDecisionWithoutStage() throws Exception {
+
+        User requester = saveUser(Role.MANAGEMENT);
+        User wegEmployee = saveUser(Role.WEG);
+
+        create(roomBody(roomId, startAt, endAt), tokenOf(requester))
+                .andExpect(status().isCreated());
+
+        UUID reservationId = reservationRepository
+                .findByRequesterIdOrderByStartAtDesc(requester.getId())
+                .getFirst()
+                .getId();
+
+        approve(reservationId, """
+                {"decision": "APPROVED"}
+                """, tokenOf(wegEmployee))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value(ApprovalStage.WEG.name()));
+
+        assertEquals(ReservationStatus.APPROVED, findStatus(reservationId));
     }
 
     // ------------------------------------------------------------------

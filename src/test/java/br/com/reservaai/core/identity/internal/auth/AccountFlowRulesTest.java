@@ -125,7 +125,7 @@ class AccountFlowRulesTest {
 
         firstAccess(NEW_USER_EMAIL, "errada", NEW_PASSWORD)
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.https").value(401));
+                .andExpect(jsonPath("$.status").value(401));
 
         User unchanged = userRepository.findByEmail(NEW_USER_EMAIL).orElseThrow();
         assertTrue(unchanged.isMustChangePassword());
@@ -143,7 +143,7 @@ class AccountFlowRulesTest {
 
         firstAccess(NEW_USER_EMAIL, NEW_PASSWORD, "OutraSenha123")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.https").value(409))
+                .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflito!"))
                 .andExpect(jsonPath("$.message").value("Esta conta não precisa de troca de senha."));
     }
@@ -155,9 +155,9 @@ class AccountFlowRulesTest {
                 {"email":"alvo@weg.net","newPassword":"NovaSenha@456"}
                 """)
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.https").value(403))
+                .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Acesso negado!"))
-                .andExpect(jsonPath("$.message").value("Você só pode redefinir a sua própria senha."));
+                .andExpect(jsonPath("$.message").value("Seu perfil não tem permissão para acessar este recurso."));
 
         User unchanged = userRepository.findByEmail(TARGET_EMAIL).orElseThrow();
         assertTrue(passwordEncoder.matches(TARGET_INITIAL_PASSWORD, unchanged.getPasswordHash()));
@@ -171,6 +171,27 @@ class AccountFlowRulesTest {
                 """).andExpect(status().isOk());
 
         User updated = userRepository.findByEmail(TARGET_EMAIL).orElseThrow();
+        assertTrue(passwordEncoder.matches(RESET_NEW_PASSWORD, updated.getPasswordHash()));
+    }
+
+    @Test
+    @DisplayName("RN-18: login ignores the case of the e-mail")
+    void loginIgnoresEmailCase() throws Exception {
+        saveUser("João Caixa", "Joao@WEG.net", "95001", Role.WEG, "SenhaJoao1");
+
+        login("joao@weg.net", "SenhaJoao1").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("RN-19: password reset finds the account ignoring the case of the e-mail")
+    void resetPasswordIgnoresEmailCase() throws Exception {
+        saveUser("João Caixa", "Joao@WEG.net", "95001", Role.WEG, "SenhaJoao1");
+
+        resetPassword(adminToken, """
+                {"email":"joao@weg.net","newPassword":"NovaSenha@456"}
+                """).andExpect(status().isOk());
+
+        User updated = userRepository.findByEmail("joao@weg.net").orElseThrow();
         assertTrue(passwordEncoder.matches(RESET_NEW_PASSWORD, updated.getPasswordHash()));
     }
 

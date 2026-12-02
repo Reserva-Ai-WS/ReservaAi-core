@@ -5,12 +5,11 @@ import br.com.reservaai.core.reservations.enums.Decision;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.aspectj.bridge.IMessage;
 
 /**
  * Data Transfer Object for submitting a reservation approval or rejection decision.
  *
- * @param stage    Approval stage at which the decision is being made (SENAI or WEG).
+ * @param stage    Ignored by the server; the stage is taken from the current status of the reservation.
  * @param decision Decision to be applied to the reservation (APPROVED or REJECTED).
  * @author Enzo Venturi
  * @since v1.0
@@ -18,11 +17,10 @@ import org.aspectj.bridge.IMessage;
 @Schema(description = "Request payload for deciding a reservation")
 public record ReservationDecisionRequest(
 
-        @NotNull(message = "A etapa de aprovação é obrigatória")
         @Schema(
-                description = "Approval stage at which the decision is being made",
+                description = "Ignored by the server: the stage is taken from the current status of the reservation",
                 example = "MANAGEMENT",
-                requiredMode = Schema.RequiredMode.REQUIRED
+                requiredMode = Schema.RequiredMode.NOT_REQUIRED
         )
         ApprovalStage stage,
 

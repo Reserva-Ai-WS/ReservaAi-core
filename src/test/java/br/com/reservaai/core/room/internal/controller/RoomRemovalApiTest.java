@@ -10,6 +10,7 @@ import br.com.reservaai.core.reservations.internal.entity.Reservation;
 import br.com.reservaai.core.reservations.internal.repository.ReservationRepository;
 import br.com.reservaai.core.room.internal.entity.Room;
 import br.com.reservaai.core.room.internal.repository.RoomRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -66,6 +68,9 @@ class RoomRemovalApiTest {
     private ReservationRepository reservationRepository;
 
     @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
     private JwtTokenService jwtTokenService;
 
     private UUID requesterId;
@@ -93,7 +98,7 @@ class RoomRemovalApiTest {
 
         remove(roomId)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.https").value(400))
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Requisição inválida!"));
 
         assertTrue(roomRepository.existsById(roomId), "The room with an active reservation must not be deleted");
@@ -127,6 +132,30 @@ class RoomRemovalApiTest {
                 .andExpect(status().isNoContent());
 
         assertFalse(roomRepository.existsById(roomId), "A past reservation must not block the removal");
+    }
+
+    @Test
+    @DisplayName("Should keep the room name in the reservations after the room is removed")
+    void shouldKeepRoomNameInReservationsAfterRemoval() throws Exception {
+
+        String location = "Sala removida " + UUID.randomUUID();
+        UUID roomId = roomRepository.save(Room.builder()
+                .capacity(20)
+                .location(location)
+                .build()).getId();
+        Reservation reservation = saveRoomReservation(roomId, ReservationStatus.APPROVED,
+                ZonedDateTime.now(ZONE).minusDays(3),
+                ZonedDateTime.now(ZONE).minusDays(1));
+
+        remove(roomId)
+                .andExpect(status().isNoContent());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(location, reservationRepository.findById(reservation.getId())
+                .orElseThrow()
+                .getRoomName());
     }
 
     private ResultActions remove(UUID roomId) throws Exception {

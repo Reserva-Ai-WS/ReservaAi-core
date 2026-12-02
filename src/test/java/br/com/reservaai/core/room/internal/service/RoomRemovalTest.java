@@ -4,6 +4,7 @@ import br.com.reservaai.core.room.internal.entity.Room;
 import br.com.reservaai.core.room.internal.mapper.RoomMapper;
 import br.com.reservaai.core.room.internal.repository.RoomRepository;
 import br.com.reservaai.core.room.RoomRemovalGuard;
+import br.com.reservaai.core.room.RoomRemovedEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.ArrayList;
@@ -35,6 +37,9 @@ class RoomRemovalTest {
     @Spy
     private List<RoomRemovalGuard> removalGuards = new ArrayList<>();
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     @InjectMocks
     private RoomService service;
 
@@ -43,7 +48,7 @@ class RoomRemovalTest {
     void shouldRemoveRoomWhenItExists() {
 
         UUID id = UUID.randomUUID();
-        Room room = mock(Room.class);
+        Room room = Room.builder().id(id).capacity(20).location("Sala A").build();
 
         when(repository.findById(id)).thenReturn(Optional.of(room));
 
@@ -51,6 +56,7 @@ class RoomRemovalTest {
 
         verify(repository).findById(id);
         verify(repository).delete(room);
+        verify(events).publishEvent(new RoomRemovedEvent(id, "Sala A"));
     }
 
     @Test

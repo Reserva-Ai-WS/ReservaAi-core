@@ -29,9 +29,9 @@ public class UserMapper {
     public User toEntity(UserRequest request){
 
         return User.builder()
-                .registration(request.registration())
-                .name(request.name())
-                .email(request.email())
+                .registration(request.registration().trim())
+                .name(request.name().trim())
+                .email(request.email().trim())
                 .role(request.role())
                 .build();
     }
