@@ -45,8 +45,13 @@ class EmailService {
     void send(String to, String subject, String htmlBody) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (!properties.enabled() || sender == null) {
-            log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' para {} não enviado. Corpo:\n{}",
-                    subject, to, htmlBody);
+            if (properties.logBody()) {
+                log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' para {} não enviado. Corpo:\n{}",
+                        subject, mask(to), htmlBody);
+            } else {
+                log.info("E-mail desativado ou SMTP não configurado; e-mail '{}' para {} não enviado.",
+                        subject, mask(to));
+            }
             return;
         }
         try {
@@ -58,9 +63,27 @@ class EmailService {
             helper.setText(htmlBody, true);
             helper.addInline(EmailTemplates.LOGO_CID, new ClassPathResource("email/logo.png"), "image/png");
             sender.send(message);
-            log.info("E-mail '{}' enviado para {}.", subject, to);
+            log.info("E-mail '{}' enviado para {}.", subject, mask(to));
         } catch (Exception exception) {
-            log.error("Falha ao enviar o e-mail '{}' para {}.", subject, to, exception);
+            log.error("Falha ao enviar o e-mail '{}' para {}.", subject, mask(to), exception);
         }
+    }
+
+    /**
+     * Hides most of an e-mail address so it can be written to the log,
+     * keeping only the first letter of the local part and the domain.
+     *
+     * @param address the e-mail address; may be {@code null}
+     * @return the masked address, such as {@code j***@empresa.com}
+     */
+    static String mask(String address) {
+        if (address == null || address.isBlank()) {
+            return "(sem destinatário)";
+        }
+        int at = address.indexOf('@');
+        if (at <= 0) {
+            return "***";
+        }
+        return address.charAt(0) + "***" + address.substring(at);
     }
 }

@@ -1,6 +1,6 @@
 package br.com.reservaai.core.reservations.internal.service;
 
-import br.com.reservaai.core.reservations.ReservationPreApprovedBySenai;
+import br.com.reservaai.core.reservations.ReservationPreApprovedEvent;
 import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.reservaai.core.devices.DeviceApi;
 import br.com.reservaai.core.identity.UserApi;
@@ -252,7 +252,7 @@ public class ReservationService {
             events.publishEvent(new ReservationApprovedEvent(
                     reservation.getId(), reservation.getRequesterId(), resource, startAt, endAt, RequestOrigin.current()));
         } else if (reservation.getStatus() == ReservationStatus.PENDING_WEG) {
-            events.publishEvent(new ReservationPreApprovedBySenai(reservation.getId(), reservation.getRequesterId(),
+            events.publishEvent(new ReservationPreApprovedEvent(reservation.getId(), reservation.getRequesterId(),
                     resource, RequestOrigin.current()));
         } else if (reservation.getStatus() == ReservationStatus.REJECTED) {
             events.publishEvent(new ReservationRejectedEvent(
@@ -692,16 +692,11 @@ public class ReservationService {
      *
      * @param username email or registration of the user making the request
      * @return the pending room reservations the user can review
-     * @throws ForbiddenException if the user's role is neither MANAGEMENT nor WEG (HTTP 403)
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT')")
     @Transactional(readOnly = true)
     public List<ReservationResponse> searchPendingReservations(String username) {
         String role = userApi.findByRole(username);
-
-        if (!role.equals("MANAGEMENT") && !role.equals("WEG")) {
-            throw new ForbiddenException("Seu perfil não pode consultar reservas pendentes.");
-        }
 
         if (role.equals("MANAGEMENT")) {
             List<UUID> senaiUsers = userApi.findIdsByRole("SENAI");
@@ -715,26 +710,13 @@ public class ReservationService {
     }
 
     /**
-     * Finds all approved room reservations. Only WEG users can see them.
+     * Finds all approved room reservations. Only WEG users can see them (checked by method security).
      *
-     * @param username
-    email or registration of the user making the request
-     * @return
-    the approved room reservations
-     * @throws
-    ForbiddenException if the user's role is not WEG (HTTP 403)
+     * @return the approved room reservations
      */
-    @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
+    @PreAuthorize("hasRole('WEG')")
     @Transactional(readOnly = true)
-    public List<ReservationResponse> searchApprovedReservations(String username) {
-        String role = userApi.findByRole(username);
-
-
-        if (!role.equals("WEG")) {
-            throw new ForbiddenException("Seu perfil não pode consultar reservas aprovadas.");
-        }
-
-
+    public List<ReservationResponse> searchApprovedReservations() {
         return withRequesters(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.APPROVED));
     }
 
@@ -796,7 +778,7 @@ public class ReservationService {
         if (request.roomId() != null) {
             return "room:" + request.roomId();
         }
-        return "device:" + request.deviceCategory().trim().toUpperCase();
+        return "device:" + request.deviceCategory().trim().toUpperCase(Locale.ROOT);
     }
 
     private void lockUntilTransactionEnds(String key) {

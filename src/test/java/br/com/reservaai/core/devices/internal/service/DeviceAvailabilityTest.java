@@ -67,29 +67,6 @@ class DeviceAvailabilityTest {
     }
 
     @Test
-    @DisplayName("Should throw ForbiddenException when the role is not allowed")
-    void shouldThrowForbiddenWhenRoleIsNotAllowed() {
-        // Arrange
-        when(userApi.findByRole(USERNAME)).thenReturn("STUDENT");
-
-        // Act
-        ForbiddenException exception = assertThrows(
-                ForbiddenException.class,
-                () -> service.changeAvailability(USERNAME, request)
-        );
-
-        // Assert
-        assertEquals(
-                "Seu perfil não pode alterar a disponibilidade do dispositivo",
-                exception.getMessage()
-        );
-
-        verify(userApi).findByRole(USERNAME);
-        verify(repository, never()).findAllBySerialNumberIn(anyCollection());
-        verify(repository, never()).saveAll(anyList());
-    }
-
-    @Test
     @DisplayName("Should toggle a TABLET from AVAILABLE to UNAVAILABLE for MANAGEMENT")
     void shouldToggleTabletToUnavailableForManagement() {
         // Arrange

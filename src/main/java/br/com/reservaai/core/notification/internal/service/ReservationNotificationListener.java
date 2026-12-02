@@ -57,7 +57,7 @@ class ReservationNotificationListener {
      * @param event the event with the pre-approved reservation and its requester
      */
     @ApplicationModuleListener
-    void on(ReservationPreApprovedBySenai event) {
+    void on(ReservationPreApprovedEvent event) {
         withRequester(event.requesterId(), user -> emailService.send(
                 user.email(),
                 "Reserva Pré-Aprovada",

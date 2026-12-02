@@ -15,12 +15,14 @@ import java.util.Locale;
  * @param fromName       the sender name shown to the user
  * @param loginUrl       the default front-end address linked in the e-mails
  * @param allowedOrigins front-end origins the e-mail links may point to (e.g. {@code http://localhost:3001})
+ * @param logBody        when {@code true} and sending is disabled, the e-mail body is written to the log;
+ *                       meant only for local development, because the body may carry passwords and codes
  *
  * @since v1.0
  */
 @ConfigurationProperties(prefix = "app.mail")
 public record MailProperties(boolean enabled, String from, String fromName, String loginUrl,
-                             List<String> allowedOrigins) {
+                             List<String> allowedOrigins, boolean logBody) {
 
     public MailProperties {
         fromName = (fromName == null || fromName.isBlank()) ? "Reserva Aí" : fromName;

@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -37,7 +38,7 @@ public class DeviceController {
      * Creates a new device.
      *
      * @param request the validated data required to create the device
-     * @return a {@link ResponseEntity} containing the created device response
+     * @return a {@link ResponseEntity} with HTTP 201 Created containing the created devices
      */
     @Operation(
             summary = "Create a device",
@@ -55,7 +56,7 @@ public class DeviceController {
             @RequestBody @Valid @Parameter(
             description = "Device data required for creation", required = true) DeviceRequest request) {
         service.assertCanManageCategory(authentication.getName(), request.deviceCategory());
-        return service.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
     /**

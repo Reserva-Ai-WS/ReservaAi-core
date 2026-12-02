@@ -235,10 +235,7 @@ public class ReservationController {
     /**
      * Returns the reservations that were approved.
      *
-     * @param authentication
-    the data of the logged-in user
-     * @return
-    the list of approved reservations with HTTP status 200 (OK)
+     * @return the list of approved reservations with HTTP status 200 (OK)
      */
     @Operation(
             summary = "List approved reservations",
@@ -268,9 +265,8 @@ public class ReservationController {
             )
     })
     @GetMapping("/approved")
-    public ResponseEntity<List<ReservationResponse>> searchApprovedReservations(Authentication authentication) {
-        String username = authentication.getName();
-        return ResponseEntity.ok(service.searchApprovedReservations(username));
+    public ResponseEntity<List<ReservationResponse>> searchApprovedReservations() {
+        return ResponseEntity.ok(service.searchApprovedReservations());
     }
 
     /**
