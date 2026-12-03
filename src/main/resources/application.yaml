@@ -97,8 +97,6 @@ management:
   health:
     mail:
       enabled: false
-    rabbit:
-      enabled: false
 
 # Id da requisição e usuário (mascarado) em cada linha de log
 logging:
