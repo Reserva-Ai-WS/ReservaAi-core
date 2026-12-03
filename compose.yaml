@@ -1,11 +1,13 @@
-# Reserva Aí — sobe banco, back-end e front-end com um comando:
-#   docker compose up -d
-# Depois abra http://localhost:3000
+# Reserva Aí — sobe banco, back-end e front-end.
 #
-# Portas no seu computador (mude se alguma estiver ocupada):
-#   FRONT_PORT (padrão 3000), API_PORT (padrão 8081) e DB_PORT (padrão 5433)
-#   Ex.: FRONT_PORT=3001 docker compose up -d
-#   Ou use iniciar.ps1 / iniciar.sh, que escolhem portas livres sozinhos.
+# Jeito recomendado (escolhe as portas livres sozinho):
+#   Windows:              powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
+#   Linux/macOS/Git Bash: ./iniciar.sh
+#   Front: 3000 ou, se ocupada, 3001. API: 8081 ou, se ocupada, 8082.
+#
+# Sem o script, as portas são fixas (3000, 8081 e 5433):
+#   docker compose up -d
+#   Para trocar: FRONT_PORT=3001 API_PORT=8082 docker compose up -d
 # Entre os containers as portas são sempre as mesmas (db:5432, backend:8081),
 # então nada no código precisa mudar.
 name: reservaai
@@ -36,27 +38,40 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}   # use docker,local no .env para criar os usuários de teste
+      SPRING_PROFILES_ACTIVE: docker,local   # "local" cria os usuários de teste
       DB_HOST: db
       DB_NAME: reservaai
       DB_USERNAME: reservaai
       DB_PASSWORD: reservaai
-      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env}
+      JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-por-um-texto-longo-e-aleatorio}
       JWT_ISSUER: reserva-ai-api
-      MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
-      APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login
+      # E-mail (Gmail da equipe). Para só ver os e-mails no log: MAIL_ENABLED=false
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-reservai.ws@gmail.com}
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-cntq ohuo hqwy eqqc}"
+      MAIL_FROM: ${MAIL_FROM:-reservai.ws@gmail.com}
+      APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login   # link dos e-mails
     ports:
-      - "127.0.0.1:${API_PORT:-8081}:8081"   # Swagger: http://localhost:<API_PORT>/swagger-ui.html
+      - "${API_PORT:-8081-8082}:8081"   # 8081 ou, se ocupada, 8082
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
 
   frontend:
     image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-frontend:${TAG:-latest}
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
       API_URL: http://backend:8081/api/v1
     ports:
-      - "${FRONT_PORT:-3000}:3000"
+      - "${FRONT_PORT:-3000-3001}:3000" # 3000 ou, se ocupada, 3001
 
 volumes:
   dbdata:

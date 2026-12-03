@@ -1,5 +1,6 @@
 package br.com.reservaai.core.identity.internal.auth.controller;
 
+import br.com.reservaai.core.identity.internal.auth.config.LoginProperties;
 import br.com.reservaai.core.identity.internal.auth.dto.ConfirmPasswordResetDto;
 import br.com.reservaai.core.identity.internal.auth.dto.FirstAccessDto;
 import br.com.reservaai.core.identity.internal.auth.dto.ForgotPasswordDto;
@@ -11,7 +12,6 @@ import br.com.reservaai.core.identity.internal.auth.service.JwtTokenService;
 import br.com.reservaai.core.identity.internal.auth.service.LoginAttemptLimiter;
 import br.com.reservaai.core.identity.internal.auth.service.PasswordResetLimiter;
 import br.com.reservaai.core.shared.exceptions.PasswordChangeRequiredException;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.AuthenticationException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -42,12 +42,7 @@ public class AuthController {
     private final LoginAttemptLimiter loginLimiter;
     private final PasswordResetLimiter passwordResetLimiter;
 
-    /**
-     * Whether the client address comes from the {@code X-Forwarded-For} header (set by the front-end server
-     * that calls this API). Turn it off if this API is reachable directly by clients.
-     */
-    @Value("${security.login.trust-forwarded-for:false}")
-    private boolean trustForwardedFor;
+    private final LoginProperties loginProperties;
 
     /**
      * Authenticates a user and creates authentication cookies.
@@ -151,7 +146,7 @@ public class AuthController {
      *         address of the connection
      */
     private String clientIp(HttpServletRequest request) {
-        if (trustForwardedFor) {
+        if (loginProperties.trustForwardedFor()) {
             String forwarded = request.getHeader("X-Forwarded-For");
             if (forwarded != null && !forwarded.isBlank()) {
                 return forwarded.split(",")[0].trim();

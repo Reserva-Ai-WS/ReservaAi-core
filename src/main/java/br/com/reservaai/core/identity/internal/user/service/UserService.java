@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -73,6 +74,24 @@ public class UserService implements UserApi {
     public Optional<UserSummary> findById(UUID id) {
         return repository.findById(id)
                 .map(user -> new UserSummary(user.getId(), user.getName(), user.getEmail(), user.getRole()));
+    }
+
+    /**
+     * Finds several users at once, in a single query, and returns a summarized view of their data.
+     *
+     * @param ids the users' ids
+     * @return the summaries of the users found; ids that do not exist are left out
+     */
+    @PreAuthorize("permitAll()")
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserSummary> findAllByIds(Collection<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return repository.findAllById(ids).stream()
+                .map(user -> new UserSummary(user.getId(), user.getName(), user.getEmail(), user.getRole()))
+                .toList();
     }
 
     /**

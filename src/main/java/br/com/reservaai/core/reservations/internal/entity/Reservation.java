@@ -60,7 +60,7 @@ public class Reservation {
     @Column(name = "end_at",nullable = false)
     private ZonedDateTime endAt;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 500)
     private String purpose;
 
     @Column(name = "created_at",nullable = false)

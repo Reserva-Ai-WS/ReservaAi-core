@@ -28,12 +28,21 @@ public class JwtTokenService {
     public static final java.time.Duration SESSION_DURATION = java.time.Duration.ofMinutes(30);
 
     /** Secret key used to sign the token. */
-    @Value("${jwt.secret}")
-    private String secretKey;
+    private final String secretKey;
 
     /** Name of who issues the token. */
-    @Value("${jwt.issuer}")
-    private String issuer;
+    private final String issuer;
+
+    /**
+     * Creates the service with the signing settings.
+     *
+     * @param secretKey the secret key used to sign the token ({@code jwt.secret})
+     * @param issuer    the name of who issues the token ({@code jwt.issuer})
+     */
+    public JwtTokenService(@Value("${jwt.secret}") String secretKey, @Value("${jwt.issuer}") String issuer) {
+        this.secretKey = secretKey;
+        this.issuer = issuer;
+    }
 
     /**
      * Generates a JWT token for the user. The token expires after {@link #SESSION_DURATION} (30 minutes).

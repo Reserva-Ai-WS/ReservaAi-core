@@ -263,7 +263,7 @@ class ReservationQueryTest {
         when(repository.findReservationsByStatusBetween(
                 eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
                 .thenReturn(List.of(roomReservation, deviceReservation));
-        when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala de Conectividade")));
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala de Conectividade")));
         when(mapper.toResponse(roomReservation, "Sala de Conectividade")).thenReturn(roomResponse);
         when(mapper.toResponse(deviceReservation, "")).thenReturn(deviceResponse);
 
@@ -282,7 +282,7 @@ class ReservationQueryTest {
         when(repository.findReservationsByStatusBetween(
                 eq(ReservationStatus.APPROVED), from.capture(), to.capture()))
                 .thenReturn(List.of());
-        when(roomApi.findAll()).thenReturn(List.of());
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of());
 
         assertTrue(service.viewMonthlyReservations().isEmpty());
 
@@ -304,7 +304,7 @@ class ReservationQueryTest {
         when(repository.findReservationsByStatusBetween(
                 eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
                 .thenReturn(List.of(reservation));
-        when(roomApi.findAll()).thenReturn(List.of());
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of());
         when(mapper.toResponse(reservation, "Sala não encontrada")).thenReturn(response);
 
         assertEquals(List.of(response), service.viewMonthlyReservations());
@@ -322,7 +322,7 @@ class ReservationQueryTest {
         when(repository.findReservationsByStatusBetween(
                 eq(ReservationStatus.APPROVED), any(ZonedDateTime.class), any(ZonedDateTime.class)))
                 .thenReturn(List.of(reservation));
-        when(roomApi.findAll()).thenReturn(List.of());
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of());
         when(mapper.toResponse(reservation, "Sala Removida")).thenReturn(response);
 
         assertEquals(List.of(response), service.viewMonthlyReservations());
@@ -344,7 +344,7 @@ class ReservationQueryTest {
         when(userApi.findByEmailOrRegistration("ana@senai.com.br"))
                 .thenReturn(Optional.of(new UserSummary(userId, "Ana Docente", "ana@senai.com.br", Role.SENAI)));
         when(repository.findByRequesterIdOrderByStartAtDesc(userId)).thenReturn(reservations);
-        when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
         when(mapper.toResponseList(reservations, Map.of(roomId, "Sala A"), Map.of(), Map.of())).thenReturn(responses);
 
         List<ReservationResponse> result = service.myReservations("ana@senai.com.br");
@@ -370,7 +370,7 @@ class ReservationQueryTest {
         when(userApi.findByEmailOrRegistration("ana@senai.com.br"))
                 .thenReturn(Optional.of(new UserSummary(userId, "Ana Docente", "ana@senai.com.br", Role.SENAI)));
         when(repository.findByRequesterIdOrderByStartAtDesc(userId)).thenReturn(reservations);
-        when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
         when(decisionRepository.findAllByReservation_IdInAndDecision(List.of(rejectedId), Decision.REJECTED))
                 .thenReturn(List.of(ReservationDecision.builder()
                         .reservation(rejected)
@@ -418,7 +418,7 @@ class ReservationQueryTest {
         when(userApi.findIdsByRole("SENAI")).thenReturn(List.of(senaiUser));
         when(repository.findByRoomIdIsNotNullAndStatusAndRequesterIdInOrderByStartAtDesc(
                 ReservationStatus.PENDING_SENAI, List.of(senaiUser))).thenReturn(pending);
-        when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
         when(mapper.toResponseList(pending, Map.of(roomId, "Sala A"), Map.of())).thenReturn(responses);
 
         List<ReservationResponse> result = service.searchPendingReservations("gestor@reservaai.local");
@@ -452,7 +452,7 @@ class ReservationQueryTest {
 
         when(userApi.findByRole("weg@reservaai.local")).thenReturn("WEG");
         when(repository.findByRoomIdIsNotNullAndStatusOrderByStartAt(ReservationStatus.PENDING_WEG)).thenReturn(pending);
-        when(roomApi.findAll()).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
+        when(roomApi.findAllByIds(anyCollection())).thenReturn(List.of(new RoomSummary(roomId, 20, "Sala A")));
         when(mapper.toResponseList(pending, Map.of(roomId, "Sala A"), Map.of())).thenReturn(responses);
 
         List<ReservationResponse> result = service.searchPendingReservations("weg@reservaai.local");

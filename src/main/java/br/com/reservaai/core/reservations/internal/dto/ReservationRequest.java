@@ -66,7 +66,7 @@ public record ReservationRequest(
         ZonedDateTime endAt,
 
         @NotBlank(message = "A finalidade da reserva é obrigatória")
-        @Size(max = 500, message = "A finalidade deve ter no máximo 255 caracteres")
+        @Size(max = 500, message = "A finalidade deve ter no máximo 500 caracteres")
         @Schema(
                 description = "Purpose or reason for the reservation",
                 example = "Team meeting",

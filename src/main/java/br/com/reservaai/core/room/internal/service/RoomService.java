@@ -19,6 +19,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -77,6 +78,24 @@ public class RoomService implements RoomApi {
     @Transactional(readOnly = true)
     public List<RoomSummary> findAll() {
         return repository.findAll().stream()
+                .map(r -> toSummary(r))
+                .toList();
+    }
+
+    /**
+     * Finds several rooms at once, in a single query, as summaries for use by other modules.
+     *
+     * @param ids the rooms' IDs
+     * @return the summaries of the rooms found; IDs that do not exist are left out
+     */
+    @PreAuthorize("isAuthenticated()")
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoomSummary> findAllByIds(Collection<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return repository.findAllById(ids).stream()
                 .map(r -> toSummary(r))
                 .toList();
     }

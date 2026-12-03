@@ -6,6 +6,15 @@ spring:
     import: optional:file:.env[.properties]
   application:
     name: core
+  # Threads virtuais para as requisições e para o @Async (e-mails e eventos)
+  threads:
+    virtual:
+      enabled: true
+  # No máximo 50 tarefas @Async ao mesmo tempo
+  task:
+    execution:
+      simple:
+        concurrency-limit: 50
   datasource:
     url: jdbc:aws-wrapper:postgresql://${AWS_ENDPOINT}:5432/postgres?sslmode=require
     username: ${DB_USERNAME}
@@ -66,6 +75,33 @@ jwt:
   secret: ${JWT_SECRET}
   issuer: ${JWT_ISSUER:reserva-ai-api}
 
+# Origens do front que podem chamar a API direto do navegador (CORS)
+security:
+  cors:
+    allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,https://app.viniciuszick.com.br}
+
+# Actuator: só o health fica exposto (/actuator/health, /liveness e /readiness)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    mail:
+      enabled: false
+    rabbit:
+      enabled: false
+
+# Id da requisição e usuário (mascarado) em cada linha de log
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] [%X{user:-}] "
+
 ---
 # IAM settings of the AWS JDBC wrapper. They are driver properties, so they only
 # make sense for the PostgreSQL/AWS datasource and are not applied to the in-memory
@@ -79,3 +115,9 @@ spring:
       data-source-properties:
         wrapperPlugins: iam
         iamRegion: ${DB_REGION}
+
+# Em produção os logs saem em JSON (formato ECS), com o requestId e o user do MDC
+logging:
+  structured:
+    format:
+      console: ecs
