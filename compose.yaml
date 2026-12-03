@@ -1,11 +1,13 @@
-# Reserva Aí — sobe banco, back-end e front-end com um comando:
-#   docker compose up -d
-# Depois abra http://localhost:3000
+# Reserva Aí — sobe banco, back-end e front-end.
 #
-# Portas no seu computador (mude se alguma estiver ocupada):
-#   FRONT_PORT (padrão 3000), API_PORT (padrão 8081) e DB_PORT (padrão 5433)
-#   Ex.: FRONT_PORT=3001 docker compose up -d
-#   Ou use iniciar.ps1 / iniciar.sh, que escolhem portas livres sozinhos.
+# Jeito recomendado (escolhe as portas livres sozinho):
+#   Windows:              powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
+#   Linux/macOS/Git Bash: ./iniciar.sh
+#   Front: 3000 ou, se ocupada, 3001. API: 8081 ou, se ocupada, 8082.
+#
+# Sem o script, as portas são fixas (3000, 8081 e 5433):
+#   docker compose up -d
+#   Para trocar: FRONT_PORT=3001 API_PORT=8082 docker compose up -d
 # Entre os containers as portas são sempre as mesmas (db:5432, backend:8081),
 # então nada no código precisa mudar.
 name: reservaai
@@ -44,7 +46,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-por-um-texto-longo-e-aleatorio}
       JWT_ISSUER: reserva-ai-api
       MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
-      APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login
+      APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login   # link dos e-mails
     ports:
       - "${API_PORT:-8081-8082}:8081"   # 8081 ou, se ocupada, 8082
 

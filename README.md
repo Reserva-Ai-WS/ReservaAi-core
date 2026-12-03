@@ -27,29 +27,33 @@ O sistema é dividido em dois repositórios:
 
 É o jeito recomendado para usar ou testar o sistema. Sobe o banco PostgreSQL, a API e o front-end de uma vez. **Não precisa de Java, Node nem AWS**, só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) aberto, mostrando "Engine running".
 
-1. Crie uma pasta e baixe o `compose.yaml`:
+1. Crie uma pasta e baixe o `compose.yaml` e o script de inicialização:
 
    ```bash
    mkdir reservaai
    cd reservaai
    curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/compose.yaml
+   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.ps1
    ```
 
-   No Linux ou macOS, use `curl` no lugar de `curl.exe`.
+   No Linux ou macOS, use `curl` no lugar de `curl.exe` e baixe o `iniciar.sh` no lugar do `iniciar.ps1`.
 
-2. Suba os containers (não precisa de `.env`):
+2. Suba os containers com o script (não precisa de `.env`):
 
    ```bash
-   docker compose up -d
+   powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
+   ./iniciar.sh                                         # Linux, macOS ou Git Bash
    ```
 
-3. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra **http://localhost:3000**.
+   O script escolhe as portas livres e mostra os endereços no final.
+
+3. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra o endereço da aplicação, normalmente **http://localhost:3000**.
 
 | Serviço | Endereço no seu computador |
 |---|---|
-| Aplicação (front-end) | http://localhost:3000 |
-| API | http://localhost:8081/api/v1 |
-| Swagger UI (documentação da API) | http://localhost:8081/swagger-ui.html |
+| Aplicação (front-end) | http://localhost:3000 (ou 3001, se a 3000 estiver em uso) |
+| API | http://localhost:8081/api/v1 (ou 8082, se a 8081 estiver em uso) |
+| Swagger UI (documentação da API) | http://localhost:8081/swagger-ui.html (mesma porta da API) |
 | Banco PostgreSQL | `localhost:5433` (banco, usuário e senha: `reservaai`) |
 
 Comandos úteis (rode na pasta do `compose.yaml`):
@@ -63,18 +67,13 @@ docker compose down -v           # parar e apagar todos os dados do banco
 
 ### Porta ocupada
 
-Se a 3000, a 8081 ou a 5433 já estiverem em uso, rode o script de inicialização do ReservaAi-core. Ele escolhe as próximas portas livres e mostra os endereços no final:
+O script resolve isso sozinho: se a **3000** estiver em uso, o front sobe na **3001**; se a **8081** estiver em uso, a API sobe na **8082**. Se as duas opções estiverem ocupadas, ele avisa e não sobe.
+
+Sem o script, o `docker compose up -d` usa sempre as portas 3000, 8081 e 5433, e falha com `ports are not available` se alguma estiver em uso. Nesse caso, escolha as portas manualmente com `FRONT_PORT`, `API_PORT` e `DB_PORT`:
 
 ```bash
-powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
-./iniciar.sh                                         # Linux, macOS ou Git Bash
-```
-
-Também dá para escolher as portas manualmente com as variáveis `FRONT_PORT`, `API_PORT` e `DB_PORT`:
-
-```bash
-$env:FRONT_PORT=3001; $env:API_PORT=8090; docker compose up -d   # PowerShell
-FRONT_PORT=3001 API_PORT=8090 docker compose up -d               # Bash
+$env:FRONT_PORT=3001; $env:API_PORT=8082; docker compose up -d   # PowerShell
+FRONT_PORT=3001 API_PORT=8082 docker compose up -d               # Bash
 ```
 
 Trocar essas portas não exige mudança no código: entre os containers, o front sempre acessa `backend:8081` e a API sempre acessa `db:5432`.
@@ -256,7 +255,7 @@ As tabelas são criadas e atualizadas automaticamente. Para iniciar:
 ## 9. Problemas comuns
 
 - **`error during connect` ou `docker_engine` ao rodar o Docker:** o Docker Desktop não está aberto. Abra e espere aparecer "Engine running".
-- **`port is already allocated`:** a porta já está em uso. Veja [Porta ocupada](#porta-ocupada).
+- **`port is already allocated` ou `ports are not available`:** a porta já está em uso. Suba pelo script ou veja [Porta ocupada](#porta-ocupada).
 - **O login falha logo depois do `docker compose up`:** a API ainda está iniciando. Espere uns 30 segundos ou acompanhe com `docker compose logs -f backend`.
 - **`Connection refused` ao rodar pelo Maven:** o banco não está de pé. Rode `docker compose up -d db` e confira se o `DB_PORT` do `.env` é o mesmo do Docker (padrão `5433`).
 - **A API não sobe pelo Maven e reclama de `JWT_SECRET`:** falta o arquivo `.env`. Crie a partir do `.env.example`.
