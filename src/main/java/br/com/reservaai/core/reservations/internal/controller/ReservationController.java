@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -125,7 +126,7 @@ public class ReservationController {
                     example = "HEADPHONE",
                     required = true
             )
-            @RequestParam String deviceCategory,
+            @RequestParam @NotBlank(message = "Informe a categoria do dispositivo.") String deviceCategory,
             @Parameter(
                     description = "Start date and time of the period; without a period the general stock is returned",
                     example = "2026-11-05T08:00:00-03:00"

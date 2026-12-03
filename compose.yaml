@@ -5,6 +5,11 @@
 #   Linux/macOS/Git Bash: ./iniciar.sh
 #   Front: 3000 ou, se ocupada, 3001. API: 8081 ou, se ocupada, 8082.
 #
+# Sem o script, as portas são fixas (3000, 8081 e 5433):
+#   docker compose up -d
+#   Para trocar: FRONT_PORT=3001 API_PORT=8082 docker compose up -d
+# Entre os containers as portas são sempre as mesmas (db:5432, backend:8081),
+# então nada no código precisa mudar.
 name: reservaai
 
 services:
@@ -50,12 +55,19 @@ services:
       APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login   # link dos e-mails
     ports:
       - "${API_PORT:-8081-8082}:8081"   # 8081 ou, se ocupada, 8082
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
 
   frontend:
     image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-frontend:${TAG:-latest}
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
       API_URL: http://backend:8081/api/v1
     ports:

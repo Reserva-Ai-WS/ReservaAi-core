@@ -1,6 +1,9 @@
 # Perfil "docker": PostgreSQL comum (sem AWS/IAM), usado pelo compose.yaml.
-# As tabelas são criadas pelo Hibernate (ddl-auto: update do application.yaml).
+# As tabelas são criadas pelo Flyway (db/migration); o Hibernate só completa o que faltar.
 spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
   datasource:
     url: jdbc:postgresql://${DB_HOST:db}:${DB_PORT:5432}/${DB_NAME:reservaai}
     username: ${DB_USERNAME:reservaai}
