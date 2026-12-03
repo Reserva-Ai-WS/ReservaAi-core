@@ -45,7 +45,13 @@ services:
       DB_PASSWORD: reservaai
       JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-por-um-texto-longo-e-aleatorio}
       JWT_ISSUER: reserva-ai-api
-      MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
+      # E-mail (Gmail da equipe). Para só ver os e-mails no log: MAIL_ENABLED=false
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-reservai.ws@gmail.com}
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-cntq ohuo hqwy eqqc}"
+      MAIL_FROM: ${MAIL_FROM:-reservai.ws@gmail.com}
       APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login   # link dos e-mails
     ports:
       - "${API_PORT:-8081-8082}:8081"   # 8081 ou, se ocupada, 8082
