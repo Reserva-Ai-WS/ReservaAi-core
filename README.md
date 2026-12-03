@@ -37,14 +37,13 @@ O sistema é dividido em dois repositórios:
 
    No Linux ou macOS, use `curl` no lugar de `curl.exe`.
 
-2. Na mesma pasta, crie um arquivo `.env` com uma chave para assinar os logins. Para ter os usuários de teste da seção 2, acrescente o perfil `local`:
+2. (Opcional) Para ter os usuários de teste da seção 2, crie na mesma pasta um arquivo `.env` com o perfil `local`:
 
    ```bash
-   JWT_SECRET=troque-por-um-texto-longo-e-aleatorio
    SPRING_PROFILES_ACTIVE=docker,local
    ```
 
-   Sem o `JWT_SECRET`, o `docker compose` para com erro. Quem já clonou o ReservaAi-core pode copiar o `.env.example` para `.env`.
+   O `compose.yaml` já traz uma chave padrão para assinar os logins. Fora da sua máquina, defina uma própria com `JWT_SECRET` no `.env`. Quem já clonou o ReservaAi-core pode copiar o `.env.example` para `.env`.
 
 3. Suba os containers:
 
@@ -268,4 +267,4 @@ As tabelas são criadas e atualizadas automaticamente. Para iniciar:
 - **`port is already allocated`:** a porta já está em uso. Veja [Porta ocupada](#porta-ocupada).
 - **O login falha logo depois do `docker compose up`:** a API ainda está iniciando. Espere uns 30 segundos ou acompanhe com `docker compose logs -f backend`.
 - **`Connection refused` ao rodar pelo Maven:** o banco não está de pé. Rode `docker compose up -d db` e confira se o `DB_PORT` do `.env` é o mesmo do Docker (padrão `5433`).
-- **A API não sobe e reclama de `JWT_SECRET`:** falta o arquivo `.env`. Crie a partir do `.env.example`.
+- **A API não sobe pelo Maven e reclama de `JWT_SECRET`:** falta o arquivo `.env`. Crie a partir do `.env.example`.
