@@ -1,0 +1,26 @@
+# Perfil "docker": PostgreSQL comum (sem AWS/IAM), usado pelo compose.yaml.
+# As tabelas são criadas pelo Hibernate (ddl-auto: update do application.yaml).
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:db}:${DB_PORT:5432}/${DB_NAME:reservaai}
+    username: ${DB_USERNAME:reservaai}
+    password: ${DB_PASSWORD:reservaai}
+    driver-class-name: org.postgresql.Driver
+
+# Swagger liberado só no ambiente local
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+# A API só recebe chamadas do front (porta fechada para a rede no compose.yaml),
+# então o IP enviado pelo front no X-Forwarded-For é confiável
+security:
+  login:
+    trust-forwarded-for: true
+
+# Sem SMTP no ambiente local, o corpo dos e-mails aparece no log para testar senhas e códigos
+app:
+  mail:
+    log-body: true

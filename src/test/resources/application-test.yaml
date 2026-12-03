@@ -1,0 +1,34 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: core
+
+  datasource:
+    url: jdbc:h2:mem:coredb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  flyway:
+    enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+# Values used only by the automated tests to sign and verify the JWT of the requests
+jwt:
+  secret: reserva-ai-test-secret
+  issuer: reserva-ai-api-test

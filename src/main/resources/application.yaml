@@ -1,3 +1,81 @@
+server:
+  port: 8081
+
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: core
+  datasource:
+    url: jdbc:aws-wrapper:postgresql://${AWS_ENDPOINT}:5432/postgres?sslmode=require
+    username: ${DB_USERNAME}
+    driver-class-name: software.amazon.jdbc.Driver
+    hikari:
+      max-lifetime: 600000
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 10
+          time_zone: America/Sao_Paulo
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+# E-mails do módulo notification
+app:
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@reservaai.local}
+    from-name: Reserva Aí
+    login-url: ${APP_LOGIN_URL:http://localhost:3000/login}
+    # Endereços do front que os links dos e-mails podem usar (o front informa o dele no cabeçalho X-App-Origin).
+    # Qualquer outro endereço é ignorado e o link usa o login-url acima.
+    allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,https://app.viniciuszick.com.br}
+    # Com o envio desligado, grava o corpo do e-mail no log (senhas e códigos). Só para desenvolvimento local.
+    log-body: ${MAIL_LOG_BODY:false}
+
+# Swagger desligado em produção; o perfil "docker" liga de volta
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Spring Security
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: ${JWT_ISSUER:reserva-ai-api}
+
+---
+# IAM settings of the AWS JDBC wrapper. They are driver properties, so they only
+# make sense for the PostgreSQL/AWS datasource and are not applied to the in-memory
+# database used by the "test" profile.
+spring:
+  config:
+    activate:
+      on-profile: "!test & !docker"
+  datasource:
+    hikari:
+      data-source-properties:
+        wrapperPlugins: iam
+        iamRegion: ${DB_REGION}
