@@ -46,7 +46,7 @@ services:
       MAIL_ENABLED: ${MAIL_ENABLED:-false}  # false = e-mails só vão para o log
       APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login
     ports:
-      - "${API_PORT:-8081}:8081"   # Swagger: http://localhost:<API_PORT>/swagger-ui.html
+      - "${API_PORT:-8081-8082}:8081"   # 8081 ou, se ocupada, 8082
 
   frontend:
     image: ${DOCKERHUB_USER:-viniciuszick08}/reservaai-frontend:${TAG:-latest}
@@ -56,7 +56,7 @@ services:
     environment:
       API_URL: http://backend:8081/api/v1
     ports:
-      - "${FRONT_PORT:-3000}:3000"
+      - "${FRONT_PORT:-3000-3001}:3000" # 3000 ou, se ocupada, 3001
 
 volumes:
   dbdata:
