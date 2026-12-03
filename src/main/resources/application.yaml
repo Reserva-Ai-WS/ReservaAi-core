@@ -34,6 +34,9 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    # As migrações V2 a V4 (login com Google e disponibilidade de dispositivo) já foram aplicadas em produção
+    # e saíram do repositório; a V1 já cria o esquema final. Ignora as que estão no banco mas não no código.
+    ignore-migration-patterns: "*:missing"
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
