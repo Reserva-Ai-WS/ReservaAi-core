@@ -5,11 +5,6 @@
 #   Linux/macOS/Git Bash: ./iniciar.sh
 #   Front: 3000 ou, se ocupada, 3001. API: 8081 ou, se ocupada, 8082.
 #
-# Sem o script, as portas são fixas (3000, 8081 e 5433):
-#   docker compose up -d
-#   Para trocar: FRONT_PORT=3001 API_PORT=8082 docker compose up -d
-# Entre os containers as portas são sempre as mesmas (db:5432, backend:8081),
-# então nada no código precisa mudar.
 name: reservaai
 
 services:

@@ -65,11 +65,13 @@ docker compose down              # parar (os dados continuam salvos)
 docker compose down -v           # parar e apagar todos os dados do banco
 ```
 
+No Docker, os e-mails são enviados de verdade pela conta da equipe. Para só ver os e-mails no log da API (com o corpo, incluindo senhas provisórias e códigos), crie na pasta do `compose.yaml` um arquivo `.env` com `MAIL_ENABLED=false` antes de subir.
+
 ### Porta ocupada
 
 O script resolve isso sozinho: se a **3000** estiver em uso, o front sobe na **3001**; se a **8081** estiver em uso, a API sobe na **8082**. Se as duas opções estiverem ocupadas, ele avisa e não sobe.
 
-Sem o script, o `docker compose up -d` usa sempre as portas 3000, 8081 e 5433, e falha com `ports are not available` se alguma estiver em uso. Nesse caso, escolha as portas manualmente com `FRONT_PORT`, `API_PORT` e `DB_PORT`:
+Sem o script, o `docker compose up -d` também tenta a **3000** e depois a **3001** para o front, e a **8081** e depois a **8082** para a API; o banco usa sempre a **5433**. Confira com `docker compose ps` em qual porta cada um subiu. Nesse caso, se o front cair na 3001, os links dos e-mails continuam apontando para a 3000. Para evitar isso, use o script ou escolha as portas manualmente com `FRONT_PORT`, `API_PORT` e `DB_PORT`:
 
 ```bash
 $env:FRONT_PORT=3001; $env:API_PORT=8082; docker compose up -d   # PowerShell
@@ -179,8 +181,8 @@ Lidas do arquivo `.env` na raiz (veja o `.env.example`). Esse arquivo não vai p
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_PASSWORD` | Perfil `docker` | Endereço e acesso do PostgreSQL local (padrão `localhost`, `5433`, `reservaai`, `reservaai`) |
 | `DB_USERNAME` | Sempre | Usuário do banco (`reservaai` no local, usuário IAM em produção) |
 | `AWS_ENDPOINT`, `DB_REGION` | Produção | Endereço e região do banco no AWS RDS |
-| `MAIL_ENABLED` | Opcional | `true` envia e-mails de verdade; `false` (padrão) só escreve no log |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Se `MAIL_ENABLED=true` | Servidor SMTP e remetente |
+| `MAIL_ENABLED` | Opcional | `true` envia e-mails de verdade; `false` só escreve no log. Padrão `false` pelo Maven e `true` no `compose.yaml` |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Se `MAIL_ENABLED=true` | Servidor SMTP e remetente. No `compose.yaml` já vêm preenchidos com o Gmail da equipe |
 | `APP_LOGIN_URL` | Opcional | Link da tela de login usado nos e-mails (padrão `http://localhost:3000/login`) |
 
 ## 6. Tecnologias e estrutura
