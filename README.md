@@ -32,7 +32,7 @@ O sistema é dividido em dois repositórios:
    ```bash
    mkdir reservaai
    cd reservaai
-   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/develop/compose.yaml
+   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/compose.yaml
    ```
 
    No Linux ou macOS, use `curl` no lugar de `curl.exe`.
