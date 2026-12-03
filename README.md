@@ -27,7 +27,7 @@ O sistema é dividido em dois repositórios:
 
 É o jeito recomendado para usar ou testar o sistema. Sobe o banco PostgreSQL, a API e o front-end de uma vez. **Não precisa de Java, Node nem AWS**, só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) aberto, mostrando "Engine running".
 
-1. Crie uma pasta, baixe o `compose.yaml` e suba os containers:
+1. Crie uma pasta e baixe o `compose.yaml`:
 
    ```bash
    mkdir reservaai
@@ -37,21 +37,13 @@ O sistema é dividido em dois repositórios:
 
    No Linux ou macOS, use `curl` no lugar de `curl.exe`.
 
-2. (Opcional) Para ter os usuários de teste da seção 2, crie na mesma pasta um arquivo `.env` com o perfil `local`:
-
-   ```bash
-   SPRING_PROFILES_ACTIVE=docker,local
-   ```
-
-   O `compose.yaml` já traz uma chave padrão para assinar os logins. Fora da sua máquina, defina uma própria com `JWT_SECRET` no `.env`. Quem já clonou o ReservaAi-core pode copiar o `.env.example` para `.env`.
-
-3. Suba os containers:
+2. Suba os containers (não precisa de `.env`):
 
    ```bash
    docker compose up -d
    ```
 
-4. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra **http://localhost:3000**.
+3. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra **http://localhost:3000**.
 
 | Serviço | Endereço no seu computador |
 |---|---|
@@ -91,7 +83,7 @@ As imagens são publicadas automaticamente no Docker Hub (`viniciuszick08/reserv
 
 ## 2. Usuários de teste
 
-O perfil `local` (ligado com `SPRING_PROFILES_ACTIVE=docker,local` no `.env`) cria estes usuários automaticamente, todos com a senha **`Senha@123`** e sem troca de senha obrigatória. O login aceita o e-mail ou a matrícula.
+O perfil `local` (sempre ligado no `compose.yaml`) cria estes usuários automaticamente, todos com a senha **`Senha@123`** e sem troca de senha obrigatória. O login aceita o e-mail ou a matrícula.
 
 | Perfil | E-mail | Matrícula |
 |---|---|---|
