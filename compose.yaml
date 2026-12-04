@@ -1,9 +1,8 @@
 # Reserva Aí — sobe banco, back-end e front-end.
 #
-# Jeito recomendado (escolhe as portas livres sozinho):
-#   Windows:              powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
-#   Linux/macOS/Git Bash: ./iniciar.sh
-#   Front: 3000 ou, se ocupada, 3001. API: 8081 ou, se ocupada, 8082.
+# Jeito recomendado (abre o Docker, escolhe portas livres, sobe e abre o navegador):
+#   Windows:              powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.ps1 | iex"
+#   Linux/macOS/Git Bash: curl -fsSL https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.sh | bash
 #
 # Sem o script, as portas são fixas (3000, 8081 e 5433):
 #   docker compose up -d
@@ -54,7 +53,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:-reservai.ws@gmail.com}
       APP_LOGIN_URL: http://localhost:${FRONT_PORT:-3000}/login   # link dos e-mails
     ports:
-      - "${API_PORT:-8081-8082}:8081"   # 8081 ou, se ocupada, 8082
+      - "${API_PORT:-8081}:8081"   # Swagger: http://localhost:<API_PORT>/swagger-ui.html
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health/readiness || exit 1"]
       interval: 10s
@@ -71,7 +70,7 @@ services:
     environment:
       API_URL: http://backend:8081/api/v1
     ports:
-      - "${FRONT_PORT:-3000-3001}:3000" # 3000 ou, se ocupada, 3001
+      - "${FRONT_PORT:-3000}:3000"
 
 volumes:
   dbdata:

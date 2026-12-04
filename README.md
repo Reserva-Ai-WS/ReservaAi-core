@@ -25,53 +25,53 @@ O sistema é dividido em dois repositórios:
 
 ## 1. Rodar o sistema completo (Docker)
 
-É o jeito recomendado para usar ou testar o sistema. Sobe o banco PostgreSQL, a API e o front-end de uma vez. **Não precisa de Java, Node nem AWS**, só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) aberto, mostrando "Engine running".
+É o jeito recomendado para usar ou testar o sistema. Sobe o banco PostgreSQL, a API e o front-end de uma vez. **Não precisa de Java, Node nem AWS**, só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado.
 
-1. Crie uma pasta e baixe o `compose.yaml` e o script de inicialização:
+Abra o terminal na pasta onde quer instalar e rode **um** comando:
 
-   ```bash
-   mkdir reservaai
-   cd reservaai
-   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/compose.yaml
-   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.ps1
-   ```
+```bash
+# Windows (CMD ou PowerShell)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.ps1 | iex"
 
-   No Linux ou macOS, use `curl` no lugar de `curl.exe` e baixe o `iniciar.sh` no lugar do `iniciar.ps1`.
+# Linux, macOS ou Git Bash
+curl -fsSL https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.sh | bash
+```
 
-2. Suba os containers com o script (não precisa de `.env`):
+O script faz tudo sozinho:
 
-   ```bash
-   powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
-   ./iniciar.sh                                         # Linux, macOS ou Git Bash
-   ```
+1. Abre o Docker Desktop, se estiver fechado, e espera ele ficar pronto.
+2. Cria a pasta `reservaai` e baixa o `compose.yaml` para ela. Se a pasta atual já tiver um `compose.yaml`, como a do ReservaAi-core, usa esse.
+3. Escolhe as portas: front na **3000** (ou **3001**, se estiver em uso), API na **8081** (ou **8082**) e banco a partir da **5433**.
+4. Baixa as imagens mais novas, sobe os containers, espera a API ficar pronta e abre o navegador.
 
-   O script escolhe as portas livres e mostra os endereços no final.
-
-3. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra o endereço da aplicação, normalmente **http://localhost:3000**.
+No final, ele mostra os endereços:
 
 | Serviço | Endereço no seu computador |
 |---|---|
-| Aplicação (front-end) | http://localhost:3000 (ou 3001, se a 3000 estiver em uso) |
-| API | http://localhost:8081/api/v1 (ou 8082, se a 8081 estiver em uso) |
+| Aplicação (front-end) | http://localhost:3000 (ou 3001) |
+| API | http://localhost:8081/api/v1 (ou 8082) |
 | Swagger UI (documentação da API) | http://localhost:8081/swagger-ui.html (mesma porta da API) |
 | Banco PostgreSQL | `localhost:5433` (banco, usuário e senha: `reservaai`) |
 
-Comandos úteis (rode na pasta do `compose.yaml`):
+Para subir de novo depois, rode o mesmo comando na pasta `reservaai`.
+
+Na primeira vez que o Docker Desktop é aberto, ele pode pedir para aceitar os termos de uso. Aceite e rode o comando de novo.
+
+Comandos úteis (rode na pasta `reservaai`):
 
 ```bash
 docker compose logs -f backend   # ver os logs da API
-docker compose pull              # baixar a versão mais nova das imagens
 docker compose down              # parar (os dados continuam salvos)
 docker compose down -v           # parar e apagar todos os dados do banco
 ```
 
-No Docker, os e-mails são enviados de verdade pela conta da equipe. Para só ver os e-mails no log da API (com o corpo, incluindo senhas provisórias e códigos), crie na pasta do `compose.yaml` um arquivo `.env` com `MAIL_ENABLED=false` antes de subir.
+No Docker, os e-mails são enviados de verdade pela conta da equipe, e os links apontam para a porta em que o front subiu. Para só ver os e-mails no log da API (com o corpo, incluindo senhas provisórias e códigos), crie na pasta `reservaai` um arquivo `.env` com `MAIL_ENABLED=false` antes de subir.
 
 ### Porta ocupada
 
 O script resolve isso sozinho: se a **3000** estiver em uso, o front sobe na **3001**; se a **8081** estiver em uso, a API sobe na **8082**. Se as duas opções estiverem ocupadas, ele avisa e não sobe.
 
-Sem o script, o `docker compose up -d` também tenta a **3000** e depois a **3001** para o front, e a **8081** e depois a **8082** para a API; o banco usa sempre a **5433**. Confira com `docker compose ps` em qual porta cada um subiu. Nesse caso, se o front cair na 3001, os links dos e-mails continuam apontando para a 3000. Para evitar isso, use o script ou escolha as portas manualmente com `FRONT_PORT`, `API_PORT` e `DB_PORT`:
+Sem o script, o `docker compose up -d` usa sempre as portas **3000**, **8081** e **5433**, e falha com `ports are not available` se alguma estiver em uso. Nesse caso, escolha as portas manualmente com `FRONT_PORT`, `API_PORT` e `DB_PORT`:
 
 ```bash
 $env:FRONT_PORT=3001; $env:API_PORT=8082; docker compose up -d   # PowerShell
@@ -256,7 +256,7 @@ As tabelas são criadas e atualizadas automaticamente. Para iniciar:
 
 ## 9. Problemas comuns
 
-- **`error during connect` ou `docker_engine` ao rodar o Docker:** o Docker Desktop não está aberto. Abra e espere aparecer "Engine running".
+- **`error during connect` ou `docker_engine` ao rodar o Docker:** o Docker Desktop não está aberto. Suba pelo script, que abre o Docker sozinho, ou abra o Docker Desktop e espere aparecer "Engine running".
 - **`port is already allocated` ou `ports are not available`:** a porta já está em uso. Suba pelo script ou veja [Porta ocupada](#porta-ocupada).
 - **O login falha logo depois do `docker compose up`:** a API ainda está iniciando. Espere uns 30 segundos ou acompanhe com `docker compose logs -f backend`.
 - **`Connection refused` ao rodar pelo Maven:** o banco não está de pé. Rode `docker compose up -d db` e confira se o `DB_PORT` do `.env` é o mesmo do Docker (padrão `5433`).
