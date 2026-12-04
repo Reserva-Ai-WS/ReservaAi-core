@@ -40,9 +40,9 @@ curl -fsSL https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/i
 O script faz tudo sozinho:
 
 1. Abre o Docker Desktop, se estiver fechado, e espera ele ficar pronto.
-2. Cria a pasta `reservaai` e baixa o `compose.yaml` para ela. Se a pasta atual já tiver um `compose.yaml`, como a do ReservaAi-core, usa esse.
+2. Procura uma instalação anterior (pasta `reservaai` na pasta atual ou na sua pasta de usuário). Se encontrar, **atualiza o `compose.yaml` dela**; se não, cria a pasta `reservaai` na pasta atual e baixa o `compose.yaml`. Se não tiver permissão para gravar ali (por exemplo, em `C:\Windows\System32`), cria em `C:\Users\<seu usuário>\reservaai`. Dentro do repositório ReservaAi-core, usa o `compose.yaml` do próprio repositório.
 3. Escolhe as portas: front na **3000** (ou **3001**, se estiver em uso), API na **8081** (ou **8082**) e banco a partir da **5433**.
-4. Baixa as imagens mais novas, sobe os containers, espera a API ficar pronta e abre o navegador.
+4. Baixa as imagens mais novas, **recria os containers** (se já existirem, são atualizados, e os dados do banco são mantidos), espera a API ficar pronta e abre o navegador.
 
 No final, ele mostra os endereços:
 
@@ -53,7 +53,7 @@ No final, ele mostra os endereços:
 | Swagger UI (documentação da API) | http://localhost:8081/swagger-ui.html (mesma porta da API) |
 | Banco PostgreSQL | `localhost:5433` (banco, usuário e senha: `reservaai`) |
 
-Para subir de novo depois, rode o mesmo comando na pasta `reservaai`.
+Para **atualizar** o sistema para a versão mais nova, ou subir de novo depois, basta rodar o mesmo comando.
 
 Na primeira vez que o Docker Desktop é aberto, ele pode pedir para aceitar os termos de uso. Aceite e rode o comando de novo.
 
