@@ -1,5 +1,6 @@
 package br.com.reservaai.core.room;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
@@ -35,4 +36,12 @@ public interface RoomApi {
      * @return the summaries of all registered rooms
      */
     List<RoomSummary> findAll();
+
+    /**
+     * Finds several rooms at once, in a single query.
+     *
+     * @param ids the rooms' IDs
+     * @return the summaries of the rooms found; IDs that do not exist are left out
+     */
+    List<RoomSummary> findAllByIds(Collection<UUID> ids);
 }

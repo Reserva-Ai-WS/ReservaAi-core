@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.DayOfWeek;
@@ -63,6 +64,7 @@ public class ReservationService {
     private final RoomApi roomApi;
     private final UserApi userApi;
     private final ApplicationEventPublisher events;
+    private final TransactionTemplate transactionTemplate;
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final LocalTime OPENING = LocalTime.of(7, 30);
@@ -97,6 +99,10 @@ public class ReservationService {
 
     /**
      * Creates a new reservation with PENDING status for the requesting user after validating the request.
+     * <p>
+     * The rules that only look at the request (dates, hours, room or devices) are checked before the
+     * transaction is opened, so an invalid request never takes a database connection or the lock.
+     * </p>
      *
      * @param request  Payload containing the reservation details.
      * @param username Email or registration of the authenticated user making the request.
@@ -105,11 +111,21 @@ public class ReservationService {
      * @throws ResponseStatusException   if the request violates the reservation rules (HTTP 422).
      */
     @PreAuthorize("hasAnyRole('WEG', 'MANAGEMENT', 'SENAI')")
-    @Transactional
     public ReservationResponse create(ReservationRequest request, String username) {
-
-        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
         validate(request);
+        return transactionTemplate.execute(status -> save(request, username));
+    }
+
+    /**
+     * Saves a reservation whose request was already validated. Runs inside the transaction opened by
+     * {@link #create(ReservationRequest, String)}, holding the lock of the room or category until it ends.
+     *
+     * @param request  the validated reservation request
+     * @param username email or registration of the requester
+     * @return the saved reservation
+     */
+    private ReservationResponse save(ReservationRequest request, String username) {
+        UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
         if (request.roomId() != null && !roomApi.exists(request.roomId())) {
             throw new NotFoundException("Sala não encontrada!");
         }
@@ -566,8 +582,7 @@ public class ReservationService {
         List<Reservation> reservations =
                 repository.findReservationsByStatusBetween(ReservationStatus.APPROVED, start, start.plusMonths(12));
 
-        Map<UUID, String> roomNames = roomApi.findAll().stream()
-                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+        Map<UUID, String> roomNames = roomNames(reservations);
 
         return reservations.stream()
                 .map(reservation -> {
@@ -660,7 +675,7 @@ public class ReservationService {
         UserSummary user = userApi.findByEmailOrRegistration(username).orElseThrow(() -> new UsernameNotFoundException("Não foi possível buscar pelo usuário!"));
 
         List<Reservation> reservations = repository.findByRequesterIdOrderByStartAtDesc(user.id());
-        return mapper.toResponseList(reservations, roomNames(), Map.of(), rejectionReasons(reservations));
+        return mapper.toResponseList(reservations, roomNames(reservations), Map.of(), rejectionReasons(reservations));
     }
 
     /**
@@ -727,23 +742,31 @@ public class ReservationService {
      * @return the mapped responses
      */
     private List<ReservationResponse> withRequesters(List<Reservation> reservations) {
-        Map<UUID, UserSummary> requesters = new HashMap<>();
-        reservations.stream()
+        Set<UUID> requesterIds = reservations.stream()
                 .map(Reservation::getRequesterId)
-                .distinct()
-                .forEach(id -> userApi.findById(id).ifPresent(user -> requesters.put(id, user)));
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        return mapper.toResponseList(reservations, roomNames(), requesters);
+        Map<UUID, UserSummary> requesters = userApi.findAllByIds(requesterIds).stream()
+                .collect(Collectors.toMap(UserSummary::id, user -> user, (first, second) -> first));
+
+        return mapper.toResponseList(reservations, roomNames(reservations), requesters);
     }
 
     /**
-     * Creates a map with the ID and the name of each room.
+     * Creates a map with the ID and the name of the rooms used by the reservations, loading them in a single query.
      *
+     * @param reservations the reservations whose rooms are needed
      * @return a map where the key is the room ID and the value is the room name
      */
-    private Map<UUID, String> roomNames() {
-        return roomApi.findAll().stream()
-                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location));
+    private Map<UUID, String> roomNames(List<Reservation> reservations) {
+        Set<UUID> roomIds = reservations.stream()
+                .map(Reservation::getRoomId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        return roomApi.findAllByIds(roomIds).stream()
+                .collect(Collectors.toMap(RoomSummary::id, RoomSummary::location, (first, second) -> first));
     }
 
     /**

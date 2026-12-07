@@ -10,7 +10,6 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -20,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests of {@link JwtTokenService}: token generation and subject extraction.
- * The secret and the issuer are injected by reflection, so no Spring context is needed.
+ * The secret and the issuer are passed to the constructor, so no Spring context is needed.
  */
 class JwtTokenServiceTest {
 
@@ -33,9 +32,7 @@ class JwtTokenServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new JwtTokenService();
-        ReflectionTestUtils.setField(service, "secretKey", SECRET);
-        ReflectionTestUtils.setField(service, "issuer", ISSUER);
+        service = new JwtTokenService(SECRET, ISSUER);
 
         userDetails = new UserDetailsImpl(User.builder()
                 .id(UUID.randomUUID())

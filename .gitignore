@@ -1,3 +1,5 @@
+.env
+
 README.md
 target/
 .mvn/wrapper/maven-wrapper.jar
@@ -12,7 +14,6 @@ target/
 .settings
 .springBeans
 .sts4-cache
-.env
 
 ### IntelliJ IDEA ###
 .idea

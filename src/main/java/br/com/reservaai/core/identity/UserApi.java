@@ -2,6 +2,7 @@ package br.com.reservaai.core.identity;
 
 import br.com.reservaai.core.identity.enums.Role;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +31,14 @@ public interface UserApi {
      * @return the user summary, or empty if it does not exist.
      */
     Optional<UserSummary> findById(UUID id);
+
+    /**
+     * Finds several users at once, in a single query.
+     *
+     * @param ids the users' ids
+     * @return the summaries of the users found; ids that do not exist are left out
+     */
+    List<UserSummary> findAllByIds(Collection<UUID> ids);
 
     /**
      * Ids of every user that has the given role.

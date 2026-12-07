@@ -6,12 +6,14 @@ import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
 /**
  * Low-level e-mail sender of the notification module.
@@ -26,6 +28,12 @@ import java.nio.charset.StandardCharsets;
 @Service
 class EmailService {
 
+    /** How many times a message is tried before giving up. */
+    static final int MAX_ATTEMPTS = 3;
+
+    /** Wait before the second attempt; it doubles before each new attempt. */
+    static final Duration FIRST_RETRY_DELAY = Duration.ofSeconds(2);
+
     private final ObjectProvider<JavaMailSender> mailSender;
     private final MailProperties properties;
 
@@ -36,6 +44,11 @@ class EmailService {
 
     /**
      * Sends an HTML e-mail.
+     * <p>
+     * A failure of the SMTP server is tried again up to {@link #MAX_ATTEMPTS} times, waiting
+     * {@link #FIRST_RETRY_DELAY} and then twice as long before each new attempt. Errors in the message
+     * itself are not retried.
+     * </p>
      *
      * @param to       the recipient address
      * @param subject  the subject line
@@ -54,18 +67,69 @@ class EmailService {
             }
             return;
         }
+        MimeMessage message;
         try {
-            MimeMessage message = sender.createMimeMessage();
+            message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             helper.setFrom(new InternetAddress(properties.from(), properties.fromName(), StandardCharsets.UTF_8.name()));
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(htmlBody, true);
             helper.addInline(EmailTemplates.LOGO_CID, new ClassPathResource("email/logo.png"), "image/png");
-            sender.send(message);
-            log.info("E-mail '{}' enviado para {}.", subject, mask(to));
         } catch (Exception exception) {
-            log.error("Falha ao enviar o e-mail '{}' para {}.", subject, mask(to), exception);
+            log.error("Falha ao montar o e-mail '{}' para {}.", subject, mask(to), exception);
+            return;
+        }
+        sendWithRetry(sender, message, subject, to);
+    }
+
+    /**
+     * Sends a ready message, trying again when the SMTP server fails.
+     *
+     * @param sender  the mail sender
+     * @param message the message to send
+     * @param subject the subject line, used in the log
+     * @param to      the recipient address, used (masked) in the log
+     */
+    private void sendWithRetry(JavaMailSender sender, MimeMessage message, String subject, String to) {
+        Duration delay = FIRST_RETRY_DELAY;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                sender.send(message);
+                log.info("E-mail '{}' enviado para {}.", subject, mask(to));
+                return;
+            } catch (MailException exception) {
+                if (attempt == MAX_ATTEMPTS) {
+                    log.error("Falha ao enviar o e-mail '{}' para {} após {} tentativas.",
+                            subject, mask(to), MAX_ATTEMPTS, exception);
+                    return;
+                }
+                log.warn("Falha ao enviar o e-mail '{}' para {} (tentativa {} de {}); tentando de novo em {} s.",
+                        subject, mask(to), attempt, MAX_ATTEMPTS, delay.toSeconds());
+                if (!sleep(delay)) {
+                    return;
+                }
+                delay = delay.multipliedBy(2);
+            } catch (Exception exception) {
+                log.error("Falha ao enviar o e-mail '{}' para {}.", subject, mask(to), exception);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Waits before a new attempt.
+     *
+     * @param delay how long to wait
+     * @return {@code false} if the thread was interrupted, so no new attempt should be made
+     */
+    private static boolean sleep(Duration delay) {
+        try {
+            Thread.sleep(delay);
+            return true;
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 

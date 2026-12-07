@@ -15,6 +15,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -179,6 +180,42 @@ public class GlobalExceptionHandler {
                 "Requisição inválida!",
                 fieldErrors.stream()
                         .map(fieldError -> fieldError.field() + ": " + fieldError.message())
+                        .collect(Collectors.joining("; ")),
+                request.getRequestURI(),
+                LocalDateTime.now(),
+                fieldErrors
+        );
+
+        return ResponseEntity.status(status).body(error);
+    }
+
+    /**
+     * Handles invalid query or path parameters checked by Bean Validation
+     * (for example a blank {@code deviceCategory}). Answers like the reservation rules,
+     * with HTTP 422 and the field errors in the same format as the body validation.
+     *
+     * @param exception the exception with the invalid parameters
+     * @param request   the HTTP request that caused the error
+     * @return the error response with HTTP status 422 (Unprocessable Entity)
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleParameterValidation(
+            HandlerMethodValidationException exception,
+            HttpServletRequest request) {
+
+        List<ErrorResponse.FieldError> fieldErrors = exception.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> new ErrorResponse.FieldError(
+                                result.getMethodParameter().getParameterName(),
+                                error.getDefaultMessage())))
+                .toList();
+
+        HttpStatus status = HttpStatus.UNPROCESSABLE_ENTITY;
+        ErrorResponse error = new ErrorResponse(
+                status.value(),
+                titleFor(status),
+                fieldErrors.stream()
+                        .map(ErrorResponse.FieldError::message)
                         .collect(Collectors.joining("; ")),
                 request.getRequestURI(),
                 LocalDateTime.now(),

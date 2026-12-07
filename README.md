@@ -25,65 +25,57 @@ O sistema é dividido em dois repositórios:
 
 ## 1. Rodar o sistema completo (Docker)
 
-É o jeito recomendado para usar ou testar o sistema. Sobe o banco PostgreSQL, a API e o front-end de uma vez. **Não precisa de Java, Node nem AWS**, só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) aberto, mostrando "Engine running".
+É o jeito recomendado para usar ou testar o sistema. Sobe o banco PostgreSQL, a API e o front-end de uma vez. **Não precisa de Java, Node nem AWS**, só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado.
 
-1. Crie uma pasta, baixe o `compose.yaml` e suba os containers:
+Abra o terminal na pasta onde quer instalar e rode **um** comando:
 
-   ```bash
-   mkdir reservaai
-   cd reservaai
-   curl.exe -O https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/develop/compose.yaml
-   ```
+```bash
+# Windows (CMD ou PowerShell)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.ps1 | iex"
 
-   No Linux ou macOS, use `curl` no lugar de `curl.exe`.
+# Linux, macOS ou Git Bash
+curl -fsSL https://raw.githubusercontent.com/Reserva-Ai-WS/ReservaAi-core/main/iniciar.sh | bash
+```
 
-2. Na mesma pasta, crie um arquivo `.env` com uma chave para assinar os logins. Para ter os usuários de teste da seção 2, acrescente o perfil `local`:
+O script faz tudo sozinho:
 
-   ```bash
-   JWT_SECRET=troque-por-um-texto-longo-e-aleatorio
-   SPRING_PROFILES_ACTIVE=docker,local
-   ```
+1. Abre o Docker Desktop, se estiver fechado, e espera ele ficar pronto.
+2. Procura uma instalação anterior (pasta `reservaai` na pasta atual ou na sua pasta de usuário). Se encontrar, **atualiza o `compose.yaml` dela**; se não, cria a pasta `reservaai` na pasta atual e baixa o `compose.yaml`. Se não tiver permissão para gravar ali (por exemplo, em `C:\Windows\System32`), cria em `C:\Users\<seu usuário>\reservaai`. Dentro do repositório ReservaAi-core, usa o `compose.yaml` do próprio repositório.
+3. Escolhe as portas: front na **3000** (ou **3001**, se estiver em uso), API na **8081** (ou **8082**) e banco a partir da **5433**.
+4. Baixa as imagens mais novas, **recria os containers** (se já existirem, são atualizados, e os dados do banco são mantidos), espera a API ficar pronta e abre o navegador.
 
-   Sem o `JWT_SECRET`, o `docker compose` para com erro. Quem já clonou o ReservaAi-core pode copiar o `.env.example` para `.env`.
-
-3. Suba os containers:
-
-   ```bash
-   docker compose up -d
-   ```
-
-4. Aguarde uns 30 segundos (a API demora um pouco para iniciar) e abra **http://localhost:3000**.
+No final, ele mostra os endereços:
 
 | Serviço | Endereço no seu computador |
 |---|---|
-| Aplicação (front-end) | http://localhost:3000 |
-| API | http://localhost:8081/api/v1 |
-| Swagger UI (documentação da API) | http://localhost:8081/swagger-ui.html |
+| Aplicação (front-end) | http://localhost:3000 (ou 3001) |
+| API | http://localhost:8081/api/v1 (ou 8082) |
+| Swagger UI (documentação da API) | http://localhost:8081/swagger-ui.html (mesma porta da API) |
 | Banco PostgreSQL | `localhost:5433` (banco, usuário e senha: `reservaai`) |
 
-Comandos úteis (rode na pasta do `compose.yaml`):
+Para **atualizar** o sistema para a versão mais nova, ou subir de novo depois, basta rodar o mesmo comando.
+
+Na primeira vez que o Docker Desktop é aberto, ele pode pedir para aceitar os termos de uso. Aceite e rode o comando de novo.
+
+Comandos úteis (rode na pasta `reservaai`):
 
 ```bash
 docker compose logs -f backend   # ver os logs da API
-docker compose pull              # baixar a versão mais nova das imagens
 docker compose down              # parar (os dados continuam salvos)
 docker compose down -v           # parar e apagar todos os dados do banco
 ```
 
+No Docker, os e-mails são enviados de verdade pela conta da equipe, e os links apontam para a porta em que o front subiu. Para só ver os e-mails no log da API (com o corpo, incluindo senhas provisórias e códigos), crie na pasta `reservaai` um arquivo `.env` com `MAIL_ENABLED=false` antes de subir.
+
 ### Porta ocupada
 
-Se a 3000, a 8081 ou a 5433 já estiverem em uso, rode o script de inicialização do ReservaAi-core. Ele escolhe as próximas portas livres e mostra os endereços no final:
+O script resolve isso sozinho: se a **3000** estiver em uso, o front sobe na **3001**; se a **8081** estiver em uso, a API sobe na **8082**. Se as duas opções estiverem ocupadas, ele avisa e não sobe.
+
+Sem o script, o `docker compose up -d` usa sempre as portas **3000**, **8081** e **5433**, e falha com `ports are not available` se alguma estiver em uso. Nesse caso, escolha as portas manualmente com `FRONT_PORT`, `API_PORT` e `DB_PORT`:
 
 ```bash
-powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
-./iniciar.sh                                         # Linux, macOS ou Git Bash
-```
-
-Também dá para escolher as portas manualmente com as variáveis `FRONT_PORT`, `API_PORT` e `DB_PORT`:
-
-```bash
-$env:FRONT_PORT=3001; $env:API_PORT=8090; docker compose up -d   # PowerShell
-FRONT_PORT=3001 API_PORT=8090 docker compose up -d               # Bash
+$env:FRONT_PORT=3001; $env:API_PORT=8082; docker compose up -d   # PowerShell
+FRONT_PORT=3001 API_PORT=8082 docker compose up -d               # Bash
 ```
 
 Trocar essas portas não exige mudança no código: entre os containers, o front sempre acessa `backend:8081` e a API sempre acessa `db:5432`.
@@ -92,7 +84,7 @@ As imagens são publicadas automaticamente no Docker Hub (`viniciuszick08/reserv
 
 ## 2. Usuários de teste
 
-O perfil `local` (ligado com `SPRING_PROFILES_ACTIVE=docker,local` no `.env`) cria estes usuários automaticamente, todos com a senha **`Senha@123`** e sem troca de senha obrigatória. O login aceita o e-mail ou a matrícula.
+O perfil `local` (sempre ligado no `compose.yaml`) cria estes usuários automaticamente, todos com a senha **`Senha@123`** e sem troca de senha obrigatória. O login aceita o e-mail ou a matrícula.
 
 | Perfil | E-mail | Matrícula |
 |---|---|---|
@@ -189,8 +181,8 @@ Lidas do arquivo `.env` na raiz (veja o `.env.example`). Esse arquivo não vai p
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_PASSWORD` | Perfil `docker` | Endereço e acesso do PostgreSQL local (padrão `localhost`, `5433`, `reservaai`, `reservaai`) |
 | `DB_USERNAME` | Sempre | Usuário do banco (`reservaai` no local, usuário IAM em produção) |
 | `AWS_ENDPOINT`, `DB_REGION` | Produção | Endereço e região do banco no AWS RDS |
-| `MAIL_ENABLED` | Opcional | `true` envia e-mails de verdade; `false` (padrão) só escreve no log |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Se `MAIL_ENABLED=true` | Servidor SMTP e remetente |
+| `MAIL_ENABLED` | Opcional | `true` envia e-mails de verdade; `false` só escreve no log. Padrão `false` pelo Maven e `true` no `compose.yaml` |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Se `MAIL_ENABLED=true` | Servidor SMTP e remetente. No `compose.yaml` já vêm preenchidos com o Gmail da equipe |
 | `APP_LOGIN_URL` | Opcional | Link da tela de login usado nos e-mails (padrão `http://localhost:3000/login`) |
 
 ## 6. Tecnologias e estrutura
@@ -264,8 +256,8 @@ As tabelas são criadas e atualizadas automaticamente. Para iniciar:
 
 ## 9. Problemas comuns
 
-- **`error during connect` ou `docker_engine` ao rodar o Docker:** o Docker Desktop não está aberto. Abra e espere aparecer "Engine running".
-- **`port is already allocated`:** a porta já está em uso. Veja [Porta ocupada](#porta-ocupada).
+- **`error during connect` ou `docker_engine` ao rodar o Docker:** o Docker Desktop não está aberto. Suba pelo script, que abre o Docker sozinho, ou abra o Docker Desktop e espere aparecer "Engine running".
+- **`port is already allocated` ou `ports are not available`:** a porta já está em uso. Suba pelo script ou veja [Porta ocupada](#porta-ocupada).
 - **O login falha logo depois do `docker compose up`:** a API ainda está iniciando. Espere uns 30 segundos ou acompanhe com `docker compose logs -f backend`.
 - **`Connection refused` ao rodar pelo Maven:** o banco não está de pé. Rode `docker compose up -d db` e confira se o `DB_PORT` do `.env` é o mesmo do Docker (padrão `5433`).
-- **A API não sobe e reclama de `JWT_SECRET`:** falta o arquivo `.env`. Crie a partir do `.env.example`.
+- **A API não sobe pelo Maven e reclama de `JWT_SECRET`:** falta o arquivo `.env`. Crie a partir do `.env.example`.
