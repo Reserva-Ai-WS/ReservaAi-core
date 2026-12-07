@@ -140,7 +140,7 @@
         <dependency>
             <groupId>software.amazon.jdbc</groupId>
             <artifactId>aws-advanced-jdbc-wrapper</artifactId>
-            <version>4.4.0</version>
+            <version>4.7.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
