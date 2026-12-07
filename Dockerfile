@@ -1,6 +1,6 @@
 # ---------- build ----------
 # O .jar não depende da arquitetura, então compila na plataforma da máquina de build (mais rápido)
-FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /app
 
 COPY pom.xml .
