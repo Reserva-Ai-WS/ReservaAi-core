@@ -10,7 +10,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests -Djacoco.skip=true
 
 # ---------- runtime ----------
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # curl é usado só pelo healthcheck
